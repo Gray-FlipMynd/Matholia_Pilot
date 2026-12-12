@@ -1,5 +1,5 @@
 import {puzzle, evaluate, guide, type Op} from '../core/sky';
-import {scenery,island,spirit,sparks,worlds} from '../garden/SkyArt';
+import {island,spirit,sparks,worlds} from '../garden/SkyArt';
 import {saveState} from '../core/state';
 import {playSfx} from '../core/audio';
 import type {SaveState} from '../types';
@@ -7,7 +7,7 @@ import './sky.css';
 
 const label=([sign,n]:Op)=>sign==='%'?n+' %':sign+n;
 const pos=(n:number,col:number)=>n?[36+60*col,212-52*n]:[96,209];
-const forms=['Funke','Blattfuchs','Sonnenflügel','Mondwächter','Sternenfuchs'];
+const forms=['Funke','Blattfuchs','Sonnenfuchs','Mondwächter','Sternenfuchs'];
 export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false){
   const best=st.skyStars??=Array(16).fill(0);
   let level=best.indexOf(0);
@@ -18,20 +18,20 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
   const form=()=>Math.floor(best.filter(Boolean).length/4);
   function open(){
     cleanup();
-    const zone=Math.floor(level/4), p=puzzle(level), bg=scenery(zone);
+    const zone=Math.floor(level/4), p=puzzle(level);
     let path:number[]=[],help=false,retries=0,tip='',marked=-1;
-    root.innerHTML=`<section class="sky">
-      <div class="sky-head"><div><small>HIMMELSGÄRTEN　${level+1} / 16</small><h1>${worlds[zone]}</h1></div>
+    root.innerHTML=`<section class="sky sw-storybook">
+      <div class="sky-head"><i class="sw-art lumi"></i><div><small>LUMIS BILDERBUCH　${level+1} / 16</small><h1>${worlds[zone]}</h1></div>
       <button id="atlas" aria-expanded="false">★ ${total()}/48　☷</button></div>
       <div id="atlasbody" hidden></div>
-      <div class="sky-stage">
-       <canvas width="192" height="218" aria-hidden="true"></canvas>
+      <div class="sky-stage scene-${zone}">
+       <canvas width="768" height="872" aria-hidden="true"></canvas>
        <div class="sky-meter"><span id="now"></span><span>Ziel　<b>${p.target}</b></span></div>
        ${p.rows.map((row,j)=>row.map((op,i)=>`<button class="stone" data-row="${j}" data-col="${i}" style="top:${(pos(j+1,i)[1]-15)/2.18}%;left:${(36+60*i)/1.92}%">${label(op)}</button>`).join('')).join('')}
        <span class="sky-start">Start ${p.start}</span>
       </div>
       <div class="sky-info"><div id="log" aria-live="polite"></div><div class="sky-actions"></div>
-      <button id="return">${guest?'Zum Klassenzugang':'Zum Kita-Garten'} →</button></div></section>`;
+      <button id="return">${guest?'Zurück nach Sonnenwinkel':'Zum Kita-Garten'} →</button></div></section>`;
     const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!;
     const c=root.querySelector('canvas')!.getContext('2d')!;
     const atlas=el('atlasbody');
@@ -105,7 +105,7 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
       if(ms-last<32)return;
       last=ms;
       const t=reduced?0:ms/1000;
-      c.drawImage(bg,0,0);
+      c.setTransform(4,0,0,4,0,0);c.clearRect(0,0,192,218);
       sparks(c,t,won);
       for(let j=0;j<3;j++)for(let i=0;i<3;i++){
         const [x,y]=pos(j+1,i);
@@ -117,7 +117,7 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
       path.forEach((v,i)=>{const [x,y]=pos(i+1,v);c.lineTo(x,y-5)});c.stroke();
       const f=reduced?1:Math.max(0,Math.min(1,(ms-started)/340));
       const x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f;
-      spirit(c,x,y-5-Math.sin(f*Math.PI)*20+Math.sin(4*t),t,form(),to[0]<from[0],f<1);
+      spirit(c,x,y-4-Math.sin(f*Math.PI)*20+Math.sin(4*t),t,form(),to[0]<from[0],f<1);
     }
     cleanup=()=>cancelAnimationFrame(frame);
     update();frame=requestAnimationFrame(draw);

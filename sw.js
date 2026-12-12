@@ -1,7 +1,7 @@
 // Replaced at build time with a digest and the complete distribution manifest.
 const prefix = 'matholia:' + self.registration.scope + ':';
-const version = prefix + '65ae754925c23881597e';
-const files = ["./","./assets/chars_32.png","./assets/chars_mask.png","./assets/crops_32.png","./assets/index-BNNTJ_R7.js","./assets/index-zjgOoMOE.css","./assets/interior_hd.jpg","./assets/manifest.json","./assets/pets_hd.png","./assets/portraits_hd.png","./assets/tiles_32.png","./assets/web-BcK0Y6Q-.js","./assets/web-DHF8EY4_.js","./assets/web-DHhcutSq.js","./assets/web-ripKpznr.js","./assets/wildlife_hd.png","./assets/world_32.png","./content/vault.json","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./manifest.webmanifest"];
+const version = prefix + '7cacfabf2e865581084a';
+const files = ["./","./assets/chars_32.png","./assets/chars_mask.png","./assets/crops_32.png","./assets/index-BLMFsGjL.css","./assets/index-CrhUOd-n.js","./assets/interior_hd.jpg","./assets/manifest.json","./assets/pets_hd.png","./assets/portraits_hd.png","./assets/tiles_32.png","./assets/web-6OjYvDEy.js","./assets/web-B7fGzJEo.js","./assets/web-DX5Em1mV.js","./assets/web-DzAIAdF1.js","./assets/wildlife_hd.png","./assets/world_32.png","./content/vault.json","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./manifest.webmanifest","./sonne/fest.webp","./sonne/flug.webp","./sonne/himmel.webp","./sonne/hof.webp","./sonne/kinder.webp"];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(path, {cache:'reload'})))));

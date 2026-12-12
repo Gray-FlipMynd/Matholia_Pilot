@@ -1,3 +1,4 @@
+import {summer} from './views/Summer';
 import {mountSky} from './views/Sky';
 import './styles.css';
 import type { SaveState, VaultEnvelope, VaultPayload } from './types';
@@ -83,7 +84,7 @@ function renderShell(): void {
           <img src="./icons/icon-192.png" alt="" width="32" height="32" class="pixel" style="border-radius:8px;border:2px solid #452414;flex-shrink:0">
           <div>
             Matholia
-            <small>MBA-Garten</small>
+            <small>Sonnenwinkel</small>
           </div>
         </div>
         <div class="hud-pills">
@@ -100,7 +101,7 @@ function renderShell(): void {
           <span class="ico">📚</span><span>Pfad</span>
         </button>
         <button type="button" class="nav-btn ${navTab === 'garden' ? 'on' : ''}" data-nav="sky">
-          <span class="ico">✦</span><span>Welten</span>
+          <span class="ico">☀</span><span>Kita</span>
         </button>
         <button type="button" class="nav-btn ${navTab === 'practice' ? 'on' : ''}" data-nav="practice">
           <span class="ico">🎯</span><span>Praxis</span>
@@ -117,6 +118,7 @@ function renderShell(): void {
 
   root.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach(btn => {
     btn.addEventListener('click', () => {
+      if(btn.dataset.nav==='sky')return home();
       activeTab = btn.dataset.nav as TabId;
       renderShell();
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -179,6 +181,27 @@ function renderShell(): void {
   }
 }
 
+function home(){
+  cleanupView();
+  document.body.classList.remove('focus-mode');
+  setSoundEnabled(st.sound);
+  window.scrollTo(0,0);
+  activeCleanup=summer(root,st,{
+    logged:!!payload,
+    book:()=>{
+      cleanupView();
+      window.scrollTo(0,0);
+      activeCleanup=mountSky(root,st,home,true);
+    },
+    school:()=>{
+      cleanupView();
+      window.scrollTo(0,0);
+      if(!payload)return showGate();
+      activeTab='path';
+      renderShell();
+    }
+  });
+}
 function showGate(): void {
   if (!vault) return;
   renderGateView(root, vault, code => {
@@ -186,13 +209,10 @@ function showGate(): void {
     if (!dec) return false;
     payload = dec;
     try { localStorage.setItem(KEY_CODE, code.trim().toUpperCase()); } catch {}
-    activeTab = 'sky';
+    activeTab = 'path';
     renderShell();
     return true;
-  }, () => {
-    cleanupView();
-    activeCleanup=mountSky(root,st,()=>{cleanupView();showGate()},true);
-  });
+  }, home);
 }
 
 async function boot(): Promise<void> {
@@ -205,11 +225,11 @@ async function boot(): Promise<void> {
       const dec = decryptVault(vault, savedCode);
       if (dec) {
         payload = dec;
-        renderShell();
+        home();
         return;
       }
     }
-    showGate();
+    home();
   } catch (err) {
     root.innerHTML = `<div class="app-shell"><div class="main-pane"><div class="card"><h2>Startfehler</h2><p class="small">Die verschlüsselte Lernwelt (<code>content/vault.json</code>) konnte nicht geladen werden.</p></div></div></div>`;
     console.error(err);

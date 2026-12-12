@@ -1,6 +1,6 @@
 # Matholia · Bloom
 
-Die Web-App liegt im Hauptverzeichnis, die bearbeitbaren Quellen unter `web/`. Der Branch verwendet die bestehende verschlüsselte Aufgabenbank. Für die drei öffentlichen Probeaufgaben ist kein Klassencode nötig. Die Proberunde schreibt keine Lernstände.
+Sonnenwinkel startet ohne Code mit vier Projekten zu je drei Aufgaben. Das Projektheft zeigt die Rechenwege. Nach dem Fest gibt es ein Erinnerungsblatt zum Drucken und zwei weitere Zahlensätze. Lumis Bilderbuch enthält die Himmelsgärten. Der Klassencode öffnet den bisherigen Lernpfad.\n\nDie Web-App liegt im Hauptverzeichnis, die bearbeitbaren Quellen unter `web/`. Der Branch verwendet die bestehende verschlüsselte Aufgabenbank. Die Kita speichert Fortschritt und Sonnen im lokalen Spielstand.
 
 ## Entwicklung
 

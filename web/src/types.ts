@@ -275,6 +275,7 @@ export interface JournalEntry {
  * plus Erweiterung `farm32` für den interaktiven Kita-Garten & Ernte-Korb.
  */
 export interface SaveState {
+  summer?: import("./core/summer").Summer;
   skyStars?: number[];
   v: 2;
   name: string;

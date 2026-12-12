@@ -40,3 +40,21 @@ html:has(.sky),body:has(.sky){background:#15172f}
 .sky .stone{border-radius:11px}
 .sky-start{font-size:12px}
 .sky-actions button:active,.sky .stone:enabled:active{filter:brightness(.85)}
+html:has(.sw-storybook),body:has(.sw-storybook){background:#f0edde}
+.sky.sw-storybook{background:#fffcf0;color:#204838;box-shadow:0 12px 50px #50371225}
+.sw-storybook .sky-head{background:#215544;color:white}
+.sw-storybook .sky-head small{color:#ffdc94}
+.sw-storybook .sky-stage:before{content:'';position:absolute;inset:0;z-index:-1;background:url('/sonne/himmel.webp') center /cover}
+.scene-1:before{filter:hue-rotate(43deg) saturate(.75)}
+.scene-2:before{filter:hue-rotate(-128deg) brightness(.77)}
+.scene-3:before{filter:hue-rotate(-45deg)}
+.sky.sw-storybook canvas{image-rendering:auto}
+.sw-storybook .stone:disabled{background:#fffaf0ea;color:#463529;border-color:#b58958}
+.sw-storybook .stone:enabled{color:#fff;background:#1f634f;border-color:#f6ffd4;box-shadow:0 3px #134137,0 0 12px #fff696}
+.sw-storybook .stone.marked,.sw-storybook .stone:enabled:hover{background:#ffde92;color:#3b3219}
+.sw-storybook .sky-meter span:first-child,.sw-storybook .sky-start{background:#174737}
+.sw-storybook #log div,.sw-storybook #return{color:#516c5b}
+.sw-storybook .sky-actions button,.sw-storybook #atlasbody button{background:#e8eada;color:#244432}
+.sw-storybook #atlas,.sw-storybook #hint{background:#ffdfa3;color:#603910}
+.sw-storybook #next{background:#1b5646;box-shadow:none;color:white}
+.sw-storybook .sky-meter span:first-child,.sw-storybook .sky-start{color:#fffce2}

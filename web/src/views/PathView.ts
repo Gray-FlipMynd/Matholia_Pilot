@@ -1,4 +1,4 @@
-import { landscape } from './Bloom';
+
 import type { SaveState, VaultPayload } from '../types';
 import { playSfx } from '../core/audio';
 import { hapticSuccess } from '../core/native';
@@ -160,7 +160,7 @@ export function renderPathView(
   }).join('');
 
   container.innerHTML = `
-    <section class="hero-card bloom-path">${landscape}
+    <section class="hero-card bloom-path"><div class="sw-scene"></div>
       <span class="kicker">Dein Lernpfad · ${st.name ? esc(st.name) : 'Erzieherausbildung'}</span>
       <h1 style="font-size:23px;margin:4px 0">${wins} / 18 MBA-Level gemeistert</h1>
       <p>Heute <b>${dailyCnt} / 5 Aufgaben</b>${st.daily.claimed ? ' ✓ Bonus geholt!' : ' · Jede gelöste Aufgabe lässt deinen Kita-Garten wachsen!'}</p>

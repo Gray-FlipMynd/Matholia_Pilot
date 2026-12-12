@@ -77,3 +77,23 @@ for(let level=0;level<16;level++){
   }
 }
 console.log('OK: 16 sky puzzles, 432 routes, hints and scores');
+
+import {summerTasks,summerState,checkSummer} from './src/core/summer.ts';
+for(let variant=0;variant<3;variant++){
+  const w=3+variant, length=120+20*variant,kids=16+4*variant;
+  const tasks=summerTasks(variant);
+  const expected=[2*w,200/20,25,length/20+1,length,Math.ceil(length/25),kids/4,kids/16,kids/2,8*w,2*w,(64*w+30)/10];
+  assert.deepEqual(tasks.map(t=>t.answer),expected);
+  for(const task of tasks){
+    assert.equal(checkSummer(task,String(task.answer).replace('.',',')),'');
+    assert(checkSummer(task,String(task.answer+.01)));
+    assert(checkSummer(task,''));
+    assert(checkSummer(task,'Infinity'));
+    if(task.options)assert.equal(task.options.filter(o=>parseInt(o)===task.answer).length,1);
+  }
+}
+assert.deepEqual(summerState({scores:[2,1,3,7],plan:5,house:'invalid'}).scores,[2,1,3]);
+const festival=freshState();
+festival.summer=summerState({scores:[3,2,1],house:'Wolkenburg'});
+assert.equal(summerState(festival.summer).house,'Wolkenburg');
+console.log('OK: 36 summer tasks, number formats and reloading');

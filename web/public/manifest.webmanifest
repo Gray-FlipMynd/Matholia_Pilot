@@ -1,7 +1,7 @@
 {
-  "name": "Matholia · MBA-Garten",
+  "name": "Matholia · Kita Sonnenwinkel",
   "short_name": "Matholia",
-  "description": "Klasse-10-Mathe für die Erzieherausbildung mit Kita-Garten & Kita-Küche – 100 % offline & DSGVO-sicher.",
+  "description": "Klasse-10-Mathe für die Erzieherausbildung mit Kita-Garten & Kita-Küche und Sommerfest.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
