@@ -16,4 +16,4 @@ assert './content/vault.json' not in script and './assets/manifest.json' not in 
 style=next(root.glob('assets/index-*.css')).read_text()
 style=re.sub(r'url\(\.\./(assets/[^)]+)\)',lambda m:'url('+uri(m[1])+')',style)
 html=re.sub(r'<link[^>]*>|<script[^>]*></script>', '', (root/'index.html').read_text())
-Path('Matholia-Bloom.html').write_text(html.replace('</head>','<style>'+style+'</style></head>').replace('</body>','<script type="module">'+script+'</script></body>'))
+Path('Matholia-Himmelsgaerten.html').write_text(html.replace('</head>','<style>'+style+'</style></head>').replace('</body>','<script type="module">'+script+'</script></body>'))

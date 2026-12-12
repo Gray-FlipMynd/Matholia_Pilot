@@ -56,3 +56,24 @@ loadState();
 saveState(freshState());
 assert.equal(raw,'{');
 console.log('OK: 29400 generated tasks, 3000 transfer checks, input, review and storage tests');
+
+import {puzzle, routes, evaluate, guide} from './src/core/sky.ts';
+for(let level=0;level<16;level++){
+  const p=puzzle(level), all=routes(p.rows);
+  assert.equal(all.length,27);
+  const good=all.filter(path=>evaluate(p,path,false,0).won);
+  assert.equal(good.length,1);
+  assert.equal(evaluate(p,good[0],false,0).stars,3);
+  assert.equal(evaluate(p,good[0],false,1).stars,2);
+  assert.equal(evaluate(p,good[0],true,0).stars,1);
+  for(const path of all){
+    assert(evaluate(p,path,false,0).values.every(Number.isInteger));
+    for(let i=0;i<3;i++){
+      const prefix=path.slice(0,i);
+      const hint=guide(p,prefix);
+      if(!hint.back)assert.equal(hint.next,good[0][i]);
+      else assert.deepEqual(prefix.slice(0,-hint.back),good[0].slice(0,i-hint.back));
+    }
+  }
+}
+console.log('OK: 16 sky puzzles, 432 routes, hints and scores');

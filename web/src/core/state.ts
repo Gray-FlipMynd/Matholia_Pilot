@@ -138,6 +138,9 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
   const d = raw as Record<string, unknown>;
   if (!Array.isArray(d.levels) || d.levels.length !== 21) return null;
   const base = freshState();
+  const stars=d.skyStars;
+  if(Array.isArray(stars)) base.skyStars=Array.from({length:16},(_,i)=>
+    Number.isInteger(stars[i]) && stars[i]>=0 && stars[i]<=3 ? stars[i] : 0);
   base.levels = d.levels.map(item => {
     const l = (item || {}) as Record<string, unknown>;
     const arr = (k: string, max: number) =>

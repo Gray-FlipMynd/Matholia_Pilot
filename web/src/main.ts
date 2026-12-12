@@ -1,3 +1,4 @@
+import {mountSky} from './views/Sky';
 import './styles.css';
 import type { SaveState, VaultEnvelope, VaultPayload } from './types';
 import { setSoundEnabled } from './core/audio';
@@ -15,13 +16,13 @@ import { type ProfileSubTab, renderProfileView } from './views/ProfileView';
 import { renderTaskView } from './views/TaskView';
 import { showOnboardingTour } from './ui/onboarding';
 
-type TabId = 'path' | 'task' | 'garden' | 'practice' | 'glossary' | 'profile';
+type TabId = 'sky' | 'path' | 'task' | 'garden' | 'practice' | 'glossary' | 'profile';
 
 const root = document.getElementById('app')!;
 let vault: VaultEnvelope | null = null;
 let payload: VaultPayload | null = null;
 let st: SaveState = loadState();
-let activeTab: TabId = 'path';
+let activeTab: TabId = 'sky';
 let activeProfileSub: ProfileSubTab = 'vitrine';
 let activeLevelIdx = 0;
 let activeSubIdx: number | undefined = undefined;
@@ -73,7 +74,7 @@ function renderShell(): void {
   document.body.classList.toggle('focus-mode', st.focusMode);
   setSoundEnabled(st.sound);
 
-  const navTab = activeTab === 'task' ? 'path' : activeTab;
+  const navTab = activeTab === 'task' ? 'path' : activeTab === 'sky' ? 'garden' : activeTab;
 
   root.innerHTML = `
     <div class="app-shell">
@@ -98,8 +99,8 @@ function renderShell(): void {
         <button type="button" class="nav-btn ${navTab === 'path' ? 'on' : ''}" data-nav="path">
           <span class="ico">📚</span><span>Pfad</span>
         </button>
-        <button type="button" class="nav-btn ${navTab === 'garden' ? 'on' : ''}" data-nav="garden">
-          <span class="ico">🏡</span><span>Garten</span>
+        <button type="button" class="nav-btn ${navTab === 'garden' ? 'on' : ''}" data-nav="sky">
+          <span class="ico">✦</span><span>Welten</span>
         </button>
         <button type="button" class="nav-btn ${navTab === 'practice' ? 'on' : ''}" data-nav="practice">
           <span class="ico">🎯</span><span>Praxis</span>
@@ -124,7 +125,9 @@ function renderShell(): void {
 
   const pane = document.getElementById('mainPane')!;
 
-  if (activeTab === 'path') {
+  if (activeTab === 'sky') {
+    activeCleanup = mountSky(pane,st,()=>{activeTab='garden';renderShell()});
+  } else if (activeTab === 'path') {
     renderPathView(pane, payload, st, {
       onOpenLevel: (li, si) => { activeLevelIdx = li; activeSubIdx = si; activeTab = 'task'; renderShell(); },
       onOpenGarden: () => { activeTab = 'garden'; renderShell(); },
@@ -183,12 +186,12 @@ function showGate(): void {
     if (!dec) return false;
     payload = dec;
     try { localStorage.setItem(KEY_CODE, code.trim().toUpperCase()); } catch {}
-    activeTab = 'path';
+    activeTab = 'sky';
     renderShell();
-    if (!st.farm32.tourSeen) {
-      showOnboardingTour(st, () => {});
-    }
     return true;
+  }, () => {
+    cleanupView();
+    activeCleanup=mountSky(root,st,()=>{cleanupView();showGate()},true);
   });
 }
 
