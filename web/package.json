@@ -1,0 +1,28 @@
+{
+  "name": "mathepfad-mba-atelier",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Mobile-First MBA Klasse-10 Mathe-Lernwelt für angehende Erzieherinnen mit 32x32 Harvest-Moon Pixel-Garten (PWA + Capacitor für iOS & Android)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node offline.mjs",
+    "preview": "vite preview",
+    "cap:sync": "npm run build && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/ios": "^7.6.11",
+    "@capacitor/share": "^7.0.4",
+    "@capacitor/status-bar": "^7.0.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

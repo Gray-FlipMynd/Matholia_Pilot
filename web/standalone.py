@@ -1,0 +1,19 @@
+"""Bundle the built web app into one local HTML file, with no server dependency."""
+from pathlib import Path
+import base64, json, mimetypes, re
+root = Path('dist')
+def uri(path):
+    data = (root/path).read_bytes()
+    return 'data:'+mimetypes.guess_type(path)[0]+';base64,'+base64.b64encode(data).decode()
+manifest=json.loads((root/'assets/manifest.json').read_text())
+manifest['sheets']={k:uri(v) for k,v in manifest['sheets'].items()}
+script=next(root.glob('assets/index-*.js')).read_text()
+script=script.replace('./icons/icon-192.png',uri('icons/icon-192.png'))
+script=script.replace('fetch("./assets/manifest.json")','Promise.resolve(new Response('+json.dumps(json.dumps(manifest))+'))')
+script=script.replace('fetch("./content/vault.json")','Promise.resolve(new Response('+json.dumps((root/'content/vault.json').read_text())+'))')
+script=script.replace('"serviceWorker"in navigator','false').replace('</script','<\\/script')
+assert './content/vault.json' not in script and './assets/manifest.json' not in script
+style=next(root.glob('assets/index-*.css')).read_text()
+style=re.sub(r'url\(\.\./(assets/[^)]+)\)',lambda m:'url('+uri(m[1])+')',style)
+html=re.sub(r'<link[^>]*>|<script[^>]*></script>', '', (root/'index.html').read_text())
+Path('Matholia-Bloom.html').write_text(html.replace('</head>','<style>'+style+'</style></head>').replace('</body>','<script type="module">'+script+'</script></body>'))

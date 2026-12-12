@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {createTaskGenerator} from './src/core/taskGen.js';
+import {freshState, saveState, loadState, addRetryEntry, clearRetryEntry, advanceRetryEntry, todayKey} from './src/core/state.ts';
+import {matchField, diagnoseWrongField} from './src/core/mathEval.ts';
+
+let seed=47;
+Math.random=()=> (seed=seed*16807%2147483647)/2147483647;
+const state=freshState();
+const bank=state.levels.map(()=>({tasks:Array.from({length:5},()=>[{name:'Test',ask:'bank'}])}));
+const gen=createTaskGenerator(()=>bank,()=>state);
+let count=0;
+for(let li=0;li<21;li++) for(let si=0;si<5;si++) {
+  for(let tier=1;tier<=3;tier++) for(let i=0;i<100;i++){
+    const q=gen.pickFreshTask(li,si,tier);
+    assert.equal(q.dynamic,gen.hasDynamicGen(li,si));
+    if(!q.dynamic) break;
+    count++;
+    assert.doesNotMatch([q.ask,q.sol,q.hint,q.art].join(''),/NaN|undefined|Infinity/);
+    for(const field of q.f) assert(matchField(field,String(field.v??field.val)),q.ask);
+  }
+}
+assert.equal(count,29400);
+for(let i=0;i<1000;i++){
+  const garden=gen.pickFreshTask(8,3,3);
+  const [area,perimeter]=garden.ask.match(/<b>\d+/g).map(s=>Number(s.slice(3)));
+  const [a,b]=garden.f.map(f=>f.v);
+  assert(a<b && a*b===area && 2*(a+b)===perimeter);
+  const bed=gen.pickFreshTask(1,2,3);
+  const [percent,price,fee]=bed.ask.match(/\d+/g).map(Number);
+  assert.equal(bed.f[0].v,price-price*percent/100+fee);
+  const bus=gen.pickFreshTask(7,3,3);
+  const [x,p,y,r,z]=bus.ask.match(/\d+/g).map(Number);
+  assert.equal(bus.f[0].v,(r-p)/(y-x));
+  assert.equal(bus.f[1].v,p+(z-x)*(r-p)/(y-x));
+}
+const f={kind:'f',v:'1/10',label:'Vollständig gekürzter Bruch'};
+for(const answer of ['10/100','0,10','1/0','10%']) assert(!matchField(f,answer));
+assert(matchField(f,'1/10'));
+assert.match(diagnoseWrongField(f,'10/100'),/Teile/);
+assert(matchField({...f,label:'Wert'},'10/100'));
+assert(!matchField({kind:'n',v:33.33},'33,34'));
+assert(matchField({kind:'n',v:33.33},'33,33'));
+addRetryEntry(state,0,0);
+assert(clearRetryEntry(state,0,0));
+assert(!clearRetryEntry(state,0,0));
+assert.equal(advanceRetryEntry(state,0,0),'none');
+state.farm32.retryQueue[0].nextDue=todayKey();
+assert.equal(advanceRetryEntry(state,0,0),'mastered');
+let raw;
+globalThis.localStorage={getItem:()=>raw,setItem:(k,v)=>raw=v};
+state.levels[0].stars[1]=2;
+saveState(state);
+assert.equal(loadState().levels[0].stars[1],2);
+raw='{';
+loadState();
+saveState(freshState());
+assert.equal(raw,'{');
+console.log('OK: 29400 generated tasks, 3000 transfer checks, input, review and storage tests');

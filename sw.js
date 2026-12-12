@@ -1,68 +1,29 @@
-const CACHE_NAME = 'matholia-v17';
-const PRECACHE = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './content/vault.json',
-  './assets/manifest.json',
-  './assets/tiles_32.png',
-  './assets/crops_32.png',
-  './assets/chars_32.png',
-  './assets/world_32.png',
-  './assets/wildlife_hd.png',
-  './assets/portraits_hd.png',
-  './assets/pets_hd.png',
-  './assets/interior_hd.jpg',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
-];
-
+// Replaced at build time with a digest and the complete distribution manifest.
+const prefix = 'matholia:' + self.registration.scope + ':';
+const version = prefix + 'bca0f1e4abb6f478bdba';
+const files = ["./","./assets/chars_32.png","./assets/chars_mask.png","./assets/crops_32.png","./assets/index-C6DFOx-B.css","./assets/index-Ch5jiQeS.js","./assets/interior_hd.jpg","./assets/manifest.json","./assets/pets_hd.png","./assets/portraits_hd.png","./assets/tiles_32.png","./assets/web-BshAQO8c.js","./assets/web-CKElqMir.js","./assets/web-DtvPMpEL.js","./assets/web-ezBXPaI9.js","./assets/wildlife_hd.png","./assets/world_32.png","./content/vault.json","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./manifest.webmanifest"];
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
+    new Request(path, {cache:'reload'})))));
 });
-
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k=>k.startsWith(prefix) && k!==version).map(k=>caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
-
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-
-  // Network-first for HTML navigations so updates reach iPhone/Android immediately when online,
-  // with full offline cache fallback when offline.
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then(res => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-            return res;
-          }
-          return caches.match(event.request).then(r => r || caches.match('./index.html') || res);
-        })
-        .catch(() => caches.match(event.request).then(r => r || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  // Cache-first for spritesheets, hashed JS/CSS bundles, and encrypted vault
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(res => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-    })
-  );
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(version);
+    const hit = await cache.match(request,{ignoreSearch:true});
+    if (hit) return hit;
+    try {return await fetch(request);}
+    catch {
+      if (request.mode === 'navigate') return await cache.match('./index.html') || Response.error();
+      return Response.error();
+    }
+  })());
 });
