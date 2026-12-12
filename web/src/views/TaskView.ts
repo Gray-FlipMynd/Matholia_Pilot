@@ -1,3 +1,5 @@
+import {stage} from './Year';
+import {projects} from '../core/year';
 import type { SaveState, TaskItem, VaultPayload } from '../types';
 import type { TaskGenerator } from '../core/taskGen';
 import { playSfx } from '../core/audio';
@@ -16,6 +18,8 @@ import { mountMiniCalculator } from '../ui/miniCalc';
 
 export interface TaskCallbacks {
   onBack: () => void;
+  onMission:()=>void;
+  onYard:()=>void;
   onOpenGlossary: () => void;
   onOpenGarden: () => void;
   onHudUpdate: () => void;
@@ -36,12 +40,12 @@ export function renderTaskView(
 
   // Start cleanly at the first incomplete subtopic when entering a level, then rotate smoothly on Next
   const pickFirstOpen = (): number => {
-    const idx = [0, 1, 2, 3, 4].find(i => lpState.stars[i] < SUB_MAX);
+    const idx = [0, 1, 2, 3, 4].sort((a,b)=>lpState.stars[a]-lpState.stars[b]).find(i => lpState.stars[i] < SUB_MAX);
     return idx !== undefined ? idx : 0;
   };
   const pickNextSub = (exclude: number): number => {
     const open = [0, 1, 2, 3, 4].filter(i => lpState.stars[i] < SUB_MAX && i !== exclude);
-    if (open.length) return open[0];
+    if (open.length) return open.sort((a,b)=>lpState.stars[a]-lpState.stars[b])[0];
     const any = [0, 1, 2, 3, 4].filter(i => lpState.stars[i] < SUB_MAX);
     return any.length ? any[0] : (exclude + 1) % 5;
   };
@@ -61,9 +65,13 @@ export function renderTaskView(
     const lvlScore = levelLP(st, li);
     const hasOnlySelect = curTask.f.every(f => Array.isArray(f.opts) && f.opts.length > 0);
 
+    container.classList.add('ys-task');
     container.innerHTML = `
+      <aside class="ys-side">${stage(li,st)}<div><span class="kicker">${lvlTag(li)} · ${esc(lvl.title)}</span><h2>${projects[li][0]}</h2><p>${projects[li][2]} · „${projects[li][3]}“</p>
+      <button class="aux" id="sideStory" ${lvlScore?'':'disabled'}>${lvlScore?'Zum Auftrag →':'Auftrag ab 1 Lernpunkt'}</button></div></aside>
+      <section class="ys-work">
       <div class="row">
-        <button type="button" class="ghost" id="backPathBtn">← Lernpfad</button>
+        <button type="button" class="ghost" id="backPathBtn">← Kita-Jahr</button>
         <div style="display:flex;gap:6px;align-items:center">
           <button type="button" class="aux" id="rerollBtn" style="min-height:36px;padding:5px 10px;font-size:12.5px">↻ Neue Zahlen</button>
           <button type="button" class="aux" id="glossBtn" style="min-height:36px;padding:5px 10px;font-size:12.5px">📖 Begriffe</button>
@@ -95,7 +103,7 @@ export function renderTaskView(
           `).join('')}
         </div>
 
-        <div class="small" style="margin-top:10px;background:var(--soft);padding:8px 11px;border-radius:11px">
+        <div class="small task-context" style="margin-top:10px;background:var(--soft);padding:8px 11px;border-radius:11px">
           <b>Kita-Praxis:</b> ${esc(lvl.kita)}
         </div>
 
@@ -155,8 +163,9 @@ export function renderTaskView(
           </div>
           <div id="fbMsg" class="small" style="color:var(--primary);font-weight:700;margin-top:5px"></div>
         </details>
-      </article>
+      </article></section>
     `;
+    container.querySelector('#sideStory')?.addEventListener('click',cb.onMission);
 
     // Focus tracking for Touch Math Keypad & Mini Calculator
     const inputs = Array.from(container.querySelectorAll<HTMLInputElement>('input.field-in'));
@@ -318,6 +327,8 @@ export function renderTaskView(
       const { grew, ripeNow, rainWatered, pondWater } = advanceWateredCrops(st);
       saveState(st);
       cb.onHudUpdate();
+      const storyButton=container.querySelector<HTMLButtonElement>('#sideStory')!;
+      if(levelLP(st,li)>0){storyButton.disabled=false;storyButton.textContent='Zum Auftrag →'}
       playSfx(lpGain > 0 ? 'win' : 'point');
       hapticSuccess();
 
@@ -342,7 +353,7 @@ export function renderTaskView(
         ? `🏡 In deinem Kita-Garten sind <b>${grew} Beet(e) gewachsen</b> – <b>${ripeNow} jetzt erntereif</b>!`
         : grew > 0
           ? `🏡 In deinem Kita-Garten sind <b>${grew} gegossene Pflanze(n) gewachsen</b>!`
-          : '🏡 Tipp: Gieße im Reiter <b>Garten</b> deine Beete mit 💧, damit sie mit jeder Aufgabe wachsen!') + rainNote + pondNote;
+          : '🏡 Tipp: Gieße im <b>Kita-Garten</b> deine Beete mit 💧, damit sie mit jeder Aufgabe wachsen!') + rainNote + pondNote;
 
       const srsDaysLbl = srsOut.intervalDays === 1 ? '1 Tag' : `${srsOut.intervalDays} Tagen`;
       const srsLine = `🧠 <b>Gedächtnis-Plan:</b> ${srsOut.statusIcon} ${srsOut.statusLabel} · nächste Auffrischung in <b>${srsDaysLbl}</b> (${formatDateDE(srsOut.nextDue)})${srsOut.examCapped ? ' · vor deinem Prüfungstermin!' : ''}`;
@@ -366,16 +377,16 @@ export function renderTaskView(
       feed.innerHTML = `
         <div class="feed-ok">
           <b>✓ Richtig gelöst!</b>
-          <div style="margin-top:4px;font-weight:700;color:var(--primary)">
-            ${lpGain ? '+1 ◆ LP · ' : ''}+${sunGain} ✦ · +${waterGain} 💧${esc(bonusMsg)}
-          </div>
-          <div class="small" style="margin-top:4px">${curTask.sol}</div>
-          <div class="small" style="margin-top:5px;color:var(--primary)">${srsLine}</div>
-          <div class="small" style="margin-top:6px;color:var(--ink)">${gardenLine}</div>
+          <div style="font-weight:700">${lpGain ? '+1 LP · ' : ''}+${sunGain} Sonnen · +${waterGain} Wasser${esc(bonusMsg)}</div>
+          <div style="margin-top:5px">${curTask.sol}</div>
+          ${!prevTotal&&lpGain?'<button id="jumpYard" class="ys-found"><i class="ys-gift gift-0"></i><span>Deine ersten Sonnenblumen!<b>Im Hof ansehen →</b></span></button>':''}
+          ${!prevLvl&&lpGain?`<p>„${projects[li][0]}“ ist jetzt offen.</p>`:''}
+          <details class="ys-review"><summary>Wiederholung & Garten</summary><p>${srsLine}</p><p>${gardenLine}</p></details>
           ${bilanzHtml}
           <div class="links">
             <button type="button" class="btn" id="nextTaskBtn">Nächste Aufgabe →</button>
-            <button type="button" class="aux" id="jumpGardenBtn">🏡 Zum Kita-Garten</button>
+            ${levelLP(st,li)?'<button type="button" class="aux" id="storyBtn">Zum Auftrag →</button>':''}
+            <button type="button" class="ghost" id="jumpGardenBtn">Garten</button>
           </div>
         </div>
       `;
@@ -389,6 +400,8 @@ export function renderTaskView(
         solved = false;
         draw();
       });
+      container.querySelector('#storyBtn')?.addEventListener('click',cb.onMission);
+      container.querySelector('#jumpYard')?.addEventListener('click',cb.onYard);
       container.querySelector('#jumpGardenBtn')?.addEventListener('click', () => { stopSpeaking(); cb.onOpenGarden(); });
     };
 

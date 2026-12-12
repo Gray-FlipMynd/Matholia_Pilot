@@ -1,3 +1,4 @@
+import {yearState} from './year.ts';
 import {summerState} from './summer.ts';
 import type { Farm32State, HwPackState, MailLetter, NpcId, SaveState, SrsCard, WeatherId } from '../types';
 
@@ -139,6 +140,7 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
   const d = raw as Record<string, unknown>;
   if (!Array.isArray(d.levels) || d.levels.length !== 21) return null;
   const base = freshState();
+  base.year=yearState(d.year);
   base.summer=summerState(d.summer);
   const stars=d.skyStars;
   if(Array.isArray(stars)) base.skyStars=Array.from({length:16},(_,i)=>

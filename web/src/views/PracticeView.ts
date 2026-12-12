@@ -55,16 +55,16 @@ export function renderPracticeView(
 
     container.innerHTML = `
       <div class="card">
-        <span class="kicker">Praxis, Didaktik &amp; Prüfungsruhe</span>
+        <span class="kicker">Kita Sonnenwinkel</span>
         <h2 style="font-size:21px;margin:4px 0">Praxis &amp; Check</h2>
-        <p class="small">Trainiere gezielt nach wissenschaftlichem Gedächtnis-Rhythmus (Spaced Repetition), teste dich in einer echten MBA-Probeprüfung und sammle dabei Wasser &amp; Münzen für deinen Kita-Garten!</p>
+        <p class="small">Frische Themen auf oder probiere eine Übungsprüfung mit 8 oder 12 Aufgaben.</p>
       </div>
 
       <!-- 1. INTELLIGENTE FEHLER- & AUFFRISCH-WERKSTATT (FSRS-LITE SPACED REPETITION) -->
       <div class="card ${dueNow.length > 0 ? 'highlight-card' : ''}">
         <div class="row">
           <div>
-            <span class="kicker">Wissenschaftliches Spaced Repetition (FSRS) · +1 Extra-💧</span>
+            <span class="kicker">Deine Wiederholungen</span>
             <h3 style="font-size:18px;margin-top:2px">🧠 Fehler- &amp; Auffrisch-Werkstatt</h3>
           </div>
           <span class="badge ${dueNow.length > 0 ? 'warm' : 'soft'}">

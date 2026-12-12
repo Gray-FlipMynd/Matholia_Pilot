@@ -22,9 +22,9 @@ export function renderGateView(
             <label for="gateCode">Klassencode</label>
             <input id="gateCode" autocapitalize="characters" autocomplete="off" placeholder="Code deiner Lehrkraft">
             <div id="gateErr" role="alert"></div>
-            <button type="submit" class="btn">Lernwelt öffnen <span>→</span></button>
+            <button type="submit" class="btn">Weiter <span>→</span></button>
           </form>`}
-        <button class="demo" id="preview">Zurück nach Sonnenwinkel</button>
+        <button class="demo" id="preview">Zurück zum Kita-Jahr</button>
         <footer>${esc(vault.lic)}${esc(expText)}</footer>
       </div>
     </article></main>

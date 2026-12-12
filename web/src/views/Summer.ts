@@ -1,3 +1,5 @@
+import {displayed,gifts} from '../core/year';
+import {totalLP} from '../core/state';
 import {chapters,checkSummer,de,summerTasks,summerState} from '../core/summer';
 import {markActiveDay,saveState,logMilestone} from '../core/state';
 import {playSfx,setSoundEnabled} from '../core/audio';
@@ -16,12 +18,12 @@ const icons:Record<string,string>={
  jug:'<path d="M5 3h10v4l2 12q0 2-2 2H5q-2 0-2-2L7 7zM16 8q10-2 1 9M6 13h9"/>',
  flag:'<path d="M4 22V3q5-3 9 0t8 0v11q-5 3-9 0t-8 0"/>'
 };
-const ico=(k:string)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg>`;
+export const ico=(k:string)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg>`;
 const people=['mila','sami','nora','mila'];
 const things=['hut','bed','basket','flags'];
 const glyphs=['tree','herb','jug','flag'];
 export const sprite=(name:string)=>`<i class="sw-art ${name}" aria-hidden="true"></i>`;
-type Callbacks={book:()=>void;school:()=>void;logged:boolean};
+type Callbacks={book:()=>void;school:()=>void;collection:()=>void;logged:boolean};
 export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
   const s=st.summer=summerState(st.summer);
   const el=<T extends HTMLElement=HTMLElement>(id:string)=>root.querySelector<T>('#sw-'+id)!;
@@ -49,12 +51,13 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     const [title,who,subject,outro]=chapters[chapter], q=summerTasks(s.plan)[index];
     const ready=completed&&part===2;
     const next=()=>{page=s.scores.length===12?'finished':ready?'intro':'task';draw()};
+    const display=st.year?displayed(st.year,totalLP(st)):-1;
     const steps=['Baumhaus','Kräuter','Picknick','Sommerfest'];
     const obj=(k:string,alt:string)=>`<button id="sw-${k}" class="sw-prop obj-${k}" aria-label="${alt}">${sprite(k)}</button>`;
     const action=(id:string,text:string)=>`<button class="sw-action" id="sw-${id}">${text} <span>→</span></button>`;
     root.innerHTML=`<main class="sw">
     <header><div class="sw-word">${ico('sun')}<div>Matholia<small>Kita Sonnenwinkel</small></div></div>
-    <nav><button id="sw-journal">${ico('note')}Projektheft</button><button id="sw-audio" aria-label="Ton ${st.sound?'aus':'ein'}schalten">${ico(st.sound?'sound':'mute')}</button><button id="sw-school">${ico('book')}${cb.logged?'Lernpfad':'Klassencode'}</button></nav></header>
+    <nav><button id="sw-journal">${ico('note')}Projektheft</button><button id="sw-audio" aria-label="Ton ${st.sound?'aus':'ein'}schalten">${ico(st.sound?'sound':'mute')}</button><button id="sw-school">${ico('book')}Kita-Jahr</button></nav></header>
     <div class="sw-content">
     <section class="sw-left">
     <div class="sw-scene ${ready?'unveil':''} ${n===12?'party':''}" role="group" aria-label="Hof der Kita Sonnenwinkel">
@@ -62,6 +65,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     ${n>=12?obj('flags','Die Wimpelkette'):''}
     ${n>=6?obj('bed','Die Kräuterkiste'):''}
     ${n>=9?obj('basket','Unser Picknick'):''}
+    ${display<0?'':`<button id="sw-decor" aria-label="${gifts[display]} · Fundstück wechseln" class="sw-prop obj-collect"><i class="ys-gift" style="background-position:${display%3*50}% ${Math.floor(display/3)*50}%"></i></button>`}
     ${obj('nora','Erzieherin Nora')}${obj('sami','Sami')}${obj('mila','Mila')}${obj('lumi','Lumis Bilderbuch')}
     <button id="sw-spot" class="spot spot-${chapter}" aria-label="Auftrag ansehen">${n===12?'✓':ico(glyphs[chapter])}</button>
     ${Array.from({length:12},(_,i)=>`<i class="sunfleck" style="left:${(i*47)%94}%;top:${(i*29)%77+13}%;animation-delay:-${i*.47}s"></i>`).join('')}
@@ -100,6 +104,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     <dialog aria-label="Sonnenwinkel" id="sw-dialog"></dialog></main>`;
     dialog=el<HTMLDialogElement>('dialog');
     listen('school',cb.school);
+    listen('decor',cb.collection);
     listen('audio',()=>{st.sound=!st.sound;setSoundEnabled(st.sound);saveState(st);el('audio').innerHTML=ico(st.sound?'sound':'mute');el('audio').setAttribute('aria-label',st.sound?'Ton ausschalten':'Ton einschalten');playSfx('pet')});
     listen('journal',journal);
     for(const id of ['book','lumi','read'])listen(id,cb.book);

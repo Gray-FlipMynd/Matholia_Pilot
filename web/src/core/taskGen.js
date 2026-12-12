@@ -6,7 +6,7 @@ export function createTaskGenerator(getBank, getState) {
   let st = null;
 
 // ---------------------------------------------------------------------------
-// PROCEDURAL DYNAMIC TASK GENERATOR (96/105 Subtopics + Anti-Repeat Memory)
+// PROCEDURAL DYNAMIC TASK GENERATOR (98/105 Subtopics + Anti-Repeat Memory)
 // ---------------------------------------------------------------------------
 const bankOnly = new Set(['4,3','10,2','10,3','11,3','15,0','16,2','16,4']);
 const _recentAsks = Object.create(null);
@@ -123,6 +123,41 @@ const _TRIPLES = [[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[12,16,20],[10,
 function generateDynamicTask(li, si, tier=2){
   const name = BANK[li].tasks[si][0].name;
 
+  if(tier===3 && li===0){
+    const number=(label,v)=>({kind:'n',label,v});
+    const task=(ask,f,hint,sol)=>({name,transfer:true,ask,f:[f],hint,sol});
+    if(si===0){
+      const start=_ri(1,8),drop=_ri(2,5),hours=_ri(2,4),rise=_ri(3,10);
+      return task(`Bei der Apfelernte zeigt das Thermometer <b>−${start} °C</b>. Dann sinkt die Temperatur ${hours} Stunden lang um je ${drop} Grad. Am Morgen steigt sie um ${rise} Grad. Was zeigt das Thermometer jetzt?`,number('Temperatur in °C',-start-hours*drop+rise),'Beginne unter null. Jeder Temperaturabfall führt weiter nach links.',`−${start} − ${hours} · ${drop} + ${rise} = ${_sgn(-start-hours*drop+rise)} °C.`);
+    }
+    if(si===1){
+      const budget=_ri(20,40),apples=_ri(6,12),cups=_ri(3,7),credit=_ri(1,4);
+      return task(`Für die Apfelküche sind ${budget} € da. Der Bon enthält ${apples} € für Äpfel, ${cups} € für Becher und ${credit} € Pfandgutschrift. Wie viel bleibt nach dem Bezahlen übrig?`,number('Rest in €',budget-apples-cups+credit),'Schreibe den Bon als Klammer. Die Gutschrift senkt den Rechnungsbetrag.',`${budget} − (${apples} + ${cups} − ${credit}) = ${budget} − ${apples} − ${cups} + ${credit} = ${budget-apples-cups+credit} €.`);
+    }
+    if(si===2){
+      const a=_pick([5,7,9,11]),b=_pick([1,3,5,7]),v=_frac(2*a-b,8);
+      return task(`Im Krug sind ${a}/4 Liter Saft. Für das Kompott entnimmt Mila ${b}/8 Liter. Wie viel bleibt im Krug? Gib den Rest als gekürzten Bruch an.`,{kind:'f',label:'Vollständig gekürzter Bruch in Litern',v},'Erweitere die Viertel auf Achtel.',`${2*a}/8 − ${b}/8 = ${v} Liter.`);
+    }
+    if(si===3){
+      const a=_pick([3,5,7,9,11]),d=_pick([4,8]),v=a*d/4;
+      return task(`Die Gruppe verteilt ${a}/4 Liter Saft auf kleine Becher. In jeden kommen 1/${d} Liter. Für wie viele volle Becher reicht der Saft?`,number('Anzahl der Becher',v),'Teile die Saftmenge durch die Menge pro Becher. Nutze den Kehrwert.',`${a}/4 ÷ 1/${d} = ${a}/4 · ${d} = ${v} Becher.`);
+    }
+    if(si===4){
+      const boxes=_ri(3,6),each=_ri(5,9),bad=_ri(1,4),groups=_pick([2,3,4]),total=boxes*each*groups;
+      return task(`Die Küche hat ${boxes} Kisten mit je ${each*groups} Äpfeln. ${bad*groups} Äpfel kommen ins Kompott. Den Rest teilen sich ${groups} Gruppen gleichmäßig. Wie viele bekommt jede?`,number('Äpfel je Gruppe',boxes*each-bad),'Ermittle die Gesamtmenge. Ziehe die Äpfel für das Kompott vor dem Teilen ab.',`(${boxes} · ${each*groups} − ${bad*groups}) ÷ ${groups} = ${total-bad*groups} ÷ ${groups} = ${boxes*each-bad}.`);
+    }
+  }
+  if(tier===3 && li===1 && si!==2){
+    const task=(ask,label,v,hint,sol,kind='n')=>({name,transfer:true,ask,f:[{kind,label,v}],hint,sol});
+    if(si===0){
+      const p=_pick([12,15,16,24,32,35,45,55,64,65,75,85]),dec=_de2(p/100),v=_frac(p,100);
+      return task(`Für eine Portion Obstsalat werden ${dec} kg Obst benötigt. Welcher vollständig gekürzte Bruch eines Kilogramms ist das?`,'Vollständig gekürzter Bruch',v,'Zwei Nachkommastellen stehen für Hundertstel.',`${dec} = ${p}/100 = ${v}.`,'f');
+    }
+    const n=_pick([20,25,40]),p=_pick([20,40,60,80]),a=n*p/100;
+    if(si===1)return task(`Beim Frühstück wählen ${_frac(a,n)} der Kinder Vollkornbrot, die übrigen Haferflocken. Wie viel Prozent wählen Haferflocken?`,'Anteil in %',100-p,'Wandle den Bruch um. Welcher Anteil fehlt noch zum Ganzen?',`${_frac(a,n)} = ${p} %. Also bleiben 100 % − ${p} % = ${100-p} %.`);
+    if(si===3)return task(`Heute essen ${a} Kinder Müsli. Das sind ${p} % aller Kinder am Buffet. Für wie viele Kinder wurde insgesamt gedeckt?`,'Kinder insgesamt',n,'Teile zuerst durch den Prozentsatz und rechne dann auf 100 % hoch.',`${a} ÷ ${p} · 100 = ${n} Kinder.`);
+    if(si===4)return task(`Auf dem Frühstückstisch liegen ${n} Brötchen. Nach dem Essen sind ${n-a} übrig. Wie viel Prozent wurden gegessen?`,'Gegessener Anteil in %',p,'Berechne zuerst, wie viele Brötchen fehlen.',`(${n} − ${n-a}) ÷ ${n} · 100 = ${p} %.`);
+  }
   if(tier === 3 && li === 7 && si === 3){
     const base = _ri(3,10)*10, m = _ri(2,6), x = _ri(2,5)*10, y = x+_ri(1,3)*10, z = y+10;
     return {name,transfer:true,ask:`Für zwei Ausflüge berechnet ein Busbetrieb dieselbe Grundgebühr und einen festen Kilometerpreis. <b>${x} km kosten ${base+m*x} €</b>, <b>${y} km kosten ${base+m*y} €</b>. Was kostet die nächste Fahrt über ${z} km?`,

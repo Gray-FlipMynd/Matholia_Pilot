@@ -185,7 +185,7 @@ export function renderPathView(
     ${hwHTML}
 
     <div class="row" style="padding:0 4px">
-      <h2 style="font-size:19px">Alle 21 MBA-Level</h2>
+      <h2 style="font-size:19px">18 MBA-Level & 3 Vertiefungen</h2>
       <label class="small" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer">
         <input type="checkbox" id="freeModeChk" ${st.freeMode ? 'checked' : ''} style="accent-color:var(--primary);width:17px;height:17px">
         Alle Level frei öffnen

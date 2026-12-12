@@ -1,6 +1,8 @@
+import './styles.css';
+import {yearView,type Route} from './views/Year';
+import {yearState,seasonOf} from './core/year';
 import {summer} from './views/Summer';
 import {mountSky} from './views/Sky';
-import './styles.css';
 import type { SaveState, VaultEnvelope, VaultPayload } from './types';
 import { setSoundEnabled } from './core/audio';
 import { decryptVault } from './core/crypto';
@@ -23,7 +25,7 @@ const root = document.getElementById('app')!;
 let vault: VaultEnvelope | null = null;
 let payload: VaultPayload | null = null;
 let st: SaveState = loadState();
-let activeTab: TabId = 'sky';
+let activeTab: TabId = 'path';
 let activeProfileSub: ProfileSubTab = 'vitrine';
 let activeLevelIdx = 0;
 let activeSubIdx: number | undefined = undefined;
@@ -36,13 +38,9 @@ const taskGen: TaskGenerator = createTaskGenerator(
 
 // Initialize native StatusBar + Android Back Button
 initNativeShell(() => {
-  if (!payload) return false;
-  if (activeTab !== 'path') {
-    activeTab = 'path';
-    renderShell();
-    return true;
-  }
-  return false;
+  if(root.querySelector('.ys'))return false;
+  if(!payload||!root.querySelector('.app-shell')||activeTab==='path'){home();return true;}
+  activeTab='path'; renderShell(); return true;
 });
 
 // Register Offline PWA Service Worker (Web only; native Capacitor bundles assets locally)
@@ -72,6 +70,7 @@ function updateTopHud(): void {
 function renderShell(): void {
   if (!payload || !vault) return;
   cleanupView();
+  window.scrollTo(0,0);
   document.body.classList.toggle('focus-mode', st.focusMode);
   setSoundEnabled(st.sound);
 
@@ -81,7 +80,7 @@ function renderShell(): void {
     <div class="app-shell">
       <header class="topbar">
         <div class="brand-row">
-          <img src="./icons/icon-192.png" alt="" width="32" height="32" class="pixel" style="border-radius:8px;border:2px solid #452414;flex-shrink:0">
+          <button type="button" class="ys-brand" aria-label="Kita-Jahr" data-nav="sky">☀</button>
           <div>
             Matholia
             <small>Sonnenwinkel</small>
@@ -98,10 +97,10 @@ function renderShell(): void {
 
       <nav class="bottom-nav" aria-label="Hauptnavigation">
         <button type="button" class="nav-btn ${navTab === 'path' ? 'on' : ''}" data-nav="path">
-          <span class="ico">📚</span><span>Pfad</span>
+          <span class="ico">📚</span><span>Wochenplan</span>
         </button>
         <button type="button" class="nav-btn ${navTab === 'garden' ? 'on' : ''}" data-nav="sky">
-          <span class="ico">☀</span><span>Kita</span>
+          <span class="ico">☀</span><span>Kita-Jahr</span>
         </button>
         <button type="button" class="nav-btn ${navTab === 'practice' ? 'on' : ''}" data-nav="practice">
           <span class="ico">🎯</span><span>Praxis</span>
@@ -137,10 +136,15 @@ function renderShell(): void {
       onRerender: renderShell
     });
   } else if (activeTab === 'task') {
+    const year=st.year??=yearState(null);
+    year.selected=activeLevelIdx;
+    year.season=seasonOf(activeLevelIdx);
+    saveState(st);
     const startSub = activeSubIdx;
     activeSubIdx = undefined;
     renderTaskView(pane, payload, st, taskGen, activeLevelIdx, startSub, {
-      onBack: () => { activeTab = 'path'; renderShell(); },
+      onBack: home,
+      onMission:()=>go('mission'),onYard:()=>go('summer'),
       onOpenGlossary: () => { activeTab = 'glossary'; renderShell(); },
       onOpenGarden: () => { activeTab = 'garden'; renderShell(); },
       onHudUpdate: updateTopHud
@@ -172,7 +176,7 @@ function renderShell(): void {
         try { localStorage.removeItem(KEY_CODE); } catch {}
         payload = null;
         cleanupView();
-        showGate();
+        home();
       },
       onHudUpdate: updateTopHud,
       onOpenLevel: li => { activeLevelIdx = li; activeSubIdx = undefined; activeTab = 'task'; renderShell(); },
@@ -181,38 +185,45 @@ function renderShell(): void {
   }
 }
 
-function home(){
+function home(){go('home')}
+function train(li:number,si?:number){
+  if(!payload)return showGate(()=>train(li,si));
+  activeLevelIdx=li;activeSubIdx=si;activeTab='task';renderShell();
+}
+function go(target:Route){
   cleanupView();
   document.body.classList.remove('focus-mode');
   setSoundEnabled(st.sound);
   window.scrollTo(0,0);
-  activeCleanup=summer(root,st,{
-    logged:!!payload,
-    book:()=>{
-      cleanupView();
-      window.scrollTo(0,0);
-      activeCleanup=mountSky(root,st,home,true);
-    },
-    school:()=>{
-      cleanupView();
-      window.scrollTo(0,0);
-      if(!payload)return showGate();
-      activeTab='path';
-      renderShell();
-    }
-  });
-}
-function showGate(): void {
-  if (!vault) return;
-  renderGateView(root, vault, code => {
-    const dec = decryptVault(vault!, code);
-    if (!dec) return false;
-    payload = dec;
-    try { localStorage.setItem(KEY_CODE, code.trim().toUpperCase()); } catch {}
-    activeTab = 'path';
+  if(target==='summer'){
+    activeCleanup=summer(root,st,{logged:!!payload,school:home,collection:()=>go('collection'),book:()=>{
+      cleanupView();window.scrollTo(0,0);
+      activeCleanup=mountSky(root,st,()=>go('summer'),true);
+    }});
+  }else if(target==='book'){
+    activeCleanup=mountSky(root,st,home,true);
+  }else if(target==='home'||target==='collection'||target==='mission'){
+    if(target==='mission'&&!payload)return showGate(()=>go('mission'));
+    activeCleanup=yearView(root,st,payload,{go,train},target);
+  }else{
+    if(!payload)return showGate(()=>go(target));
+    if(target==='level')return home();
+    activeTab=target==='plan'?'path':target;
     renderShell();
-    return true;
-  }, home);
+    if(target==='plan')requestAnimationFrame(()=>document.querySelector('.hw-box')?.scrollIntoView({block:'center'}));
+  }
+}
+function showGate(next:()=>void): void {
+  if(!vault)return;
+  cleanupView();
+  window.scrollTo(0,0);
+  renderGateView(root,vault,code=>{
+    const dec=decryptVault(vault!,code);
+    if(!dec)return false;
+    payload=dec;
+    try{localStorage.setItem(KEY_CODE,code.trim().toUpperCase())}catch{}
+    next();return true;
+  },home);
 }
 
 async function boot(): Promise<void> {

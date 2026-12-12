@@ -97,3 +97,61 @@ const festival=freshState();
 festival.summer=summerState({scores:[3,2,1],house:'Wolkenburg'});
 assert.equal(summerState(festival.summer).house,'Wolkenburg');
 console.log('OK: 36 summer tasks, number formats and reloading');
+
+import {projects,yearState,correct,done,giftCount,displayed,seasonOf} from './src/core/year.ts';
+import {isLevelOpen,levelLP} from './src/core/state.ts';
+const answers=[[5,1.25,5],[75,3,20],[36,144,12],[0,2,52],[6,5,1],[1,7,9],[6,2,30],[2,6,14],[2,1.5,4],[1,48,93],[3,8,8],[8,5,70],[300,3600,0.36],[50,4,2],[1,1,45],[24,1000,24],[3,4,40],[60,36,30],[40,5,4],[7,20,40],[25,1,60]];
+assert.equal(projects.length,21);
+const yr=yearState(null);
+assert.equal(done(yr),0);
+assert.equal(giftCount(yr,0),0);
+assert.equal(displayed(yr,1),0);
+for(const [i,project] of projects.entries()){
+ const tasks=project[4];
+ assert.equal(tasks.length,3);
+ tasks.forEach((v,j)=>{
+   const a=answers[i][j];
+   assert(correct(v,String(a).replace('.',',')),project[0]);
+   for(const bad of ['',String(a+.01),'1/0','Infinity','NaN','0x0'])assert(!correct(v,bad));
+   if(v[5])assert(v[5][a]);
+ });
+ yr.chapters[i].steps=[1,2,3];
+ assert.equal(done(yearState(yr)),i+1);
+ assert.equal(giftCount(yr,1),1+[1,2,4,6,9,12,16,21].filter(k=>k<=i+1).length);
+}
+assert(correct(projects[0][4][1],'5/4'));
+assert.deepEqual(yearState({chapters:[{steps:[2,4,2]}]}).chapters[0].steps,[2]);
+assert.deepEqual([0,5,10,15,20].map(seasonOf),[0,1,2,3,3]);
+const progression=freshState();
+assert(!isLevelOpen(progression,1));
+progression.levels[0].stars=[3,3,3,2,0];
+assert(!isLevelOpen(progression,1));
+progression.levels[0].stars[4]=1;
+assert.equal(levelLP(progression,0),12);
+assert(isLevelOpen(progression,1));
+for(let i=1;i<=11;i++){
+ assert(!isLevelOpen(progression,18));
+ progression.levels[i].stars=[3,3,3,2,1];
+}
+assert(isLevelOpen(progression,20));
+console.log('OK: 21 chapters, 63 answers, four seasons, level gates, migration and nine gifts');
+
+for(let i=0;i<1000;i++){
+ for(const [li,si,solve] of [
+  [0,0,([cold,h,d,r])=>r-cold-h*d],
+  [0,1,([b,a,c,p])=>b-a-c+p],
+  [0,2,([a,b,c,d])=>a/b-c/d],
+  [0,3,([a,b,c,d])=>a*d/(b*c)],
+  [0,4,([b,a,t,k])=>(a*b-t)/k],
+  [1,0,([a,b])=>a+b/100],
+  [1,1,([a,b])=>100*(b-a)/b],
+  [1,3,([a,p])=>100*a/p],
+  [1,4,([a,b])=>100*(a-b)/a]
+ ]){
+  const q=gen.pickFreshTask(li,si,3);
+  assert(q.transfer);
+  const [a,b=1]=String(q.f[0].v).split('/').map(Number);
+  assert.equal(a/b,solve(q.ask.match(/\d+/g).map(Number)),q.ask);
+ }
+}
+console.log('OK: 9000 additional transfer cases from the kitchen and breakfast buffet');
