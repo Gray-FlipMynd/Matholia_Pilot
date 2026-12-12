@@ -389,13 +389,12 @@ export function renderPracticeView(
       clearTimers();
       const res = evaluateExam(st, payload, questions, mode);
       st.examsDone += 1;
-      const sunBonus = (mode === 'full' ? 16 : 10) + res.score * 2;
-      const waterBonus = mode === 'full' ? 3 : 2;
+      const sunBonus = !res.score?0:(mode === 'full' ? 16 : 10) + res.score * 2;
+      const waterBonus = !res.score?0:mode === 'full' ? 3 : 2;
       st.sun += sunBonus;
       st.water += waterBonus;
       markActiveDay(st);
-      bumpWeeklyMotto(st, 'math', Math.max(1, res.score));
-      advanceWateredCrops(st);
+      if(res.score>0){bumpWeeklyMotto(st,'math',res.score);advanceWateredCrops(st);}
       logMilestone(st, '🎯', `MBA-Probeprüfung (${mode === 'full' ? '12' : '8'} Aufg.) abgeschlossen: ${res.score}/${res.total} · Note ${res.grade}!`);
       saveState(st);
       cb.onHudUpdate();
@@ -797,6 +796,8 @@ export function renderPracticeView(
             scrollFeedbackIntoView(cf);
             return;
           }
+          if(calc.dataset.paid)return;
+          calc.dataset.paid='1';
           st.markersDone += 1;
           st.sun += 8;
           st.water += 1;

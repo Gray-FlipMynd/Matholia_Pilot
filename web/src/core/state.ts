@@ -67,9 +67,14 @@ export function freshFarm32(): Farm32State {
     mail: [welcomeMail()],
     todayStats: { date: todayKey(), tasks: 0, harvests: 0, orders: 0, sunEarned: 0 },
     plots: {
-      '2,6': { tilled: true, wet: false, cropId: 'strawberry', stage: 2 },
-      '3,6': { tilled: true, wet: false, cropId: null,         stage: 0 },
-      '2,7': { tilled: true, wet: false, cropId: null,         stage: 0 }
+      '2,6': { tilled:true,wet:true,cropId:'strawberry',stage:3 },
+      '3,6': { tilled:true,wet:true,cropId:'strawberry',stage:3 },
+      '4,6': { tilled:true,wet:false,cropId:'carrot',stage:1 },
+      '5,6': { tilled:true,wet:false,cropId:'daisy',stage:2 },
+      '2,7': { tilled:true,wet:false,cropId:'carrot',stage:1 },
+      '3,7': { tilled:true,wet:false,cropId:'daisy',stage:2 },
+      '4,7': { tilled:true,wet:false,cropId:null,stage:0 },
+      '5,7': { tilled:true,wet:false,cropId:null,stage:0 }
     },
     decos: {
       '5,4': 'lantern'
@@ -140,6 +145,9 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
   const d = raw as Record<string, unknown>;
   if (!Array.isArray(d.levels) || d.levels.length !== 21) return null;
   const base = freshState();
+  const visits=d.visits as Partial<NonNullable<SaveState["visits"]>>|undefined;
+  base.visits={steps:Math.max(0,Math.min(8,Number(visits?.steps)||0)),after:Number(visits?.after)||0};
+  base.route=[1,2,4].includes(Number(d.route))?Number(d.route):0; base.tasted=d.tasted===true;
   base.year=yearState(d.year);
   base.summer=summerState(d.summer);
   const stars=d.skyStars;
@@ -607,6 +615,9 @@ export function parseHwCode(raw: string): HwPackState | null {
 }
 
 export function advanceWateredCrops(st: SaveState): { grew: number; ripeNow: number; rainWatered: boolean; pondWater: boolean } {
+  const visit=st.visits??={steps:0,after:0};
+  visit.steps=Math.min(8,visit.steps+1);
+  if(typeof window!=='undefined')window.dispatchEvent(new Event('garden-growth'));
   let grew = 0;
   let ripeNow = 0;
   for (const p of Object.values(st.farm32.plots)) {

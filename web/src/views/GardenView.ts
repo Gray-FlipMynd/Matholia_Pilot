@@ -25,6 +25,9 @@ import { esc } from '../ui/helpers';
 
 export interface GardenViewCallbacks {
   onHudUpdate: () => void;
+  onPlotTap:()=>void;
+  onVisitGift:(id:number)=>void;
+  onBind:(engine:GardenEngine)=>void;
   onOpenMath: () => void;
   onOpenProfile: (sub: 'vitrine' | 'look') => void;
 }
@@ -79,7 +82,7 @@ export function mountGardenView(
           <h2 style="font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(customTitle)} · Tag <span id="gDay">${farm.day}</span></h2>
           <span class="kicker" id="gTopKicker" style="font-size:10px;letter-spacing:.06em">${farm.unlockedZones.length}/${GARDEN_ZONES.length} Beete · ${weatherBadgeText(farm.weather, farm.season)}</span>
         </div>
-        <button type="button" class="aux" id="gZoomBtn" style="min-height:30px;padding:3px 9px;font-size:11.5px;border-radius:9px;white-space:nowrap;flex-shrink:0">${startsIndoor ? '🌿 Raus' : '🗺️ Karte'}</button>
+        <button type="button" class="aux" id="gZoomBtn" style="min-height:30px;padding:3px 9px;font-size:11.5px;border-radius:9px;white-space:nowrap;flex-shrink:0">${startsIndoor ? '🌿 Raus' : '🔍 Nah'}</button>
       </div>
 
       <div class="garden-ctrl-row" style="margin-bottom:6px;padding:0 4px">
@@ -1501,6 +1504,7 @@ export function mountGardenView(
         renderMailboxPanel();
         cb.onHudUpdate();
       },
+      onPlotTap:cb.onPlotTap,onVisitGift:cb.onVisitGift,
       onOpenMath: cb.onOpenMath,
       onOpenMailbox: () => {
         mailboxOpen = true;
@@ -1549,7 +1553,7 @@ export function mountGardenView(
     });
     renderPickers();
     renderKitchenAndBasket();
-    engine.start();
+    cb.onBind(engine);engine.start();
     showToast(
       engine.mode === 'indoor'
         ? '🏡 Willkommen zurück im Kita-Haus! Tippe auf die Tür 🚪 oder 🌿 Raus für den Garten.'

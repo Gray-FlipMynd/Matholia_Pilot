@@ -6,7 +6,7 @@ import { playSfx } from '../core/audio';
 import { diagnoseWrongField, matchField } from '../core/mathEval';
 import { hapticSuccess, hapticWarning } from '../core/native';
 import {
-  LVL_MAX, LVL_PASS, SUB_MAX,
+  isLevelOpen, LVL_MAX, LVL_PASS, SUB_MAX,
   addRetryEntry, advanceWateredCrops, clearRetryEntry, ensureDaily, formatDateDE, levelLP,
   logMilestone, lvlTag, markActiveDay, recordTodayStat, saveState, todayKey, totalLP
 } from '../core/state';
@@ -22,6 +22,10 @@ export interface TaskCallbacks {
   onYard:()=>void;
   onOpenGlossary: () => void;
   onOpenGarden: () => void;
+  onLayout:(fresh?:boolean)=>void;
+  onSolved:(mission:boolean,advance:boolean)=>void;
+  onProceed:()=>void;
+  onStay:()=>void;
   onHudUpdate: () => void;
 }
 
@@ -56,11 +60,12 @@ export function renderTaskView(
   let hadWrongTry = false;
   let solutionRevealed = false;
   let solved = false;
-  let useKeypad = true;
+  let useKeypad = false;
   let activeInput: HTMLInputElement | null = null;
 
   const draw = () => {
     stopSpeaking();
+    container.classList.remove('answered');
     const subStars = lpState.stars[si];
     const lvlScore = levelLP(st, li);
     const hasOnlySelect = curTask.f.every(f => Array.isArray(f.opts) && f.opts.length > 0);
@@ -94,7 +99,7 @@ export function renderTaskView(
           <button type="button" class="aux" id="speakTaskBtn" style="min-height:30px;padding:3px 9px;font-size:12px">🔊 Vorlesen</button>
         </div>
 
-        <!-- Subtopic Quick Switcher -->
+        <details class="otherTopics"><summary>Teilthema wechseln</summary>
         <div class="sub-strip" style="margin-top:10px">
           ${lvl.tasks.map((arr, idx) => `
             <button type="button" class="sub-pill ${idx === si ? 'on' : ''} ${lpState.stars[idx] >= SUB_MAX ? 'done' : ''}" data-sub="${idx}">
@@ -103,11 +108,11 @@ export function renderTaskView(
           `).join('')}
         </div>
 
-        <div class="small task-context" style="margin-top:10px;background:var(--soft);padding:8px 11px;border-radius:11px">
+        </details><details class="praxis"><summary>Aus der Kita</summary><div class="small task-context" style="margin-top:10px;background:var(--soft);padding:8px 11px;border-radius:11px">
           <b>Kita-Praxis:</b> ${esc(lvl.kita)}
         </div>
 
-        <div class="ask-box">${curTask.ask}</div>
+        </details><div class="ask-box">${curTask.ask}</div>
         ${curTask.art ? `<div class="art-box">${curTask.art}</div>` : ''}
 
         <form id="taskForm" novalidate>
@@ -129,11 +134,12 @@ export function renderTaskView(
             }).join('')}
           </div>
 
-          ${!hasOnlySelect && useKeypad ? renderKeypadHTML() : `
+          <div id="answerActions">${!hasOnlySelect && useKeypad ? renderKeypadHTML() : `
             <div class="links">
               <button type="submit" class="btn" style="flex:1">Ergebnis prüfen ✓</button>
             </div>
           `}
+          </div>
         </form>
 
         <div class="links" style="margin-top:10px">
@@ -374,24 +380,27 @@ export function renderTaskView(
           </div>`
         : '';
 
+      const missionNext=levelLP(st,li)>0 && (st.year?.chapters[li].steps.length??0)<3;
+      const advanceNext=!missionNext&&levelLP(st,li)>=LVL_PASS&&li<20&&isLevelOpen(st,li+1);
+      container.classList.add('answered');
       feed.innerHTML = `
-        <div class="feed-ok">
+        <div class="feed-ok" role="status">
           <b>✓ Richtig gelöst!</b>
           <div style="font-weight:700">${lpGain ? '+1 LP · ' : ''}+${sunGain} Sonnen · +${waterGain} Wasser${esc(bonusMsg)}</div>
           <div style="margin-top:5px">${curTask.sol}</div>
           ${!prevTotal&&lpGain?'<button id="jumpYard" class="ys-found"><i class="ys-gift gift-0"></i><span>Deine ersten Sonnenblumen!<b>Im Hof ansehen →</b></span></button>':''}
-          ${!prevLvl&&lpGain?`<p>„${projects[li][0]}“ ist jetzt offen.</p>`:''}
+          ${grew?`<div class="growNote">🌱 Gewachsen · ${grew} · Erntereif · ${ripeNow}</div>`:""}
           <details class="ys-review"><summary>Wiederholung & Garten</summary><p>${srsLine}</p><p>${gardenLine}</p></details>
           ${bilanzHtml}
-          <div class="links">
-            <button type="button" class="btn" id="nextTaskBtn">Nächste Aufgabe →</button>
-            ${levelLP(st,li)?'<button type="button" class="aux" id="storyBtn">Zum Auftrag →</button>':''}
-            <button type="button" class="ghost" id="jumpGardenBtn">Garten</button>
+          <div class="links nextChoices">
+            ${missionNext?'<button class="btn" id="storyBtn">Weiter mit '+projects[li][2]+' →</button>':advanceNext?'<button class="btn" id="advanceLevel">Weiter zu '+projects[li+1][0]+' →</button>':''}
+            <button class="${missionNext||advanceNext?'ghost':'btn'}" id="nextTaskBtn">${missionNext||advanceNext?'Hier weiterüben':'Nächste Aufgabe →'}</button>
           </div>
-        </div>
-      `;
-      scrollFeedbackIntoView(feed, { blur: true });
+        </div>`;
+      cb.onLayout(); cb.onSolved(missionNext,advanceNext);
+      container.querySelector('#advanceLevel')?.addEventListener('click',cb.onProceed);
       container.querySelector('#nextTaskBtn')?.addEventListener('click', () => {
+        cb.onStay();
         si = pickNextSub(si);
         curTask = gen.pickFreshTask(li, si);
         usedHelp = false;
@@ -401,7 +410,7 @@ export function renderTaskView(
         draw();
       });
       container.querySelector('#storyBtn')?.addEventListener('click',cb.onMission);
-      container.querySelector('#jumpYard')?.addEventListener('click',cb.onYard);
+      container.querySelector('#jumpYard')?.addEventListener('click',cb.onOpenGarden);
       container.querySelector('#jumpGardenBtn')?.addEventListener('click', () => { stopSpeaking(); cb.onOpenGarden(); });
     };
 
@@ -424,8 +433,16 @@ export function renderTaskView(
       draw();
     });
     container.querySelector('#toggleKbBtn')?.addEventListener('click', () => {
+      if(solutionRevealed||solved)return;
       useKeypad = !useKeypad;
-      draw();
+      const actions=container.querySelector<HTMLElement>('#answerActions')!;
+      actions.innerHTML=useKeypad?renderKeypadHTML():'<div class="links"><button type="submit" class="btn" style="flex:1">Ergebnis prüfen ✓</button></div>';
+      if(useKeypad)bindTouchKeypad(actions,()=>activeInput,submitTask);
+      container.querySelectorAll<HTMLInputElement>('input.field-in').forEach(input=>{
+        const i=Number(input.id.slice(2));
+        input.inputMode=useKeypad?'none':curTask.f[i].kind==='f'?'text':'decimal';
+      });
+      container.querySelector('#toggleKbBtn')!.textContent=useKeypad?'⌨️ Handy-Tastatur':'🔢 Mathe-Tastenfeld';
     });
     container.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach(b => {
       b.addEventListener('click', () => {
@@ -528,9 +545,7 @@ export function renderTaskView(
       const inp = container.querySelector<HTMLInputElement>('#fbNote');
       if (inp) inp.value = '';
     });
-    container.querySelector<HTMLElement>('.sub-pill.on')?.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    cb.onLayout(true);
   };
-
   draw();
 }

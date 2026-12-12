@@ -6,11 +6,8 @@ export interface WildlifeDef {
   name: string;
   shortName: string;
   arriveMsg: string;
-  greetMsg: string;
   popup: string;
   hop: boolean;
-  rewardKind: 'sun' | 'water';
-  rewardAmount: number;
 }
 
 export const WILDLIFE: Record<WildlifeId, WildlifeDef> = {
@@ -20,11 +17,8 @@ export const WILDLIFE: Record<WildlifeId, WildlifeDef> = {
     name: 'Rehkitz Fips',
     shortName: 'Rehkitz',
     arriveMsg: '🦌 Psst! Ein kleines Rehkitz schaut neugierig im Kita-Garten vorbei – tippe es sanft an!',
-    greetMsg: '🦌 Rehkitz Fips schnuppert zutraulich an deiner Hand und lässt einen Glücks-Tautropfen da (+1 💧)!',
     popup: '♥ Fips!',
     hop: false,
-    rewardKind: 'water',
-    rewardAmount: 1
   },
   rabbit: {
     id: 'rabbit',
@@ -32,11 +26,8 @@ export const WILDLIFE: Record<WildlifeId, WildlifeDef> = {
     name: 'Feldhase Hoppel',
     shortName: 'Feldhase',
     arriveMsg: '🐇 Schau mal! Feldhase Hoppel hüpft über die Wiese – tippe ihn an!',
-    greetMsg: '🐇 Feldhase Hoppel wackelt fröhlich mit der Nase und hoppelt glücklich weiter (+3 ✦)!',
     popup: '♥ Hopp!',
     hop: true,
-    rewardKind: 'sun',
-    rewardAmount: 3
   },
   hedgehog: {
     id: 'hedgehog',
@@ -44,11 +35,8 @@ export const WILDLIFE: Record<WildlifeId, WildlifeDef> = {
     name: 'Garten-Igel Piekser',
     shortName: 'Igel',
     arriveMsg: '🦔 Raschel, raschel! Garten-Igel Piekser trippelt am Zaun entlang – tippe ihn an!',
-    greetMsg: '🦔 Igel Piekser schnauft vergnügt – die Kita-Kinder würden staunen (+3 ✦)!',
     popup: '♥ Schnuff!',
     hop: false,
-    rewardKind: 'sun',
-    rewardAmount: 3
   },
   fox: {
     id: 'fox',
@@ -56,11 +44,8 @@ export const WILDLIFE: Record<WildlifeId, WildlifeDef> = {
     name: 'Fuchsjunges Fini',
     shortName: 'Rotfuchs',
     arriveMsg: '🦊 Oh! Ein neugieriges Fuchsjunges spitzt die Ohren am Gartenweg – tippe es an!',
-    greetMsg: '🦊 Fuchsjunges Fini wedelt mit der weißen Schwanzspitze und grüßt freundlich (+1 💧)!',
     popup: '♥ Wuff!',
     hop: false,
-    rewardKind: 'water',
-    rewardAmount: 1
   }
 };
 

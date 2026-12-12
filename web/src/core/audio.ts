@@ -5,7 +5,7 @@ let soundEnabled = true;
 let musicTimer: number | null = null;
 let musicStep = 0;
 
-function ensureCtx(): AudioContext | null {
+export function ensureCtx(): AudioContext | null {
   try {
     const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!audioCtx) audioCtx = new Ctor();
@@ -61,39 +61,5 @@ const COZY_NOTES = [
   523.25, 0, 440.00, 392.00
 ];
 
-export function startGardenMusic(): void {
-  if (!soundEnabled || musicTimer !== null) return;
-  const playTick = () => {
-    if (!soundEnabled) { stopGardenMusic(); return; }
-    const freq = COZY_NOTES[musicStep % COZY_NOTES.length];
-    musicStep++;
-    if (!freq) return;
-    const ctx = ensureCtx();
-    if (!ctx) return;
-    try {
-      const now = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(0.028, now + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start(now);
-      o.stop(now + 0.68);
-    } catch {
-      // Ignore autoplay errors
-    }
-  };
-  playTick();
-  musicTimer = window.setInterval(playTick, 720);
-}
-
-export function stopGardenMusic(): void {
-  if (musicTimer !== null) {
-    window.clearInterval(musicTimer);
-    musicTimer = null;
-  }
-}
+export function startGardenMusic(): void { /* seasonal soundtrack is managed by the shell */ }
+export function stopGardenMusic(): void {}
