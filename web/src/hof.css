@@ -324,3 +324,27 @@
 #pxStudy .lessonTools .drawer .row{margin:0}
 #pxStudy .ys-work .lessonTools .row button{min-width:0}
 #pxStudy .lessonTools .drawer:not([open]) .scratch-canvas{display:none}
+
+/* Conversation at the current location. Keep the lesson mounted behind it. */
+dialog.courtyardTalk{
+  width:min(390px,calc(100vw - 28px));max-height:90dvh;overflow:auto;
+  padding:0 20px 19px;border:3px solid #774020;border-radius:22px;
+  color:#452916;background:#fff3d4;box-shadow:0 0 0 3px #f4c77c,0 16px 54px #2c130b66;
+  font:500 17px/1.5 system-ui,sans-serif;margin:auto
+}
+.courtyardTalk::backdrop{background:#1b291c68}
+.visitTop{display:flex;align-items:center;gap:14px;padding:13px 15px 0;margin:0 -20px;background:linear-gradient(120deg,#ffda88,#ffedbd);border-bottom:2px solid #e8ba74}
+.visitArt{width:98px;height:93px;overflow:hidden;flex-shrink:0}
+.visitArt .sw-art{width:135%;left:-17%}
+.visitArt .lumi{width:106%;left:-3%}
+.visitTop h2{color:#184936;font:bold 32px Georgia,serif;margin:3px 0 12px}
+.visitTop small{display:block;color:#89441d;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:1px}
+.visitTop button{margin-left:auto;align-self:start;min-width:40px;height:40px;font-size:23px;background:#fff6dd;color:#70411d;border:1px solid #d5a25e;border-radius:50%}
+.visitActions{display:grid;gap:8px}
+.visitActions button{background:#17593f;color:#fff9de;border:1px solid #1b563d;box-shadow:0 2px #113428;border-radius:12px;min-height:45px;padding:10px;font-size:16px;font-weight:700}
+.visitActions button+button{background:#ffe5a7;border-color:#c79045;color:#5d310e;box-shadow:0 2px #ba8140}
+.visitActions button[data-close]{background:transparent;box-shadow:none;border:0;color:#6b4224}
+.courtyardTalk button{cursor:pointer}
+.courtyardTalk button:focus-visible{outline:3px solid #d76918;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.courtyardTalk[open]{animation:meetFriend .2s ease-out}}
+@keyframes meetFriend{from{transform:translateY(12px);opacity:0}}

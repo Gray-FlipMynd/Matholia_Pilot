@@ -86,6 +86,11 @@ export function yearView(root:HTMLElement,st:SaveState,data:VaultPayload|null,cb
       e.preventDefault();
       if(chapter.steps.length!==step||!root.contains(form))return;
       const values=new FormData(form);
+      const keys=check?check.f.map((_,i)=>"check"+i):["answer"];
+      if(keys.some(key=>!String(values.get(key)??"").trim())){
+        el("feedback").textContent="Gib zuerst eine Antwort ein.";
+        return;
+      }
       const accepted=check?check.f.every((field,i)=>matchField(field,String(values.get('check'+i)||''))):correct(t,String(values.get('answer')||''));
       if(!accepted){
         chapter.mistakes=Math.min(999,chapter.mistakes+1);saveState(st);

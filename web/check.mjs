@@ -155,3 +155,24 @@ for(let i=0;i<1000;i++){
  }
 }
 console.log('OK: 9000 additional transfer cases from the kitchen and breakfast buffet');
+
+import {actors,built,formOf,landmark} from './src/garden/Residents.ts';
+const yard=freshState();
+yard.summer=summerState(null);
+assert.equal(landmark(yard,420,75),'mila');
+assert.equal(landmark(yard,78,140),undefined);
+for(let n=0;n<=12;n++){
+  yard.summer.scores=Array(n).fill(3);
+  assert.equal(built(yard),n);
+  assert.equal(landmark(yard,78,140),n>=3?'sami':undefined);
+  assert.equal(landmark(yard,330,355),n>=9?'nora':undefined);
+  assert.ok(actors(yard,true,0).some(a=>a.id==='nora'));
+  assert.ok(actors(yard,false,300).some(a=>a.id==='lumi'));
+}
+yard.summer=summerState({replay:1});
+assert.equal(built(yard),12);
+for(let i=0;i<=16;i++){
+  yard.skyStars=Array(i).fill(1);
+  assert.equal(formOf(yard),Math.floor(i/4));
+}
+console.log('OK: courtyard milestones, replay, residents and five fox forms');

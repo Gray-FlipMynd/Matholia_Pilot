@@ -1,3 +1,4 @@
+import {actors,drawActor,formOf,courtyard,landmark,type Friend} from './Residents';
 import {giftAt,pixelGift,paintValley,sproutFlag} from './fieldArt.js';
 import type { AvatarConfig, PetKindId, SaveState, SeasonId } from '../types';
 import { playSfx } from '../core/audio';
@@ -437,6 +438,7 @@ export const INDOOR_SPOTS: IndoorSpotDef[] = [
 export interface GardenCallbacks {
   onToast: (msg: string) => void;
   onStateChange: () => void;
+  onMeet:(id:import('../garden/Residents').Friend)=>void;
   onPlotTap:()=>void;
   onVisitGift:(id:number)=>void;
   onOpenMath: () => void;
@@ -757,6 +759,17 @@ export class GardenEngine {
     return { scale: this.ZOOM_SCALE, ox: this.camOx, oy: this.camOy };
   }
 
+  public revealProject(){
+    this.exitIndoor();
+    if(this.zoom)this.canvas.closest('.garden-card')?.querySelector<HTMLButtonElement>('#gZoomBtn')?.click();
+    const idx=Math.floor((this.st.summer?.scores.length||0)/3)-1;
+    const pos=[[420,77],[76,133],[326,350],[252,42]][idx];
+    if(!pos)return;
+    const [x,y]=pos;
+    this.spawnBurst(x,y,'#ffec92',26,'star');
+    this.cb.onToast(['Das Baumhaus steht rechts neben der Kita.','Die Minze blüht links am Zaun.','Das Picknick wartet am Teich.','Die Wimpel hängen. Willkommen beim Sommerfest!'][idx]);
+  }
+
   public enterIndoor(): void {
     if (this.mode === 'indoor') return;
     this.outdoorSavedPos = { x: this.player.x, y: Math.max(4.45 * TILE, this.player.y) };
@@ -774,7 +787,7 @@ export class GardenEngine {
     playSfx('point');
     hapticLight();
     this.cb.onModeChange?.('indoor');
-    this.cb.onToast('🏡 Willkommen im Kita-Haus! Tippe auf Lernecke 📚, Küche 🍳, Vitrine 🏆, Spiegel 👗, Kuschelecke 🐾 oder Tür 🚪.');
+    this.cb.onToast('Willkommen in der Kita! Tippe auf Nora oder erkunde den Gruppenraum.');
   }
 
   public exitIndoor(): void {
@@ -920,6 +933,22 @@ export class GardenEngine {
     }
   }
 
+  private meet(id:Friend){
+    this.player.targetX=this.player.targetY=null;
+    this.player.pendingAction=this.player.pendingAnimal=null;
+    this.indoorPendingSpot=null;
+    this.cb.onMeet(id);
+  }
+
+  private residents(){
+    return actors(this.st,this.mode==='indoor',this.tick);
+  }
+
+  private highlight(id:Friend){
+    const progress=this.st.summer?.scores.length||0;
+    return this.mode==='indoor'?id==='nora':id===['mila','sami','nora','mila'][Math.floor(progress/3)];
+  }
+
   private handleTapAt(clientX: number, clientY: number): void {
     this.panLocked = false;
     const rect = this.canvas.getBoundingClientRect();
@@ -928,6 +957,9 @@ export class GardenEngine {
     const sy = ((clientY - rect.top) / rect.height) * WORLD_H;
     const wx = sx / cam.scale + cam.ox;
     const wy = sy / cam.scale + cam.oy;
+    const person=this.residents().find(a=>Math.abs(a.x-wx)<=18&&wy<=a.y+6&&wy>=a.y-(this.highlight(a.id)?(a.id==='nora'?63:54):a.id==='nora'?47:38));
+    const friend=person?.id??(this.mode==='outdoor'?landmark(this.st,wx,wy):undefined);
+    if(friend)return this.meet(friend);
 
     if (this.mode === 'indoor') {
       const hitSpot = INDOOR_SPOTS.find(s => wx >= s.x0 && wx <= s.x1 && wy >= s.y0 && wy <= s.y1);
@@ -994,6 +1026,12 @@ export class GardenEngine {
     if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
     this.panLocked = false;
     this.keys[e.code] = true;
+    if (e.code === 'KeyE'&&!e.repeat) {
+      const near=this.residents().map(a=>({a,d:Math.hypot(a.x-this.player.x,a.y-this.player.y)})).sort((a,b)=>a.d-b.d)[0];
+      if(near&&near.d<=66)this.meet(near.a.id);
+      else this.cb.onToast('Geh näher an eine Figur oder tippe sie an.');
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       const dx = this.player.dir === 'right' ? 1 : this.player.dir === 'left' ? -1 : 0;
@@ -1697,6 +1735,7 @@ export class GardenEngine {
       ctx.fillText('zZ', 470, 372);
     }
 
+    for(const a of this.residents())drawActor(ctx,a,this.tick,0,this.highlight(a.id));
     // 7. Customized Mina Avatar walking smoothly inside the Kita-Haus!
     const moving = pl.targetX !== null || this.keys['ArrowUp'] || this.keys['ArrowDown'] || this.keys['ArrowLeft'] || this.keys['ArrowRight'] || this.keys['KeyW'] || this.keys['KeyA'] || this.keys['KeyS'] || this.keys['KeyD'];
     const f = moving ? [1, 0, 2, 0][Math.floor(pl.walkTick / 7) % 4] : 0;
@@ -1967,6 +2006,8 @@ export class GardenEngine {
       });
     });
 
+    drawables.push({y:106,draw:()=>courtyard(ctx,this.st,this.tick)});
+    for(const a of this.residents())drawables.push({y:a.y,draw:()=>drawActor(ctx,a,this.tick,formOf(this.st),this.highlight(a.id))});
     if(this.st.year)drawables.push({y:125,draw:()=>pixelGift(ctx,this.st,this.tick)});
     Object.entries(farm.plots).forEach(([k, p]) => {
       if (!p.cropId) return;
@@ -2001,7 +2042,7 @@ export class GardenEngine {
       drawables.push({
         y: 3.9 * TILE,
         draw: () => {
-          drawGardenGreenhouse(ctx, 9.95 * TILE, 1.55 * TILE, this.tick, farm.evening, s === 'winter');
+          drawGardenGreenhouse(ctx, 9.63 * TILE, 1.55 * TILE, this.tick, farm.evening, s === 'winter');
         }
       });
     }

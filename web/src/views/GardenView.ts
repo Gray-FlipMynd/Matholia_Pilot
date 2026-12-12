@@ -25,6 +25,7 @@ import { esc } from '../ui/helpers';
 
 export interface GardenViewCallbacks {
   onHudUpdate: () => void;
+  onMeet:(id:import('../garden/Residents').Friend)=>void;
   onPlotTap:()=>void;
   onVisitGift:(id:number)=>void;
   onBind:(engine:GardenEngine)=>void;
@@ -1504,7 +1505,7 @@ export function mountGardenView(
         renderMailboxPanel();
         cb.onHudUpdate();
       },
-      onPlotTap:cb.onPlotTap,onVisitGift:cb.onVisitGift,
+      onMeet:cb.onMeet,onPlotTap:cb.onPlotTap,onVisitGift:cb.onVisitGift,
       onOpenMath: cb.onOpenMath,
       onOpenMailbox: () => {
         mailboxOpen = true;
@@ -1559,7 +1560,7 @@ export function mountGardenView(
         ? '🏡 Willkommen zurück im Kita-Haus! Tippe auf die Tür 🚪 oder 🌿 Raus für den Garten.'
         : st.farm32.weather === 'rain'
           ? '🌧️ Regen-Glück heute! Alle umgegrabenen Beete sind automatisch gratis gegossen!'
-          : '⛏️ Tippe auf Beete oder das Kita-Haus (zum Hineingehen!) – 🗺️ Karte zeigt den ganzen Garten.'
+          : 'Tippe auf Mila, Sami oder den Fuchs. Nora findest du in der Kita.'
     );
   });
 

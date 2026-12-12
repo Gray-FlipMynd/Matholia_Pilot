@@ -23,7 +23,7 @@ const people=['mila','sami','nora','mila'];
 const things=['hut','bed','basket','flags'];
 const glyphs=['tree','herb','jug','flag'];
 export const sprite=(name:string)=>`<i class="sw-art ${name}" aria-hidden="true"></i>`;
-type Callbacks={book:()=>void;school:()=>void;collection:()=>void;logged:boolean};
+type Callbacks={garden:()=>void;book:()=>void;school:()=>void;collection:()=>void;logged:boolean};
 export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
   const s=st.summer=summerState(st.summer);
   const el=<T extends HTMLElement=HTMLElement>(id:string)=>root.querySelector<T>('#sw-'+id)!;
@@ -57,7 +57,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     const action=(id:string,text:string)=>`<button class="sw-action" id="sw-${id}">${text} <span>→</span></button>`;
     root.innerHTML=`<main class="sw">
     <header><div class="sw-word">${ico('sun')}<div>Matholia<small>Kita Sonnenwinkel</small></div></div>
-    <nav><button id="sw-journal">${ico('note')}Projektheft</button><button id="sw-audio" aria-label="Ton ${st.sound?'aus':'ein'}schalten">${ico(st.sound?'sound':'mute')}</button><button id="sw-school">${ico('book')}Kita-Jahr</button></nav></header>
+    <nav><button id="sw-journal">${ico('note')}Projektheft</button><button id="sw-audio" aria-label="Ton ${st.sound?'aus':'ein'}schalten">${ico(st.sound?'sound':'mute')}</button><button id="sw-school">${ico('book')}Zurück</button></nav></header>
     <div class="sw-content">
     <section class="sw-left">
     <div class="sw-scene ${ready?'unveil':''} ${n===12?'party':''}" role="group" aria-label="Hof der Kita Sonnenwinkel">
@@ -88,6 +88,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     completed?`<div class="sw-win">${'★'.repeat(last)}${'☆'.repeat(3-last)}<b>${ready?title+' ist fertig!':'Das stimmt!'}</b></div>
     <p>${q.work}</p>${ready?`<p>${outro}</p>`:''}
     ${n===3?`<label class="sw-name">Name des Baumhauses<select id="sw-name"><option>Eulennest</option><option>Wolkenburg</option><option>Blätterdach</option></select></label>`:''}
+    ${ready?'<button id="sw-garden" class="sw-link">Im Garten ansehen →</button>':''}
     ${action('next',n===12?'Fest feiern':ready?'Nächstes Projekt':'Weiter')}`:
     `<p class="sw-quote">${who} · „${q.line}“</p><p class="sw-prompt">${q.prompt}</p>
     <form id="sw-form" novalidate>
@@ -103,7 +104,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     <p>Welchen Rechenweg würdest du beim nächsten Fest wieder verwenden?</p><hr><hr></aside>`:''}
     <dialog aria-label="Sonnenwinkel" id="sw-dialog"></dialog></main>`;
     dialog=el<HTMLDialogElement>('dialog');
-    listen('school',cb.school);
+    listen('school',cb.school);listen('garden',cb.garden);
     listen('decor',cb.collection);
     listen('audio',()=>{st.sound=!st.sound;setSoundEnabled(st.sound);saveState(st);el('audio').innerHTML=ico(st.sound?'sound':'mute');el('audio').setAttribute('aria-label',st.sound?'Ton ausschalten':'Ton einschalten');playSfx('pet')});
     listen('journal',journal);
@@ -135,8 +136,8 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
       if(q.kind==='tiles'){
         const cols=s.plan+4;
         tools.innerHTML=`<div class="sw-grid" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({length:cols*3},(_,i)=>`<button type="button" aria-label="Reihe ${1+Math.floor(i/cols)}, Feld ${1+i%cols}" aria-pressed="false"></button>`).join('')}</div><div class="sw-measure"><span>1 Feld = 1 m²</span><b id="sw-count"></b></div>`;
-        tools.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(tiles.has(i))tiles.delete(i);else tiles.add(i);b.setAttribute('aria-pressed',String(tiles.has(i)));count(tiles.size);playSfx('seed')});
-        count(0);
+        tools.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(tiles.has(i))tiles.delete(i);else tiles.add(i);b.setAttribute('aria-pressed',String(tiles.has(i)));count(tiles.size);if(!tiles.size)value="";playSfx('seed')});
+        count(0);value="";
       }else if(q.kind==='count'||q.kind==='mix'){
         const mix=q.kind==='mix',max=mix?q.answer*4:12;
         tools.innerHTML=`<div id="sw-model"></div><input aria-label="${q.unit}" id="sw-range" type="range" min="0" max="${max}" step="${mix?.25:1}" value="0"><div class="sw-measure"><b id="sw-count"></b><span id="sw-rest"></span></div>`;
@@ -146,7 +147,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
           el('model').innerHTML=mix?`<div class="sw-glass" style="--pct:${num/max*100}%"></div>`:`<div class="sw-plants">${ico('herb').repeat(num)}</div>`;
           el('rest').textContent=mix?de(max-num)+' l Wasser':num?((num-1)*20)+' cm Spannweite':'0 cm';
         };
-        slider.oninput=refresh;refresh();
+        slider.oninput=refresh;refresh();value="";
       }else if(q.options){
         tools.innerHTML=`<div class="sw-options">${q.options.map(o=>`<button type="button" aria-pressed="false">${o}</button>`).join('')}</div>`;
         tools.querySelectorAll('button').forEach(b=>b.onclick=()=>{value=b.textContent!.split(' ')[0];tools.querySelectorAll('button').forEach(a=>a.setAttribute('aria-pressed',String(a===b)))});

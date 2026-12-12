@@ -34,3 +34,9 @@ Das Entfernen des Pilotarchivs aus dem aktuellen Dateibaum bereinigt die ältere
 Garten, Lernweg und Menü teilen sich den Hof. Ein Klick auf ein Beet holt den Garten zurück. Gegossene Pflanzen wachsen bei richtig gelösten Aufgaben. Tierbesuche bringen einen Albumeintrag. Nach dem Aufdecken eines Rechenwegs gibt es eine Sonne für eine selbst gelöste Kontrollaufgabe aus demselben Level.
 
 Die Oberfläche liegt in `web/src/hof.js` und `web/src/hof.css`. Im Verzeichnis `web` erzeugt `node tools/art.cjs` die Hof- und Mühlensprites. Die vier Musikstücke liegen in `public/0.mp3` bis `public/3.mp3`.
+
+## Lebendiger Sonnenwinkel
+
+Tippe auf eine Figur oder drücke in ihrer Nähe E. Nora begleitet das Kita-Jahr im Haus. Mila und Sami öffnen das aktuelle Sommerprojekt. Drei, sechs, neun und zwölf gelöste Sommeraufgaben verändern den Garten. Bei einer Wiederholung bleiben die Bauwerke erhalten. Lumi wartet am Teich und wechselt nach jeweils vier abgeschlossenen Inseln seine Form. Beide Nebenwege bleiben im Menü erreichbar.
+
+Die Pixelsprites, Laufwege und Projektobjekte werden in `web/src/garden/Residents.ts` gezeichnet. Für den Bewertungstest mit `npm run dev` den lokalen Server starten und in einem separaten Testprofil `/tests/rating.html` öffnen. Die Seite prüft leere Eingaben, Leerzeichen, falsche Antworten, fehlende Auswahl und unvollständige Kontrollen. Sie stellt den lokalen Spielstand am Ende wieder her.

@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Auftragsbewertung</title>
+<pre id="result"></pre><main id="mount"></main>
+<script type="module">
+import {yearView} from '../src/views/Year.ts'
+import {freshState,KEY_SAVE} from '../src/core/state.ts'
+import {projects,yearState} from '../src/core/year.ts'
+const out=document.querySelector('#result'), mount=document.querySelector('#mount')
+const before=localStorage.getItem(KEY_SAVE)
+function assert(ok,label){if(!ok)throw Error(label);out.textContent+='✓ '+label+'\n'}
+function fixture(level=0,step=0){
+  const s=freshState()
+  s.levels[level].stars[0]=1
+  s.year=yearState(null)
+  s.year.selected=level
+  const chapter=s.year.chapters[level]
+  chapter.steps=Array(step).fill(3)
+  yearView(mount,s,{}, {refresh(){},afterStep(){},checkTask:()=>({ask:'Test',f:[{label:'A',v:2},{label:'B',opts:['A','B'],v:'B'}]})},'mission')
+  return s
+}
+const submit=()=>mount.querySelector('form').requestSubmit()
+function blank(s,label){
+  const json=JSON.stringify(s)
+  submit()
+  assert(JSON.stringify(s)===json&&mount.querySelector('#yr-feedback').textContent==='Gib zuerst eine Antwort ein.',label)
+}
+try{
+  for(const [input,stars] of [['',3],['  ',3],['4',2]]){
+    const s=fixture(),field=mount.querySelector('[name=answer]')
+    field.value=input
+    if(stars===3)blank(s,'Leere Eingabe unverändert')
+    else submit()
+    field.value='5';submit()
+    assert(s.year.chapters[0].steps[0]===stars,JSON.stringify(input)+' → 5 ergibt '+stars+' Sterne')
+  }
+  const s=fixture()
+  mount.querySelector('#yr-help').click();mount.querySelector('#yr-help').click()
+  mount.querySelector('[name=check0]').value='2'
+  blank(s,'Unvollständige Kontrolle')
+  const level=projects.findIndex(p=>p[4].some(t=>t[5]))
+  if(level>=0)blank(fixture(level,projects[level][4].findIndex(t=>t[5])),'Keine Auswahl')
+  console.log('RATING PASS',out.textContent)
+}finally{
+  if(before===null)localStorage.removeItem(KEY_SAVE)
+  else localStorage.setItem(KEY_SAVE,before)
+}
+</script>

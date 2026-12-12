@@ -151,6 +151,7 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
   base.year=yearState(d.year);
   base.summer=summerState(d.summer);
   const stars=d.skyStars;
+  base.metLumi=d.metLumi===true||Array.isArray(stars)&&stars.some(Boolean);
   if(Array.isArray(stars)) base.skyStars=Array.from({length:16},(_,i)=>
     Number.isInteger(stars[i]) && stars[i]>=0 && stars[i]<=3 ? stars[i] : 0);
   base.levels = d.levels.map(item => {

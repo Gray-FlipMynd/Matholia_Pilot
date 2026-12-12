@@ -278,6 +278,7 @@ export interface SaveState {
   tasted?:boolean; route?:number; visits?:{steps:number;after:number};
   year?: import("./core/year").Year;
   summer?: import("./core/summer").Summer;
+  metLumi?:boolean;
   skyStars?: number[];
   v: 2;
   name: string;

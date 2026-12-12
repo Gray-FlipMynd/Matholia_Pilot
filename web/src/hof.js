@@ -123,7 +123,7 @@ const orchestra=(()=>{
  }
  function scan(){
   const place=$('.ys-picture');
-  scene=$('.px')?({spring:2,summer:3,autumn:0,winter:1}[state.farm32.season]??2):place?Number(place.className.match(/place-(\d)/)?.[1]||0):$('.sw .sw-scene')?3:$('.sw-storybook')?1:$('#gMusicBtn')?2:scene;
+  scene=$('.sw-storybook')?1:$('.sw .sw-scene')?3:$('.px')?({spring:2,summer:3,autumn:0,winter:1}[state.farm32.season]??2):place?Number(place.className.match(/place-(\d)/)?.[1]||0):$('.sw .sw-scene')?3:$('.sw-storybook')?1:$('#gMusicBtn')?2:scene;
   quiet=!!$('#pxStudy:not([hidden]) #taskForm,#farmBook:not([hidden]) #yr-form,.app-shell #taskForm,#sw-form,#mainPane,.sw-storybook,.sky-stage');
   refresh();mix();soundtrack();
  }
@@ -149,7 +149,7 @@ const orchestra=(()=>{
  function chime(kind){
   if(!state.sound)return;
   const ac=ensureCtx();if(!ac)return;
-  const seq={win:[64,67,69,72,76],point:[67,72],harvest:[64,69,72],pet:[69,72],seed:[64,67],mail:[62,69],water:[62,64,69],hoe:[43,36]}[kind]||[67];
+  const seq={lumi:[76,83,88,86,83,90],mila:[72,76,79],sami:[67,71,74],nora:[60,67,72],win:[64,67,69,72,76],point:[67,72],harvest:[64,69,72],pet:[69,72],seed:[64,67],mail:[62,69],water:[62,64,69],hoe:[43,36]}[kind]||[67];
   const shift=[0,2,5,-2][scene];
   const start=ac.currentTime;
   seq.forEach((m,i)=>{
@@ -178,7 +178,7 @@ const grove=(()=>{
   f.season=seasons[seasonIndex];
   app.innerHTML='<div class="px"><header><div class="pxLogo">'+ico('sun')+'<div>Sonnenwinkel<small>MATHOLIA</small></div></div><div id="pxStock"></div><button id="pxYear">'+ico('book')+' Kita-Jahr</button><button class="musicKey">♫</button></header><main id="pxRoot"></main></div>';
   const main=root('#pxRoot');
-  const cleanup=mountGardenView(main,state,{onPlotTap:()=>{if(mode!==0)finish()},onBind:bind,onVisitGift:visitGift,onHudUpdate:update,onOpenMath:learn,onOpenProfile:v=>{profile=v;secondary('profile')}});
+  const cleanup=mountGardenView(main,state,{onPlotTap:()=>{if(mode!==0)finish()},onBind:bind,onVisitGift:visitGift,onMeet:meet,onHudUpdate:update,onOpenMath:learn,onOpenProfile:v=>{profile=v;secondary('profile')}});
   const card=root('.garden-card');
   const side=document.createElement('aside');side.className='pxSide';card.append(side);
   side.innerHTML='<div id="pxGoal"></div><div id="pxTools"></div><div id="pxStudy" hidden></div>';
@@ -188,7 +188,7 @@ const grove=(()=>{
   const world=document.createElement('section');world.className='pxWorld';
   card.prepend(world);
   for(const e of [...card.children])if(e!==world&&e!==side)world.append(e);
-  const guide=document.createElement('div');guide.className='pxGuide';guide.innerHTML='<span>WASD / Pfeile · Laufen</span><span>Leertaste · Werkzeug</span><span>1–5 · Wechseln</span>';world.append(guide);
+  const guide=document.createElement('div');guide.className='pxGuide';guide.innerHTML='<span>WASD / Pfeile · Laufen</span><span>E · Reden</span><span>Leertaste · Werkzeug</span><span>1–5 · Wechseln</span>';world.append(guide);
   const study=root('#pxStudy');
   
   root('#gSeasonSel').addEventListener('change',()=>orchestra.scan());
@@ -212,6 +212,47 @@ const grove=(()=>{
   state.year=yearState(state.year);
   const stall=document.createElement('section');
   stall.id='orchard';stall.hidden=true;side.append(stall);
+  const talk=document.createElement('dialog');
+  talk.className='courtyardTalk';
+  talk.setAttribute('aria-labelledby','speakerName');
+  app.append(talk);
+  function meet(id){
+    if(talk.open||mode===7)return;
+    const n=state.summer?.scores.length||0, step=Math.floor(n/3);
+    const fox=id==='lumi',first=fox&&!state.metLumi;
+    const title={mila:'Mila',sami:'Sami',nora:'Nora',lumi:'Lumi'}[id];
+    const project=['Baumhaus','Kräuterkiste','Picknick','Sommerfest','Projektheft'][step];
+    const form=['Funke','Blattfuchs','Sonnenfuchs','Mondwächter','Sternenfuchs'][Math.floor((state.skyStars?.filter(Boolean).length||0)/4)];
+    const lines={
+      mila:['Von hier oben könnte ich bis zum Kirchturm sehen! Hilfst du mir, den Boden für unser Baumhaus zu planen?',
+        'Mein Lieblingsplatz ist am Fenster. Sami möchte vor der Leseecke Minze pflanzen.',
+        'Ich habe Äpfel eingepackt. Nora überlegt noch, wie viel Schorle wir brauchen.',
+        'Ich halte die Schnur. Welcher Wimpel kommt als Nächstes dran?',
+        'Siehst du die Lichter? Das schönste am Fest war die Geschichte unter unserer Eiche.'],
+      sami:['In meinem Buch wohnt ein kleiner Fuchs. Ich glaube, ich habe seinen Schwanz am Teich gesehen. Mila plant eine Leseecke für uns.',
+        'Wenn ich die Minze ganz an den Rand setze, passt noch eine Pflanze hinein. Zählst du mit?',
+        'Die Minze duftet schon! Nora braucht Hilfe mit den Getränken fürs Picknick.',
+        'Ich bringe das Buch mit. Mila hat schon die Wimpel ausgepackt.',
+        'Heute lese ich vor. Hast du Lumi am Teich entdeckt?'],
+      nora:['Mila möchte eine Leseecke in der Eiche. Lass uns prüfen, wie viel Platz wir brauchen.',
+        'Unser Baumhaus steht. Sami hat die erste Kräuterkiste mitgebracht.',
+        'Alle kommen zum Picknick. Hilfst du mir, die Getränke gerecht aufzuteilen?',
+        'Ein letzter Blick aufs Budget, dann können wir die Lampions aufhängen.',
+        'Alle vier Projekte sind fertig. Schau mal, was wir zusammen im Hof verändert haben.']
+    };
+    const line=fox?(first?'Unter dem raschelnden Schilf blitzt ein goldener Stern auf. Ein Fuchs schiebt dir ein Buch vor die Füße. Die erste Seite schwebt davon …':'Lumi stupst das Buch an. Auf der nächsten Seite warten die Himmelsgärten.') : (id==='mila'&&n>=3?'Unser Baumhaus „'+esc(state.summer.house)+'“! ':'')+lines[id][step];
+    const indoors=id==='nora'&&engine?.mode==='indoor';
+    talk.innerHTML='<div class="visitTop"><div class="visitArt">'+sprite(id)+'</div><div><small>'+(fox?form:indoors?'Kita · Gruppenraum':'Sommerfest · '+n+'/12')+'</small><h2 id="speakerName">'+title+'</h2></div><button aria-label="Schließen" data-close>×</button></div><p>'+line+'</p>'+
+      '<div class="visitActions">'+(indoors?'<button data-lesson>Im Kita-Jahr weiter →</button>':'')+
+      '<button data-play>'+(fox?'Lumis Buch öffnen':project+(step===4?' ansehen':n%3?' fortsetzen':' starten'))+' →</button>'+
+      '<button data-close>Hierbleiben</button></div>';
+    talk.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>talk.close());
+    talk.querySelector('[data-play]').onclick=()=>{talk.close();secondary(fox?'book':'summer')};
+    if(indoors)talk.querySelector('[data-lesson]').onclick=()=>{talk.close();if(mode===0)resume();else if(mode!==1&&mode!==2)run(recommended())};
+    talk.showModal();
+    if(first){state.metLumi=true;saveState(state)}
+    orchestra.chime(id)
+  }
   function visitGift(k){
    if(k!==displayed(state.year,totalLP(state)))return;
    if(k!==1){collection();return}serve()
@@ -472,8 +513,8 @@ const grove=(()=>{
     renderPathView(dest,bank,state,shared);
     if(id==='plan'){const hw=dest.querySelector('.hw-box');if(hw)dest.prepend(hw)}
    }
-   if(id==='book')stopExtra=mountSky(dest,state,returnExtra,true);
-   if(id==='summer')stopExtra=summer(dest,state,{school:returnExtra,collection:()=>secondary('collection'),book:()=>secondary('book')});
+   if(id==='book'){state.metLumi=true;saveState(state);stopExtra=mountSky(dest,state,returnExtra,true)}
+   if(id==='summer')stopExtra=summer(dest,state,{garden:()=>{finish();engine?.revealProject()},school:returnExtra,collection:()=>secondary('collection'),book:()=>secondary('book')});
    animatePanel(extras);orchestra.scan()
   }
 
@@ -496,13 +537,13 @@ const grove=(()=>{
   change(0);
 
   function keys(e){
-   if(mode||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+   if(mode||talk.open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
    if(e.key.startsWith('Arrow'))e.preventDefault();
    if(/^[1-5]$/.test(e.key)&&engine?.mode==='outdoor')root('#gOutdoorDock').children[+e.key-1].click()
   }
   window.addEventListener('keydown',keys);
   update();orchestra.scan();
-  dispose=()=>{window.removeEventListener('keydown',keys);window.removeEventListener('keydown',onEscape);if(typeof stopExtra==='function')stopExtra();bookClean?.();cleanup();engine=null}
+  dispose=()=>{talk.remove();window.removeEventListener('keydown',keys);window.removeEventListener('keydown',onEscape);if(typeof stopExtra==='function')stopExtra();bookClean?.();cleanup();engine=null}
  }
  function bind(e){engine=e}
  function growing(st){
