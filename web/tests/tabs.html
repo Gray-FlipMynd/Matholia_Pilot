@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>Spielstand in zwei Tabs</title>
+<pre id="result"></pre>
+<script type="module">
+const out=document.querySelector('#result')
+const key='mathepfad_mobile_v3'
+const state=()=>JSON.parse(localStorage.getItem(key))
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function until(test,label){
+  for(let i=0;i<120;i++){if(test()){out.textContent+='✓ '+label+'\n';return}await sleep(100)}
+  throw Error(label)
+}
+async function tab(){
+  const f=document.createElement('iframe')
+  f.width=930;f.height=860;f.src='../index.html'
+  document.body.append(f)
+  const q=s=>f.contentDocument.querySelector(s)
+  await until(()=>q('#gardenCanvas32')?.getContext('2d').getImageData(10,10,1,1).data[3],'Hof geladen')
+  return {f,q}
+}
+try {
+  if(Object.keys(localStorage).some(k=>k.startsWith('mathepfad_mobile')))throw Error('Bitte leeres Browserprofil verwenden.')
+  const seed=await tab()
+  seed.f.remove()
+  const start=state()
+  start.farm32.plots['4,6']={cropId:'carrot',stage:4,moisture:0}
+  start.farm32.ordersDone=2
+  localStorage.setItem(key,JSON.stringify(start))
+  const a=await tab(),b=await tab()
+  const canvas=a.q('#gardenCanvas32'),r=canvas.getBoundingClientRect()
+  for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{
+    clientX:r.left+r.width*144/512,clientY:r.top+r.height*210/448,bubbles:true
+  }))
+  await until(()=>state().farm32.harvested===start.farm32.harvested+1,'Karotte geerntet')
+  a.q('#dayStart').click()
+  await until(()=>a.q('#day-v0'),'Praxistag gestartet')
+  ;[6,900,360].forEach((v,i)=>{
+    const el=a.q('#day-v'+i);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))
+  })
+  a.q('#day-form').requestSubmit()
+  await until(()=>state().dayStory?.results.length===1,'Erster Praxis-LP')
+  await until(()=>b.q('#storage-alert'),'Warnung in B')
+  const good=localStorage.getItem(key)
+  b.q('#gDayNightBtn').click()
+  b.f.remove()
+  await sleep(500)
+  if(localStorage.getItem(key)!==good)throw Error('B hat den Spielstand verändert')
+  a.f.remove()
+  await tab()
+  await until(()=>state().dayStory?.results.length===1&&state().farm32.ordersDone===2&&
+    state().farm32.basket.carrot===(start.farm32.basket.carrot||0)+1,'LP, Aufträge und Ernte nach Neustart')
+  out.textContent+='PASS'
+} catch(e){out.textContent+='FAIL '+e}
+</script>

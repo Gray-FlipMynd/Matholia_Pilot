@@ -47,7 +47,7 @@ assert.equal(advanceRetryEntry(state,0,0),'none');
 state.farm32.retryQueue[0].nextDue=todayKey();
 assert.equal(advanceRetryEntry(state,0,0),'mastered');
 let raw;
-globalThis.localStorage={getItem:()=>raw,setItem:(k,v)=>raw=v};
+globalThis.localStorage={getItem:k=>k==='mathepfad_mobile_v3'?raw:null,setItem:(k,v)=>raw=v,removeItem:()=>{}};
 state.levels[0].stars[1]=2;
 saveState(state);
 assert.equal(loadState().levels[0].stars[1],2);

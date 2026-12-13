@@ -9,7 +9,11 @@ export const LVL_MAX = 15;
 export const LVL_PASS = 12;
 export const TOTAL_LP_MAX = 21*LVL_MAX+steps.length;
 
-export const KEY_SAVE = 'mathepfad_mobile_v2';
+// Already-open older builds still write their entire snapshot on pagehide.
+const LEGACY_SAVE = 'mathepfad_mobile_v2';
+export const KEY_SAVE = 'mathepfad_mobile_v3';
+const KEY_SCENE = KEY_SAVE + '_scene';
+let snapshot: string | null = null;
 export const KEY_CODE = 'mathepfad_mobile_code_v2';
 
 export const GROUPS: Array<[string, number, number]> = [
@@ -423,18 +427,20 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
         }
         return out;
       })(),
-      scene: (() => {
-        const sc = f.scene && typeof f.scene === 'object' ? (f.scene as Record<string, unknown>) : null;
-        if (!sc) return undefined;
-        const mode = sc.mode === 'indoor' ? 'indoor' : 'outdoor';
-        const x = typeof sc.x === 'number' && Number.isFinite(sc.x) ? sc.x : (mode === 'indoor' ? 258 : 198);
-        const y = typeof sc.y === 'number' && Number.isFinite(sc.y) ? sc.y : (mode === 'indoor' ? 374 : 198);
-        const dir = (['down', 'up', 'left', 'right'].includes(String(sc.dir)) ? String(sc.dir) : 'down') as 'down' | 'up' | 'left' | 'right';
-        return { mode, x, y, dir };
-      })()
+      scene: readScene(f.scene)
     };
   }
   return base;
+}
+
+function readScene(value: unknown): Farm32State['scene'] {
+  const sc = value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
+  if (!sc) return undefined;
+  const mode = sc.mode === 'indoor' ? 'indoor' : 'outdoor';
+  const x = typeof sc.x === 'number' && Number.isFinite(sc.x) ? sc.x : (mode === 'indoor' ? 258 : 198);
+  const y = typeof sc.y === 'number' && Number.isFinite(sc.y) ? sc.y : (mode === 'indoor' ? 374 : 198);
+  const dir = (['down', 'up', 'left', 'right'].includes(String(sc.dir)) ? String(sc.dir) : 'down') as 'down' | 'up' | 'left' | 'right';
+  return { mode, x, y, dir };
 }
 
 let saveBlocked = false;
@@ -450,32 +456,65 @@ function warnStorage(message: string) {
   banner.textContent = message;
 }
 
+function current(): boolean {
+  if ((localStorage.getItem(KEY_SAVE) ?? null) === snapshot) return true;
+  warnStorage('Ein anderer Tab hat einen neueren Spielstand. Bitte lade diese Seite neu.');
+  return false;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', e => {
+    if (e.key === KEY_SAVE || e.key === null) current();
+  });
+}
+
 export function loadState(): SaveState {
+  saveBlocked = false;
   try {
-    const raw = localStorage.getItem(KEY_SAVE);
-    if (raw) {
-      const parsed = migrateOrValidate(JSON.parse(raw));
-      if (parsed) return parsed;
-      throw new Error('Invalid save');
+    snapshot = localStorage.getItem(KEY_SAVE) ?? null;
+    const raw = snapshot ?? localStorage.getItem(LEGACY_SAVE);
+    const st = raw == null ? freshState() : migrateOrValidate(JSON.parse(raw));
+    if (!st) throw new Error('Invalid save');
+    if (snapshot === null) saveState(st);
+    else {
+      try {
+        const pos = localStorage.getItem(KEY_SCENE);
+        if (pos) st.farm32.scene = readScene(JSON.parse(pos));
+      } catch { /* A damaged position cannot invalidate earned progress. */ }
     }
+    return st;
   } catch {
     warnStorage('Spielstand nicht lesbar. Bitte prüfe deine Sicherung. Der bisherige Eintrag bleibt erhalten.');
     saveBlocked = true;
+    return freshState();
   }
-  return freshState();
 }
 
-// Only an explicit restart or validated import may replace an unreadable save.
+export function saveScene(st: SaveState): void {
+  if (saveBlocked || !st.farm32.scene) return;
+  try {
+    if (current()) localStorage.setItem(KEY_SCENE, JSON.stringify(st.farm32.scene));
+  } catch { /* Position is optional. Never retry with the full save on pagehide. */ }
+}
+
 export function replaceSave(st: SaveState): void {
-  saveBlocked = false;
-  if (typeof document !== 'undefined') document.getElementById('storage-alert')?.remove();
-  saveState(st);
+  try {
+    if (!current()) return;
+    localStorage.removeItem(KEY_SCENE);
+    saveBlocked = false;
+    if (typeof document !== 'undefined') document.getElementById('storage-alert')?.remove();
+    saveState(st);
+    saveScene(st);
+  } catch { warnStorage('Der Spielstand konnte nicht ersetzt werden.'); }
 }
 
 export function saveState(st: SaveState): void {
   if (saveBlocked) return;
   try {
-    localStorage.setItem(KEY_SAVE, JSON.stringify(st));
+    const raw = JSON.stringify(st);
+    if (!current() || raw === snapshot) return;
+    localStorage.setItem(KEY_SAVE, raw);
+    snapshot = raw;
   } catch {
     warnStorage('Dein Fortschritt konnte nicht gespeichert werden. Sichere ihn vor dem Schließen über dein Profil.');
   }

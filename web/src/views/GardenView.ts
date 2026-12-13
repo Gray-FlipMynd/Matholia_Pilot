@@ -1410,7 +1410,7 @@ export function mountGardenView(
           } else if (st.sun < lm.costSun) {
             btn.textContent = `🔒 Noch ${lm.costSun - st.sun} ✦ sparen (${lm.costSun} ✦)`;
           } else {
-            btn.textContent = `${lm.ico} Jetzt im Garten bauen (${lm.costSun} ✦)`;
+            btn.textContent = `${lm.ico} ${lm.id === 'pond' ? 'Teich bepflanzen' : 'Jetzt im Garten bauen'} (${lm.costSun} ✦)`;
           }
           btn.addEventListener('click', () => {
             const res = buyLandmark(st, lm.id);

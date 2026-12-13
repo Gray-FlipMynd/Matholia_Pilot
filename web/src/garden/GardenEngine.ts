@@ -9,12 +9,12 @@ import type { AvatarConfig, PetKindId, SaveState, SeasonId } from '../types';
 import { playSfx } from '../core/audio';
 import { hapticLight, hapticMedium, hapticSuccess, hapticWarning } from '../core/native';
 import { getSrsOverview } from '../core/srs';
-import { logMilestone, recordTodayStat, saveState, totalLP } from '../core/state';
+import { logMilestone, recordTodayStat, saveScene, saveState, totalLP } from '../core/state';
 import {drawGardener} from './Gardener';
 import { getPetDef } from './avatarCustomizer';
 import { FESTIVAL_DECOS, drawFestivalDeco, isFestivalDeco } from './festivalDecos';
 import {
-  MOTTO_DECOS, bumpWeeklyMotto, drawGardenGreenhouse, drawGardenPond,
+  MOTTO_DECOS, bumpWeeklyMotto, drawGardenGreenhouse,
   drawMottoDeco, hasLandmark, isMottoDeco
 } from './landmarksAndMottos';
 import { WILDLIFE, WILDLIFE_IDS, type WildlifeId, drawWildlifeSprite } from './wildlifeVisitors';
@@ -565,7 +565,7 @@ export class GardenEngine {
       y: Math.round(this.player.y),
       dir: this.player.dir
     };
-    saveState(this.st);
+    saveScene(this.st);
   }
 
   public start(): void {
@@ -1888,7 +1888,7 @@ export class GardenEngine {
     ctx.scale(cam.scale, cam.scale);
     ctx.translate(-Math.round(cam.ox), -Math.round(cam.oy));
 
-    garden(ctx,s,this.tick);
+    garden(ctx,s,this.tick,hasLandmark(this.st,'pond'));
     for (let ty=0;ty<ROWS;ty++){
       for (let tx=0;tx<COLS;tx++){
         const gx=tx*TILE,gy=ty*TILE;
@@ -2030,15 +2030,6 @@ export class GardenEngine {
       });
     });
 
-    // Built Long-Term Landmarks: Seerosen-Gartenteich & Holz-Gewächshaus!
-    if (hasLandmark(this.st, 'pond')) {
-      drawables.push({
-        y: 10.7 * TILE,
-        draw: () => {
-          drawGardenPond(ctx, 10.95 * TILE, 8.95 * TILE, this.tick, farm.evening);
-        }
-      });
-    }
     if (hasLandmark(this.st, 'greenhouse')) {
       drawables.push({
         y: 3.9 * TILE,

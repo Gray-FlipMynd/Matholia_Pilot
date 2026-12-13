@@ -22,14 +22,14 @@ export interface LandmarkDef {
 export const LANDMARKS: LandmarkDef[] = [
   {
     id: 'pond',
-    ico: '🌊',
+    ico: '🪷',
     name: 'Seerosen-Gartenteich',
     costSun: 160,
     needLP: 55,
     altOrders: 5,
     perkShort: '+1 💧 gratis an jedem neuen Gartentag',
-    desc: 'Ein ruhiger Steinteich mit rosa Seerose & Libelle auf der Südost-Wiese – schenkt dir an jedem neuen Gartentag automatisch +1 Gießwasser!',
-    tiles: [[10, 10], [11, 10], [12, 10], [10, 11], [11, 11], [12, 11]]
+    desc: 'Pflanze Seerosen in deinen Teich. Zwischen den Blättern ziehen Koi ihre Kreise.',
+    tiles: [[11, 9], [12, 9], [13, 9], [11, 10], [12, 10], [13, 10]]
   },
   {
     id: 'greenhouse',
@@ -226,71 +226,6 @@ export function claimWeeklyMotto(st: SaveState): { def: WeeklyMottoDef; decoName
 /* =========================================================
    3. HAND-CRAFTED STARDEW PIXEL-ART RENDERERS (NO EXTERNAL PNGs!)
    ========================================================= */
-
-/** Draws the scenic Stone Garden Pond with lily pads, pink lotus & animated dragonfly! */
-export function drawGardenPond(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number, evening: boolean): void {
-  ctx.save();
-  ctx.translate(Math.round(x), Math.round(y));
-
-  // Outer mossy stone border
-  ctx.fillStyle = '#3d332a';
-  ctx.beginPath(); ctx.ellipse(44, 30, 41, 24, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#9aa39a';
-  ctx.beginPath(); ctx.ellipse(44, 29, 39, 22, 0, 0, Math.PI * 2); ctx.fill();
-
-  // Individual cobblestone highlights along rim
-  const stones: Array<[number, number, number, number, string]> = [
-    [12, 18, 9, 5, '#b8c0b6'], [26, 10, 11, 5, '#c7cfc5'], [46, 8, 12, 5, '#b8c0b6'],
-    [66, 12, 10, 5, '#a8b0a6'], [76, 25, 8, 6, '#c2cac0'], [70, 42, 10, 5, '#8c948c'],
-    [50, 48, 12, 5, '#9aa39a'], [28, 47, 11, 5, '#8c948c'], [12, 37, 9, 5, '#a8b0a6']
-  ];
-  stones.forEach(([sx, sy, sw, sh, col]) => {
-    ctx.fillStyle = '#535952';
-    ctx.beginPath(); ctx.ellipse(sx, sy + 1, sw / 2, sh / 2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(sx, sy, sw / 2 - 0.8, sh / 2 - 0.6, 0, 0, Math.PI * 2); ctx.fill();
-  });
-
-  // Water basin
-  ctx.fillStyle = evening ? '#265c7d' : '#3a8eb8';
-  ctx.beginPath(); ctx.ellipse(44, 29, 33, 17, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = evening ? '#387da3' : '#58b4de';
-  ctx.beginPath(); ctx.ellipse(43, 28, 28, 13, 0, 0, Math.PI * 2); ctx.fill();
-
-  // Animated water shimmer ripples
-  const shimmer = Math.sin(tick * 0.08) * 3;
-  ctx.fillStyle = 'rgba(220, 248, 255, 0.55)';
-  ctx.fillRect(Math.round(28 + shimmer), 21, 11, 2);
-  ctx.fillRect(Math.round(52 - shimmer), 33, 9, 2);
-  ctx.fillRect(Math.round(38 + shimmer * 0.7), 37, 7, 1.5);
-
-  // Two green lily pads
-  ctx.fillStyle = '#2d6b38';
-  ctx.beginPath(); ctx.ellipse(27, 30, 8, 5, -0.2, 0.3, Math.PI * 2 - 0.2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(58, 24, 7, 4.5, 0.2, 0.4, Math.PI * 2 - 0.1); ctx.fill();
-  ctx.fillStyle = '#52a854';
-  ctx.beginPath(); ctx.ellipse(26, 29, 6.5, 3.8, -0.2, 0.3, Math.PI * 2 - 0.2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(57, 23, 5.5, 3.4, 0.2, 0.4, Math.PI * 2 - 0.1); ctx.fill();
-
-  // Blooming pink lotus blossom on left lily pad
-  ctx.fillStyle = '#d44c7a';
-  ctx.beginPath(); ctx.ellipse(26, 27, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff9bb8';
-  ctx.beginPath(); ctx.ellipse(26, 26, 3.2, 2.2, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffe066';
-  ctx.fillRect(25, 25, 2, 2);
-
-  // Little turquoise dragonfly skimming above the pond!
-  const dx = Math.round(44 + Math.cos(tick * 0.055) * 18);
-  const dy = Math.round(20 + Math.sin(tick * 0.11) * 5);
-  ctx.fillStyle = 'rgba(235, 252, 255, 0.85)';
-  const wing = tick % 6 < 3 ? 4 : 2;
-  ctx.fillRect(dx - wing, dy - 1, wing * 2 + 2, 1.5);
-  ctx.fillStyle = '#29b6d4';
-  ctx.fillRect(dx, dy - 1, 2, 4);
-
-  ctx.restore();
-}
 
 /** Draws the cozy Wooden & Glass Greenhouse cottage with warm seedlings inside! */
 export function drawGardenGreenhouse(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number, evening: boolean, winter: boolean): void {
