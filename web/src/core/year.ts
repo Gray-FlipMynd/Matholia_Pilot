@@ -1,4 +1,4 @@
-export type Chapter = {steps:number[],help:number,mistakes:number};
+export type Chapter = {shared?:boolean,steps:number[],help:number,mistakes:number};
 export type Year = {selected:number, chapters:Chapter[], display:number, season:number};
 const bounded=(x:unknown,max:number,fallback=0)=>typeof x==='number'&&Number.isInteger(x)&&x>=0&&x<=max?x:fallback;
 export function yearState(data:unknown):Year{
@@ -10,7 +10,7 @@ export function yearState(data:unknown):Year{
         if(!bounded(n,3))break;
         steps.push(n);
       }
-      return {steps,help:bounded(part?.help,2),mistakes:bounded(part?.mistakes,999)};
+      return {steps,...(steps.length===3&&part?.shared===true?{shared:true}:{}),help:bounded(part?.help,2),mistakes:bounded(part?.mistakes,999)};
     })};
 }
 export const requiredLP=(step:number)=>[1,4,8][step]??0;

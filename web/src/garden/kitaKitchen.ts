@@ -1,3 +1,4 @@
+import {wishStatus} from '../core/wishes';
 import {checkSoup} from '../core/soup';
 import type { MailLetter, NpcId, SaveState } from '../types';
 import { playSfx } from '../core/audio';
@@ -372,6 +373,10 @@ export function countReadyOrders(activeIds: string[], basket: Record<string, num
 
 export function getNeededCrops(activeIds: string[], basket: Record<string, number>, st?: SaveState): Set<string> {
   const needed = new Set<string>();
+  if(st?.year){
+    const li=st.year.selected,w=wishStatus(st,li);
+    if(w&&!w.shared&&w.count<2&&st.levels[li].stars.some(Boolean))needed.add(w.crop);
+  }
   for (const id of activeIds) {
     const o = getOrderById(id);
     if (!o) continue;

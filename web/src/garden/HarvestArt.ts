@@ -233,3 +233,120 @@ export function bridgeGarden(c:C,choices:readonly string[],finished:boolean,t:nu
  })
  c.restore()
 }
+
+// Small oak buffet. Each shared project has a permanent place, in any completion order.
+let buffet:{key:string,image:HTMLCanvasElement}|undefined
+export function gardenTable(c:C,items:string[],t:number){
+ if(!items.length)return
+ const key=items.join('/')
+ if(buffet?.key!==key){
+  const image=document.createElement('canvas')
+  image.width=456;image.height=348
+  const g=image.getContext('2d')!
+  g.scale(2,2)
+  const {box,o,p,line,blade,flower}=pen(g)
+  const has=(id:string)=>items.includes(id)
+  o(114,151,108,16,'#3b41273d','')
+  for(const x of [25,184]){
+   box(x,100,18,56,rust,3,ink,4);box(x+3,119,6,31,oak,2,'')
+   o(x+9,139,3,3,gold,ink,1.3)
+  }
+  box(32,131,160,11,oak,2)
+  p('M12 98L29 69H198L216 98V114H12Z',rust,ink,5)
+  p('M12 98L29 69H198L216 98Z',peach)
+  box(14,101,200,7,oak,1,'')
+  p('M37 70H188L199 98V120H27V98Z',milk)
+  g.save();g.clip(new Path2D('M37 70H188L199 98V120H27V98Z'))
+  for(let i=0;i<11;i++)box(28+i*17,70,8,50,'#df443971',0,'')
+  for(let i=0;i<4;i++)box(25,75+i*13,176,6,'#df44396b',0,'')
+  g.restore()
+  line(28,98,198,98,rust,2)
+  for(let i=0;i<14;i++)o(35+12*i,120,6,4,milk,ink,1.5)
+  if(items.length>=4){
+   for(const x of [19,208]){
+    box(x-3,18,6,74,oak);o(x,17,6,6,gold)
+   }
+   p('M19 18Q112 54 208 18','',ink,3)
+   for(let i=1;i<=8;i++){
+    const u=i/9,x=19+189*u,y=18+72*u*(1-u)
+    p('M'+(x-9)+' '+y+'l9 15 9 -15Z',[red,sun,teal][i%3],ink,1.7)
+   }
+  }
+  if(has('sunflower')||has('tulip')){
+   for(const x of [45,68]){
+    const tall=has('sunflower'),y=x===45?33:47
+    line(x,y,56,71,pine,4);blade(56,68,x===45?-.94:.94,.67)
+    if(tall)flower(x,y,.76,10,sun,rust)
+    else flower(x,y,.6,5,'#ff7788')
+   }
+   box(43,60,26,24,teal,7);box(41,58,30,6,milk,2)
+  }
+  if(has('tulip')){
+   for(const j of [-1,1]){
+    o(90+j*8,53,6,10,'#fb5993',ink,2,j*.65)
+    o(90+j*6,63,5,6,'#ffac67',ink,1.8)
+   }
+   line(90,54,90,66)
+   line(90,66,90,78,pine,2)
+  }
+  if(has('daisy')){
+   o(167,59,13,12,milk);o(145,62,20,19,'#35aba5')
+   p('M130 58L114 48L108 51L128 72',teal)
+   o(145,47,16,5,milk);o(145,40,4,4,gold)
+   flower(145,63,.4)
+  }
+  if(has('lavender')){
+   o(192,48,9,13,'',ink,3)
+   box(179,49,26,35,sun,4)
+   box(175,77,34,8,teal)
+   p('M174 51L188 38H196L210 51Z',pine)
+   p('M192 74Q181 68 193 55Q204 70 192 74',white,'')
+   for(let i=0;i<5;i++)o(177+i,66-i*4,4,3,'#b191ff',ink,1.4)
+  }
+  if(has('strawberry')){
+   o(90,88,30,7,'#ad392d66','')
+   box(69,54,42,36,'#f35256',10,ink,4)
+   box(72,57,36,9,'#fe9388',4,'')
+   box(65,49,50,12,'#e32c45',4)
+   for(let i=0;i<5;i++)box(69+i*10,50,5,9,milk,1,'')
+   box(73,65,6,15,'#ffd7bc',3,'')
+   p('M93 84C71 71 87 62 93 71C102 62 113 73 93 84Z',milk,'')
+   blade(108,48,.85,.39);blade(107,48,-.4,.31)
+   if(!has('carrot')&&!has('daisy')){
+    p('M114 75Q134 111 157 75Z',teal)
+    o(135,75,22,7,milk);o(135,76,17,4,'#ffb3a5','')
+    line(143,76,161,53,ink,7);line(143,76,161,53,peach,3)
+    p('M135 79Q113 69 132 72Q148 66 135 79',red,'')
+   }
+  }
+  if(has('carrot')){
+   o(134,88,25,7,'#f9fffa',ink,3)
+   for(const [x,y] of [[125,83],[143,83],[134,74]]){
+    o(x,y,11,7,'#ed933e',ink,2);o(x-3,y-2,5,2,sun,'')
+    o(x+4,y,1.8,1.5,rust,'')
+   }
+  }
+  if(has('blueberry')){
+   p('M18 82H61L52 98H29Z',teal)
+   for(let i=0;i<6;i++){
+    const x=24+i*6,y=81-(i%2)*6
+    o(x,y,5,5,'#615aa7',ink,1.5);o(x-1,y-2,1.6,1.2,milk,'')
+   }
+  }
+  if(has('pumpkin')){
+   for(const [x,y] of [[24,143],[197,148]]){
+    box(x-3,y-24,6,11,pine,2)
+    for(const j of [-1,1,0])o(x+j*10,y,12,16,'#ff8b23',ink,2)
+    for(const j of [-1,1])o(x+j*7,y-3,3,4,sun,ink,2)
+    p('M'+(x-7)+' '+(y+4)+'q7 9 14 0Z',sun,ink,2)
+   }
+  }
+  buffet={key,image}
+ }
+ c.drawImage(buffet.image,303,101,76,58)
+ if(items.includes('lavender')){
+  const light=c.createRadialGradient(367,123,1,367,123,11)
+  light.addColorStop(0,'#fff380aa');light.addColorStop(1,'#ffbc3200')
+  c.save();c.globalAlpha=.74+Math.sin(t*.07)*.2;c.fillStyle=light;c.fillRect(356,112,22,22);c.restore()
+ }
+}

@@ -1,3 +1,5 @@
+import {gardenWish} from './views/Wish'
+import {wishStatus,contribute,wishes} from './core/wishes'
 import {progress,feast} from './views/Harvest'
 import {nextDinner} from './core/harvest'
 import {kitchen,soupLabel} from './views/Soup'
@@ -15,7 +17,7 @@ import { setSoundEnabled } from './core/audio';
 import { decryptVault } from './core/crypto';
 import { initNativeShell, isNativeApp } from './core/native';
 import { stopSpeaking } from './core/speech';
-import { freshState,replaceSave,KEY_CODE, LVL_PASS, isLevelOpen, levelLP, loadState,lvlTag, saveState, totalLP } from './core/state';
+import { logMilestone,freshState,replaceSave,KEY_CODE, LVL_PASS, isLevelOpen, levelLP, loadState,lvlTag, saveState, totalLP } from './core/state';
 import { createTaskGenerator } from './core/taskGen';
 import { renderGateView } from './views/GateView';
 import { mountGardenView } from './views/GardenView';
@@ -212,6 +214,10 @@ const grove=(()=>{
     seasonIndex=current;const select=root('#gSeasonSel');select.value=seasons[current];select.dispatchEvent(new Event('change'))
    }
    refreshStock();paintHead();gardenSummary()
+   for(const node of side.querySelectorAll('[data-wish-slot]')){
+    const html=gardenWish(state,+node.dataset.wishSlot,node.dataset.place);
+    if(node.innerHTML!==html)node.innerHTML=html
+   }
   }
   function refreshStock(){
    root('#pxStock').setAttribute('aria-label',state.sun+' Sonnen, '+state.water+' Wasser, '+totalLP(state)+' Lernpunkte. Lernstand ansehen');
@@ -270,6 +276,32 @@ const grove=(()=>{
   app.append(talk);
   talk.onclose=()=>{if(!talk.open)engine?.releaseSpeaker()};
   talk.onclick=e=>{if(e.target===talk){const r=talk.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)talk.close()}};
+  function shareHarvest(li){
+   const w=wishStatus(state,li);
+   if(!w||w.shared)return;
+   finish();
+   if(engine.mode==='indoor')engine.exitIndoor();
+   if(w.action==='seed'){
+    root('[data-gtool=seed]').click();
+    root('#gSeedChips [data-crop="'+w.crop+'"]')?.click()
+   }else if(w.action==='water')root('[data-gtool=water]').click();
+   else if(w.action==='give'){
+    const id=people[w.who];
+    approach(id,()=>{
+     if(talk.open||!contribute(state,li))return;
+     logMilestone(state,'🌱',w.title+' mit '+w.who);
+     saveState(state);engine.refreshHud();playSfx('win');
+     talk.innerHTML='<div class="visitTop"><div class="visitArt">'+sprite(id)+'</div><div><small>'+w.who+'</small><h2 id="speakerName">'+w.title+'</h2></div></div><p>„'+w.memory+'“</p><p>Auf dem Gartentisch neben der Kita steht jetzt euer gemeinsames Werk.</p><div class="visitActions"><button data-close>Im Garten ansehen</button><button data-continue>Weiterlernen →</button></div>';
+     talk.querySelector('[data-close]').onclick=()=>talk.close();
+     talk.querySelector('[data-continue]').onclick=()=>{talk.close();learn()};
+     talk.showModal()
+    })
+   }
+  }
+  side.addEventListener('click',e=>{
+   const button=e.target.closest('[data-wish]');
+   if(button)shareHarvest(Number(button.dataset.wish))
+  });
   function visitFeast(){
    finish();
    if(engine.mode==='indoor')engine.exitIndoor();
@@ -308,17 +340,21 @@ const grove=(()=>{
         'Ein letzter Blick aufs Budget, dann können wir die Lampions aufhängen.',
         'Alle vier Projekte sind fertig. Schau mal, was wir zusammen im Hof verändert haben.']
     };
-    const memory=id==='mila'&&n>=3?'Gestern habe ich in „'+esc(state.summer.house)+'“ bis zum Abend gelesen. ':id==='sami'&&day.results.length>=2?'Die fünf Minztöpfe vom Morgen duften immer noch. ':id==='nora'&&state.soup==='served'?'Nach der Suppe waren alle Schüsseln leer. ':'';
+    const delivery=wishes.find(w=>people[projects[w.level][2]]===id&&state.year.chapters[w.level].steps.length===3&&!state.year.chapters[w.level].shared&&f.basket[w.crop]>=2);
+    const currentWish=wishStatus(state,active());
+    const recollection=currentWish?.shared&&people[currentWish.who]===id?currentWish.memory+' ':'';
+    const memory=recollection||(id==='mila'&&n>=3?'Gestern habe ich in „'+esc(state.summer.house)+'“ bis zum Abend gelesen. ':id==='sami'&&day.results.length>=2?'Die fünf Minztöpfe vom Morgen duften immer noch. ':id==='nora'&&state.soup==='served'?'Nach der Suppe waren alle Schüsseln leer. ':'');
     const line=fox?(first?'Unter dem raschelnden Schilf blitzt ein goldener Stern auf. Ein Fuchs schiebt dir ein Buch vor die Füße. Die erste Seite schwebt davon …':'Lumi stupst das Buch an. Auf der nächsten Seite warten die Himmelsgärten.') : memory+lines[id][step];
     const indoors=id==='nora'&&engine?.mode==='indoor';
     const currentDay=daySteps[day.results.length];
     const visitDay=id==='nora'||currentDay?.person===id;
     const dayLabel=currentDay?.title||'Unser Tisch am Teich';
     talk.innerHTML='<div class="visitTop"><div class="visitArt">'+sprite(id,fox?formOf(state):0)+'</div><div><small>'+(fox?form:indoors?'Kita · Gruppenraum':'Sommerfest · '+n+'/12')+'</small><h2 id="speakerName">'+title+'</h2></div><button aria-label="Schließen" data-close>×</button></div><p>'+line+'</p>'+
-      '<div class="visitActions">'+(visitDay?'<button data-day>'+dayLabel+' →</button>':'')+(indoors?'<button data-lesson>Im Kita-Jahr weiter →</button>':'')+
+      '<div class="visitActions">'+(delivery?'<button data-deliver>'+delivery.title+' · 2 '+delivery.label+' geben</button>':'')+(visitDay?'<button data-day>'+dayLabel+' →</button>':'')+(indoors?'<button data-lesson>Im Kita-Jahr weiter →</button>':'')+
       '<button data-play>'+(fox?'Lumis Buch öffnen':step<4&&id!==hosts[step]?'Mit '+['Mila','Sami','Nora','Mila'][step]+' weiter':project+(step===4?' ansehen':n%3?' fortsetzen':' starten'))+' →</button>'+
       '<button data-close>Hierbleiben</button></div>';
     talk.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>talk.close());
+    if(delivery)talk.querySelector('[data-deliver]').onclick=()=>{talk.close();shareHarvest(delivery.level)};
     talk.querySelector('[data-play]').onclick=()=>{talk.close();if(fox)secondary('book');else visitProject(id)};
     if(visitDay)talk.querySelector('[data-day]').onclick=()=>{talk.close();if(currentDay&&currentDay.person!==id)visitDayStep();else openDay()};
     if(indoors)talk.querySelector('[data-lesson]').onclick=()=>{talk.close();if(mode===0)resume();else if(mode!==1&&mode!==2)run(recommended())};
@@ -424,10 +460,13 @@ const grove=(()=>{
    const all=Object.values(f.plots).filter(p=>p.cropId),wet=all.filter(p=>p.moisture&&p.stage<4).length,ripe=all.filter(p=>p.stage>=4).length;
    const o=f.activeOrders.map(getOrderById).find(o=>o&&canFulfillOrder(o,f.basket,state))||getOrderById(f.activeOrders[0]);
    const ready=o&&canFulfillOrder(o,f.basket,state);
-   if(offerDay()){
+   const request=gardenWish(state,k,'garden');
+   if(offerDay()&&!request){
     const current=daySteps[day.results.length];
+    const berries=wishStatus(state,0);
+    const tip=berries?.ripe&&!berries.shared&&berries.count<2?'Mila braucht für ihr Kompott zwei Erdbeeren. Tippe auf die reifen Pflanzen.':ripe+' erntereif. Tippe auf die Pflanzen.';
     const invitation='<section class="dayInvite"><div class="visitArt">'+sprite(current.person)+'</div><small>'+current.when+' · Dreisatz</small><h2>'+current.title+'</h2><p>'+['Nora hat für zwölf geplant. Sechs Kinder kommen dazu.','Wie viel Erde brauchen fünf Töpfe?','Diesmal füllen wir nur sechs Gläser.'][day.results.length]+'</p><button class="dayMain" id="dayStart">'+['Nora helfen','Mit Sami pflanzen','Schorle mischen'][day.results.length]+' →</button></section>'+
-     (ripe?'<div class="plotTip">'+ico('herb')+'<span>'+ripe+' erntereif. Tippe auf die Pflanzen.</span></div>':'');
+     (ripe?'<div class="plotTip">'+ico('herb')+'<span>'+tip+'</span></div>':'');
     if(goal.dataset.last!==invitation){goal.innerHTML=invitation;goal.dataset.last=invitation;root('#dayStart').onclick=visitDayStep}
     return
    }
@@ -436,7 +475,7 @@ const grove=(()=>{
    const party=!soup&&dinner.open;
    const stocked=(f.basket.strawberry||0)>=2||(f.basket.carrot||0)>=2;
    const html='<h2>'+headline+'</h2><p>'+subtitle+'</p><button id="pxSolve">'+cta+' →</button>'+
-    '<div class="plotTip">'+ico('herb')+'<span>'+(ripe?'<b>'+ripe+' erntereif.</b> Tippe auf die Pflanzen.':wet?'<b>'+wet+' gegossen.</b> Je Tropfen ein Wachstumsschritt.':'Einmal gießen reicht für drei richtige Lösungen.')+'</span></div>'+
+    (request||'<div class="plotTip">'+ico('herb')+'<span>'+(ripe?'<b>'+ripe+' erntereif.</b> Tippe auf die Pflanzen.':wet?'<b>'+wet+' gegossen.</b> Je Tropfen ein Wachstumsschritt.':'Einmal gießen reicht für drei richtige Lösungen.')+'</span></div>')+
     (soup?'<button id="pxOrder">'+sprite('kaya')+'<span>Suppe für 18<small>'+soupLabel(state)+'</small></span><em>›</em></button>':party?'<button id="pxOrder">'+sprite('kaya')+'<span>'+dinner.item.title+'<small>'+(stocked?'Mit Frau Kaya den Tisch decken':'2 Karotten oder 2 Erdbeeren ernten')+'</small></span><em>›</em></button>':o?'<button id="pxOrder">'+sprite(o.npcId)+'<span>'+esc(o.title)+'<small>'+(ready?'Jetzt liefern →':getScaledOrder(state,o).needs.map(n=>CROPS[n.cropId].name+' '+(f.basket[n.cropId]||0)+'/'+n.qty).join(' · '))+'</small></span><em>›</em></button>':'');
    if(goal.dataset.last!==html){goal.innerHTML=html;goal.dataset.last=html}
    root('#pxSolve').onclick=()=>next?selectLevel(k+1):run(route);
@@ -548,9 +587,12 @@ const grove=(()=>{
    const draw=()=>{
     const phrase=search.value.toLocaleLowerCase('de').trim();
     planner.querySelectorAll('[data-season]').forEach(b=>b.setAttribute('aria-pressed',String(!phrase&&season===+b.dataset.season)));
-    root('#levelList').innerHTML=projects.map(([title,topic],i)=>(phrase?![title,topic,lvlTag(i),...(bank?.bank[i]?.tasks||[]).map(t=>t[0].name)].join(' ').toLocaleLowerCase('de').includes(phrase):seasonOf(i)!==season)?'':'<button data-index="'+i+'" '+(isLevelOpen(state,i)?'':'disabled')+' aria-current="'+(i===current)+'"><i>'+String(i+1).padStart(2,'0')+'</i><span>'+title+'<small>'+topic+'</small></span><b>'+(isLevelOpen(state,i)?levelLP(state,i)+' LP':i<18?'12 LP in '+lvlTag(i-1):'12 Level')+'</b></button>').join('');
+    root('#levelList').innerHTML=projects.map(([title,topic],i)=>(phrase?![title,topic,lvlTag(i),...(bank?.bank[i]?.tasks||[]).map(t=>t[0].name)].join(' ').toLocaleLowerCase('de').includes(phrase):seasonOf(i)!==season)?'':'<button data-index="'+i+'" '+(isLevelOpen(state,i)?'':'disabled')+' aria-current="'+(i===current)+'"><i>'+String(i+1).padStart(2,'0')+'</i><span>'+title+'<small>'+topic+(state.year.chapters[i].shared?' · Gemeinsam geschafft':state.year.chapters[i].steps.length===3&&wishes.some(w=>w.level===i)?' · Ernte nachreichen':'')+'</small></span><b>'+(isLevelOpen(state,i)?levelLP(state,i)+' LP':i<18?'12 LP in '+lvlTag(i-1):'12 Level')+'</b></button>').join('');
     if(!root('#levelList').childElementCount)root('#levelList').innerHTML='<p>Kein Treffer im Kita-Jahr.</p>';
-    planner.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>selectLevel(+b.dataset.index))
+    planner.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>{
+     const li=+b.dataset.index,w=wishStatus(state,li);
+     selectLevel(li,w?.finished&&!w.shared?2:undefined)
+    })
    };
    search.oninput=draw;planner.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{search.value='';season=+b.dataset.season;draw()});
    root('#allowAll').onchange=e=>{state.freeMode=e.target.checked;saveState(state);draw();if(!isLevelOpen(state,current)){returning=0;last=0;state.route=0;state.year.selected=active();saveState(state);update()}};

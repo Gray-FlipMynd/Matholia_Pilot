@@ -1,5 +1,6 @@
 import {done} from '../core/year.ts';
-import {harvestArt,bridgeGarden} from './HarvestArt.ts';
+import {atTable,wishes} from '../core/wishes';
+import {harvestArt,bridgeGarden,gardenTable} from './HarvestArt.ts';
 import {treehouse} from './Treehouse.ts';
 import {garden,house,orchardTree} from './Scenery.ts';
 import {approachPath} from './walk';
@@ -1178,7 +1179,7 @@ export class GardenEngine {
         this.cb.onToast('🌱 Pflanzbeete sind nur für Saatgut! Stelle Deko auf die markierte freie Wiese rund um Haus, Weg oder Teich.');
         return;
       }
-      if (!isDecoPlaceable(tx, ty)) {
+      if (!isDecoPlaceable(tx, ty)||atTable(this.st,tx,ty)) {
         hapticWarning();
         this.cb.onToast('Hier passt keine Deko hin – tippe auf ein markiertes Wiesenfeld!');
         return;
@@ -1938,7 +1939,7 @@ export class GardenEngine {
             ctx.fillRect(gx + 24, gy + 1, 7, 2); ctx.fillRect(gx + 29, gy + 1, 2, 7);
             ctx.fillRect(gx + 1, gy + 29, 7, 2); ctx.fillRect(gx + 1, gy + 24, 2, 7);
             ctx.fillRect(gx + 24, gy + 29, 7, 2); ctx.fillRect(gx + 29, gy + 24, 2, 7);
-          } else if (isDecoPlaceable(tx, ty)) {
+          } else if (isDecoPlaceable(tx, ty)&&!atTable(this.st,tx,ty)) {
             const gx = tx * TILE, gy = ty * TILE;
             ctx.fillStyle = `rgba(255, 250, 224, ${pulse.toFixed(2)})`;
             ctx.fillRect(gx + 3, gy + 3, TILE - 6, TILE - 6);
@@ -1993,6 +1994,10 @@ export class GardenEngine {
     drawables.push({y:106,draw:()=>courtyard(ctx,this.st,this.tick)});
     for(const a of this.residents())drawables.push({y:a.y,draw:()=>drawActor(ctx,a,this.tick,formOf(this.st),this.highlight(a.id))});
     if(this.st.year)drawables.push({y:125,draw:()=>pixelGift(ctx,this.st,this.tick)});
+    if(this.st.year){
+      const items=wishes.filter(w=>this.st.year!.chapters[w.level].shared).map(w=>w.crop);
+      if(items.length)drawables.push({y:153,draw:()=>gardenTable(ctx,items,this.tick)});
+    }
     let blooming=false;
     Object.entries(farm.plots).forEach(([k, p]) => {
       if (!p.cropId) return;

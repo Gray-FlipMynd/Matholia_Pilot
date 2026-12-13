@@ -488,6 +488,7 @@ export function mountGardenView(
         const b = document.createElement('button');
         b.type = 'button';
         b.className = `s-chip ${engine!.selectedSeed === c.id ? 'on' : ''} ${isNeeded ? 'kita-need' : ''} ${unlocked ? '' : 'locked-chip'}`;
+        b.dataset.crop=c.id;
         b.appendChild(createSpriteIcon(`crop_${c.id}_4`, 22));
         const sp = document.createElement('span');
         sp.textContent = unlocked

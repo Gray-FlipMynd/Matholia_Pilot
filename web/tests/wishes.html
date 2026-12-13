@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>Kita-Jahr · Gartenwünsche</title>
+<pre id="result"></pre><main id="mount"></main>
+<script type="module">
+import {yearView} from '../src/views/Year.ts'
+import {freshState} from '../src/core/state.ts'
+import {projects,yearState,done} from '../src/core/year.ts'
+import {wishes,contribute} from '../src/core/wishes.ts'
+
+const out=document.querySelector('#result'), mount=document.querySelector('#mount')
+function assert(ok,label){if(!ok)throw Error(label)}
+try{
+ assert(!Object.keys(localStorage).some(k=>k.startsWith('mathepfad_mobile')),'Nur im leeren Testprofil starten')
+ const s=freshState()
+ s.year=yearState(null)
+ for(const [li,[name,,,intro,tasks]] of projects.entries()){
+  s.year.selected=li
+  s.levels[li].stars=[3,3,3,3,0]
+  const wish=wishes.find(w=>w.level===li)
+  yearView(mount,s,{}, {refresh(){},afterStep(){}},'mission')
+  assert(mount.textContent.includes(intro),name+' Einleitung')
+  if(wish)assert(mount.textContent.includes(wish.ask),name+' Gartenwunsch')
+  for(const [step,task] of tasks.entries()){
+   const form=mount.querySelector('#yr-form')
+   if(task[5])form.querySelectorAll('input[name=answer]')[task[1]].checked=true
+   else form.elements.answer.value=String(task[1]).replace('.',',')
+   form.requestSubmit()
+   assert(s.year.chapters[li].steps[step]===3,name+' Schritt '+step)
+  }
+  assert(done(s.year)===li+1&&mount.querySelector('#yr-train,#yr-advance'),name+' ohne Ernte')
+  if(wish){
+   assert(!contribute(s,li),name+' leerer Korb')
+   s.farm32.basket[wish.crop]=2
+   assert(contribute(s,li)&&!s.farm32.basket[wish.crop],name+' Übergabe')
+   yearView(mount,s,{}, {refresh(){},afterStep(){}},'mission')
+   assert(mount.textContent.includes(wish.memory),name+' Erinnerung')
+  }
+  out.textContent+='✓ '+name+'\n'
+ }
+ out.textContent+='PASS'
+} catch(e){out.textContent+='FAIL '+e}
+</script>

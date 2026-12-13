@@ -448,3 +448,8 @@ dialog.restartPrompt{margin:auto;padding:22px;width:min(380px,calc(100vw - 32px)
  dialog.courtyardTalk::backdrop{background:transparent}
  body:has(.harvestPanel){overflow:visible;height:auto}
 }
+.pxSide .wishLine{display:flex;align-items:center;text-align:left;gap:8px;width:100%;margin:9px 0;padding:5px 10px 5px 6px;border-radius:13px;border:1px solid #b6c693;background:#eef4d9;color:#28573a;font:500 13px/1.35 system-ui}
+.pxSide button.wishLine{background:#e2f2c8;border-color:#85b36c;cursor:pointer;box-shadow:0 2px #91b27a}
+.pxSide button.wishLine:hover{background:#d6edb8}
+.pxSide .wishLine b{display:block;color:#154c34;font-size:14px}
+.pxSide .wishLine img{flex:none;object-fit:contain}

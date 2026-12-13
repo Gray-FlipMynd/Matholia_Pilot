@@ -1,3 +1,5 @@
+import {gardenWish} from './Wish';
+import {wishStatus} from '../core/wishes';
 import {nextDinner} from '../core/harvest.ts';
 import {findIcon} from '../garden/Finds.ts';
 import {advanceWateredCrops} from '../core/state';
@@ -47,11 +49,14 @@ export function yearView(root:HTMLElement,st:SaveState,data:VaultPayload|null,cb
     const button=(id:string,text:string)=>`<button class="sw-action" id="yr-${id}">${text} <span>→</span></button>`;
     const t=tasks[step];
     const notes=step?`<details class="ys-notes"><summary>Bisherige Angaben und Rechnungen</summary>${tasks.slice(0,step).map(v=>`<p>${v[0]}<br><b>${v[4]}</b></p>`).join('')}</details>`:'';
-    const brief=step?'':`<div class="ys-brief"><b>${who}</b> „${line}“</div>`;
+    const wish=wishStatus(st,li);
+    const harvest=`<div data-wish-slot="${li}" data-place="mission">${gardenWish(st,li,'mission')}</div>`;
+    const brief=step?'':`<div class="ys-brief"><b>${who}</b> „${line}${wish?" "+wish.ask:""}“</div>`;
     const mission=`<div class="ys-stat"><b>${finished?'Auftrag erledigt':'Auftrag · Schritt '+(step+1)+' von 3'}</b><span>${chapter.steps.reduce((a,b)=>a+b,0)} ★</span></div>${meter(step,3)}
     ${message?`<p class="ys-good" role="status">${message}</p>`:''}
-    ${locked?`<p>Schritt ${step+1} beginnt bei ${target} Lernpunkten. Dir fehlen noch ${target-lp} LP in diesem Level.</p>${button('train','Zum Lernweg')}`:finished?`<p>${conclusion}</p>${done(y)===21?'<strong>Alle 21 Aufträge im Kita-Jahr geschafft!</strong>':''}${reward>=0?`<button id="yr-reward" class="ys-found">${gift(reward)}<span>Neu im Garten<b>${gifts[reward]} →</b></span></button>`:''}
-      ${invitation.open&&invitation.completed===invitation.item.at?`<button id="yr-feast" class="ys-secondary">${invitation.item.title} · Frau Kaya besuchen →</button>`:''}
+    ${!finished?harvest:""}
+    ${locked?`<p>Schritt ${step+1} beginnt bei ${target} Lernpunkten. Dir fehlen noch ${target-lp} LP in diesem Level.</p>${button('train','Zum Lernweg')}`:finished?`<p>${conclusion}</p>${harvest}${done(y)===21?'<strong>Alle 21 Aufträge im Kita-Jahr geschafft!</strong>':''}${reward>=0?`<button id="yr-reward" class="ys-found">${gift(reward)}<span>Neu im Garten<b>${gifts[reward]} →</b></span></button>`:''}
+      ${invitation.open&&invitation.completed===invitation.item.at&&(!wish||wish.shared)?`<button id="yr-feast" class="ys-secondary">${invitation.item.title} · Frau Kaya besuchen →</button>`:''}
       <details class="ys-review"><summary>Rechenwege ansehen</summary>${brief}${tasks.map((v,i)=>`<p>${i+1}. ${v[0]}<br><b>${v[4]}</b></p>`).join('')}</details>
       ${li===0&&!st.tasted?button('mix','Am Saftstand mischen')+'<button id="yr-train" class="ys-secondary">Direkt zu Mathe</button>':lp>=12&&li<20&&isLevelOpen(st,li+1)?button('advance','Weiter zu '+projects[li+1][0]):button('train','Weiter mit Mathe')}`:
       `${brief}${notes}<form id="yr-form"><p>${t[0]}</p>${workbench(li,step)}${t[5]?`<div class="ys-choice">${t[5].map((o,i)=>`<label><input type="radio" name="answer" value="${i}">${o}</label>`).join('')}</div>`:

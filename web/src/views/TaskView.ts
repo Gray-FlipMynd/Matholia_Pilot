@@ -1,3 +1,4 @@
+import {gardenWish} from './Wish';
 import {stage,gift} from './Year';
 import {projects,requiredLP} from '../core/year';
 import type { SaveState, TaskItem, VaultPayload } from '../types';
@@ -369,6 +370,7 @@ export function renderTaskView(
           </div>`
         : '';
 
+      const wish=gardenWish(st,li,'lesson');
       const missionNext=levelLP(st,li)>=unlock && (st.year?.chapters[li].steps.length??0)<3;
       const advanceNext=!missionNext&&levelLP(st,li)>=LVL_PASS&&li<20&&isLevelOpen(st,li+1);
       container.classList.add('answered');
@@ -378,7 +380,8 @@ export function renderTaskView(
           <div style="font-weight:700">${lpGain ? '+1 LP · ' : ''}+${sunGain} Sonnen · +${waterGain} Wasser${esc(bonusMsg)}</div>
           <div style="margin-top:5px">${curTask.sol}</div>
           ${!prevTotal&&lpGain?'<button id="jumpYard" class="ys-found">'+gift(0)+'<span>Deine ersten Sonnenblumen!<b>Im Hof ansehen →</b></span></button>':''}
-          ${grew?`<div class="growNote">🌱 Gewachsen · ${grew} · Erntereif · ${ripeNow}</div>`:""}
+          <div data-wish-slot="${li}" data-place="lesson">${wish}</div>
+          ${!wish&&grew?`<div class="growNote">🌱 Gewachsen · ${grew} · Erntereif · ${ripeNow}</div>`:""}
           <details class="ys-review"><summary>Wiederholung & Garten</summary><p>${srsLine}</p><p>${gardenLine}</p></details>
           ${bilanzHtml}
           <div class="links nextChoices">

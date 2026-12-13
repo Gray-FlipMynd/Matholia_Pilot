@@ -23,7 +23,7 @@ export function actors(s:SaveState,inside:boolean,tick:number,pauses:Partial<Rec
     stroll('mila',276,295,36,23,695)
   }else{
     stroll('kaya',218,251,10,23,375)
-    stroll('mila',345,141,52,21,146)
+    stroll('mila',397,143,32,18,146)
     stroll('sami',113,161,39,12,562)
     stroll('nora',315,328,28,12,221)
     const k=Math.min(1,Math.max(0,(tick-(pauses.lumi||0)-70)/88))
