@@ -1,14 +1,21 @@
+import {progress,feast} from './views/Harvest'
+import {nextDinner} from './core/harvest'
+import {kitchen,soupLabel} from './views/Soup'
+import {formOf} from './garden/Residents'
+import {requiredLP} from './core/year'
+import {dayView} from './views/Day'
+import {readDay,steps as daySteps} from './core/day'
 import './styles.css';
 import {yearView,gift,} from './views/Year';
 import {yearState,seasonOf} from './core/year';
-import {summer,ico,sprite} from './views/Summer';
+import {summer,ico,sprite,hosts} from './views/Summer';
 import {mountSky} from './views/Sky';
 
 import { setSoundEnabled } from './core/audio';
 import { decryptVault } from './core/crypto';
 import { initNativeShell, isNativeApp } from './core/native';
 import { stopSpeaking } from './core/speech';
-import { KEY_CODE, LVL_PASS, isLevelOpen, levelLP, loadState,lvlTag, saveState, totalLP } from './core/state';
+import { freshState,replaceSave,KEY_CODE, LVL_PASS, isLevelOpen, levelLP, loadState,lvlTag, saveState, totalLP } from './core/state';
 import { createTaskGenerator } from './core/taskGen';
 import { renderGateView } from './views/GateView';
 import { mountGardenView } from './views/GardenView';
@@ -124,7 +131,7 @@ const orchestra=(()=>{
  function scan(){
   const place=$('.ys-picture');
   scene=$('.sw-storybook')?1:$('.sw .sw-scene')?3:$('.px')?({spring:2,summer:3,autumn:0,winter:1}[state.farm32.season]??2):place?Number(place.className.match(/place-(\d)/)?.[1]||0):$('.sw .sw-scene')?3:$('.sw-storybook')?1:$('#gMusicBtn')?2:scene;
-  quiet=!!$('#pxStudy:not([hidden]) #taskForm,#farmBook:not([hidden]) #yr-form,.app-shell #taskForm,#sw-form,#mainPane,.sw-storybook,.sky-stage');
+  quiet=!!$('#pxStudy:not([hidden]) #taskForm,#farmBook:not([hidden]) #yr-form,.app-shell #taskForm,#gardenProject:not([hidden]) #sw-form,#dayPanel:not([hidden]) #day-form,#mainPane,.sw-storybook,.sky-stage');
   refresh();mix();soundtrack();
  }
  document.addEventListener('pointerdown',wake,true);
@@ -149,7 +156,7 @@ const orchestra=(()=>{
  function chime(kind){
   if(!state.sound)return;
   const ac=ensureCtx();if(!ac)return;
-  const seq={lumi:[76,83,88,86,83,90],mila:[72,76,79],sami:[67,71,74],nora:[60,67,72],win:[64,67,69,72,76],point:[67,72],harvest:[64,69,72],pet:[69,72],seed:[64,67],mail:[62,69],water:[62,64,69],hoe:[43,36]}[kind]||[67];
+  const seq={lumi:[76,83,88,86,83,90],mila:[72,76,79],sami:[67,71,74],nora:[60,67,72],kaya:[65,69,72,77],win:[64,67,69,72,76],point:[67,72],harvest:[64,69,72],pet:[69,72],seed:[64,67],mail:[62,69],water:[62,64,69],hoe:[43,36]}[kind]||[67];
   const shift=[0,2,5,-2][scene];
   const start=ac.currentTime;
   seq.forEach((m,i)=>{
@@ -170,13 +177,20 @@ const orchestra=(()=>{
 const grove=(()=>{
  let engine=null;
  const root=s=>app.querySelector(s);
- function start(){
-  cleanupView();setSoundEnabled(state.sound);document.body.classList.remove('focus-mode');window.scrollTo(0,0);
+ function start(next){
+  // Destroying the previous garden saves its position. Replace the save only afterwards.
+  cleanupView();
+  if(next){
+   state=next;
+   profile='vitrine';
+   replaceSave(state)
+  }
+  setSoundEnabled(state.sound);document.body.classList.remove('focus-mode');window.scrollTo(0,0);
   const f=state.farm32;
   let seasonIndex=seasonOf(state.year?.selected??0);
   const seasons=['autumn','winter','spring','summer'];
   f.season=seasons[seasonIndex];
-  app.innerHTML='<div class="px"><header><div class="pxLogo">'+ico('sun')+'<div>Sonnenwinkel<small>MATHOLIA</small></div></div><div id="pxStock"></div><button id="pxYear">'+ico('book')+' Kita-Jahr</button><button class="musicKey">♫</button></header><main id="pxRoot"></main></div>';
+  app.innerHTML='<div class="px"><header><div class="pxLogo">'+ico('sun')+'<div>Sonnenwinkel<small>MATHOLIA</small></div></div><button id="pxStock" aria-label="Lernpunkte und Lernstand ansehen"></button><button id="pxYear">'+ico('book')+' Kita-Jahr</button><button class="musicKey">♫</button></header><main id="pxRoot"></main></div>';
   const main=root('#pxRoot');
   const cleanup=mountGardenView(main,state,{onPlotTap:()=>{if(mode!==0)finish()},onBind:bind,onVisitGift:visitGift,onMeet:meet,onHudUpdate:update,onOpenMath:learn,onOpenProfile:v=>{profile=v;secondary('profile')}});
   const card=root('.garden-card');
@@ -197,8 +211,11 @@ const grove=(()=>{
    if(current!==seasonIndex){
     seasonIndex=current;const select=root('#gSeasonSel');select.value=seasons[current];select.dispatchEvent(new Event('change'))
    }
+   refreshStock();paintHead();gardenSummary()
+  }
+  function refreshStock(){
+   root('#pxStock').setAttribute('aria-label',state.sun+' Sonnen, '+state.water+' Wasser, '+totalLP(state)+' Lernpunkte. Lernstand ansehen');
    root('#pxStock').innerHTML='<b>☀ '+state.sun+'</b><b>💧 '+state.water+'</b><b>◆ '+totalLP(state)+' LP</b>';
-   paintHead();gardenSummary()
   }
   // Three destinations, one current learning session. Keep inputs mounted while away.
   const rail=document.createElement('nav');rail.className='farmNav';rail.setAttribute('aria-label','Hofbereiche');
@@ -210,18 +227,69 @@ const grove=(()=>{
   const banner=document.createElement('div');banner.className='pathHead';side.prepend(banner);
   let mode=0,lesson=-1,bookClean=null,oldIndex=-1,gate=false,last=0,returning=0,course=0,queued=null;
   state.year=yearState(state.year);
+  const day=state.dayStory??=readDay(null);
+  const dayPanel=section('dayPanel'),projectPanel=section('gardenProject');
+  const projectNames=['Baumhaus','Kräuterkiste','Picknick','Sommerfest','Projektheft'];
+  function visitProject(from){
+   const n=state.summer?.scores.length||0;
+   const chapter=Math.min(3,Math.floor(n/3)),host=hosts[chapter];
+   function open(){
+    change(9);
+    if(!projectPanel.children.length||+projectPanel.dataset.chapter!==chapter||n===12){
+     summer(projectPanel,state,{garden:show=>{finish();if(show)engine.revealProject()},visit:()=>{projectPanel.replaceChildren();visitProject()},refresh:update});
+    }
+    orchestra.scan()
+   }
+   if(from===host)return open();
+   finish();approach(host,open)
+  }
+  const offerDay=()=>day.results.length<daySteps.length&&(!totalLP(state)||day.results.length>0||day.draft.length||day.help);
+  function approach(id,arrive){
+    if(!engine)return;
+    if(window.scrollY>80)window.scrollTo(0,0);
+    engine.walkTo(id,arrive)
+  }
+  function visitDayStep(){
+    const current=daySteps[day.results.length];
+    if(!current)return openDay();
+    if(mode!==0)finish();
+    if(engine?.mode==='indoor')engine.exitIndoor();
+    approach(current.person,openDay)
+  }
+  function openDay(){
+    if(engine?.mode==='indoor')engine.exitIndoor();
+    change(8);
+    dayView(dayPanel,state,{progress:showProgress,visit:visitDayStep,garden:finish,study:()=>run(recommended()),refresh:()=>{update();engine?.refreshHud()}});
+    orchestra.scan()
+  }
   const stall=document.createElement('section');
   stall.id='orchard';stall.hidden=true;side.append(stall);
   const talk=document.createElement('dialog');
   talk.className='courtyardTalk';
   talk.setAttribute('aria-labelledby','speakerName');
   app.append(talk);
+  talk.onclose=()=>{if(!talk.open)engine?.releaseSpeaker()};
+  talk.onclick=e=>{if(e.target===talk){const r=talk.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)talk.close()}};
+  function visitFeast(){
+   finish();
+   if(engine.mode==='indoor')engine.exitIndoor();
+   approach('kaya',()=>feast(talk,state,harvestActions))
+  }
+  const harvestActions={refresh:()=>{update();engine.refreshHud()},dinner:visitFeast,home:()=>{
+   finish();
+   if(engine.zoom)root('#gZoomBtn')?.click()
+  }};
+  const showProgress=()=>progress(talk,state,harvestActions);
+  root('#pxStock').onclick=showProgress;
   function meet(id){
     if(talk.open||mode===7)return;
+    if(id==='kaya')orchestra.chime(id);
+    if(id==='kaya'&&state.soup==='served'&&nextDinner(state).open)return feast(talk,state,harvestActions);
+    if(id==='kaya')return kitchen(talk,state,{home:finish,learn:()=>learn(),refresh:()=>{update();engine.refreshHud()}});
     const n=state.summer?.scores.length||0, step=Math.floor(n/3);
     const fox=id==='lumi',first=fox&&!state.metLumi;
     const title={mila:'Mila',sami:'Sami',nora:'Nora',lumi:'Lumi'}[id];
-    const project=['Baumhaus','Kräuterkiste','Picknick','Sommerfest','Projektheft'][step];
+    const project=projectNames[step];
     const form=['Funke','Blattfuchs','Sonnenfuchs','Mondwächter','Sternenfuchs'][Math.floor((state.skyStars?.filter(Boolean).length||0)/4)];
     const lines={
       mila:['Von hier oben könnte ich bis zum Kirchturm sehen! Hilfst du mir, den Boden für unser Baumhaus zu planen?',
@@ -240,14 +308,19 @@ const grove=(()=>{
         'Ein letzter Blick aufs Budget, dann können wir die Lampions aufhängen.',
         'Alle vier Projekte sind fertig. Schau mal, was wir zusammen im Hof verändert haben.']
     };
-    const line=fox?(first?'Unter dem raschelnden Schilf blitzt ein goldener Stern auf. Ein Fuchs schiebt dir ein Buch vor die Füße. Die erste Seite schwebt davon …':'Lumi stupst das Buch an. Auf der nächsten Seite warten die Himmelsgärten.') : (id==='mila'&&n>=3?'Unser Baumhaus „'+esc(state.summer.house)+'“! ':'')+lines[id][step];
+    const memory=id==='mila'&&n>=3?'Gestern habe ich in „'+esc(state.summer.house)+'“ bis zum Abend gelesen. ':id==='sami'&&day.results.length>=2?'Die fünf Minztöpfe vom Morgen duften immer noch. ':id==='nora'&&state.soup==='served'?'Nach der Suppe waren alle Schüsseln leer. ':'';
+    const line=fox?(first?'Unter dem raschelnden Schilf blitzt ein goldener Stern auf. Ein Fuchs schiebt dir ein Buch vor die Füße. Die erste Seite schwebt davon …':'Lumi stupst das Buch an. Auf der nächsten Seite warten die Himmelsgärten.') : memory+lines[id][step];
     const indoors=id==='nora'&&engine?.mode==='indoor';
-    talk.innerHTML='<div class="visitTop"><div class="visitArt">'+sprite(id)+'</div><div><small>'+(fox?form:indoors?'Kita · Gruppenraum':'Sommerfest · '+n+'/12')+'</small><h2 id="speakerName">'+title+'</h2></div><button aria-label="Schließen" data-close>×</button></div><p>'+line+'</p>'+
-      '<div class="visitActions">'+(indoors?'<button data-lesson>Im Kita-Jahr weiter →</button>':'')+
-      '<button data-play>'+(fox?'Lumis Buch öffnen':project+(step===4?' ansehen':n%3?' fortsetzen':' starten'))+' →</button>'+
+    const currentDay=daySteps[day.results.length];
+    const visitDay=id==='nora'||currentDay?.person===id;
+    const dayLabel=currentDay?.title||'Unser Tisch am Teich';
+    talk.innerHTML='<div class="visitTop"><div class="visitArt">'+sprite(id,fox?formOf(state):0)+'</div><div><small>'+(fox?form:indoors?'Kita · Gruppenraum':'Sommerfest · '+n+'/12')+'</small><h2 id="speakerName">'+title+'</h2></div><button aria-label="Schließen" data-close>×</button></div><p>'+line+'</p>'+
+      '<div class="visitActions">'+(visitDay?'<button data-day>'+dayLabel+' →</button>':'')+(indoors?'<button data-lesson>Im Kita-Jahr weiter →</button>':'')+
+      '<button data-play>'+(fox?'Lumis Buch öffnen':step<4&&id!==hosts[step]?'Mit '+['Mila','Sami','Nora','Mila'][step]+' weiter':project+(step===4?' ansehen':n%3?' fortsetzen':' starten'))+' →</button>'+
       '<button data-close>Hierbleiben</button></div>';
     talk.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>talk.close());
-    talk.querySelector('[data-play]').onclick=()=>{talk.close();secondary(fox?'book':'summer')};
+    talk.querySelector('[data-play]').onclick=()=>{talk.close();if(fox)secondary('book');else visitProject(id)};
+    if(visitDay)talk.querySelector('[data-day]').onclick=()=>{talk.close();if(currentDay&&currentDay.person!==id)visitDayStep();else openDay()};
     if(indoors)talk.querySelector('[data-lesson]').onclick=()=>{talk.close();if(mode===0)resume();else if(mode!==1&&mode!==2)run(recommended())};
     talk.showModal();
     if(first){state.metLumi=true;saveState(state)}
@@ -255,7 +328,7 @@ const grove=(()=>{
   }
   function visitGift(k){
    if(k!==displayed(state.year,totalLP(state)))return;
-   if(k!==1){collection();return}serve()
+   if(k!==1){collection();return}approach('mila',serve)
   }
   function serve(){
    remember(4);
@@ -315,6 +388,7 @@ const grove=(()=>{
    return Math.min(3,state.year.chapters[k].steps.length+1)
   }
   function recommended(){
+   if(levelLP(state,active())<requiredLP(state.year.chapters[active()].steps.length))return 1;
    if(last)return last;
    if(state.route===4&&active()===0&&state.year.chapters[0].steps.length===3)return 4;
    if(state.route===2&&levelLP(state,active())>0&&state.year.chapters[active()].steps.length<3)return 2;
@@ -326,46 +400,62 @@ const grove=(()=>{
     el.animate([{opacity:.55,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})
   }
   function paintHead(){
-   const a=active(),k=a,[title,topic,who]=projects[k],lp=levelLP(state,k),steps=state.year.chapters[k].steps.length;
-   banner.hidden=mode===3||mode>=5;
+   const k=active(),[title,topic,who]=projects[k],lp=levelLP(state,k),steps=state.year.chapters[k].steps.length;
+   banner.hidden=mode===3||mode>=5||(mode===0&&offerDay());
    if(banner.hidden)return;
    const mix=(k===0&&steps===3)||mode===4;
    const route=mode||recommended();
-   const unlocked=levelLP(state,k)>0;
+   const target=requiredLP(steps),unlocked=lp>=target;
    let html='<button id="pathPicker" title="Kita-Jahr und Level wählen">'+sprite(people[who])+'<span><small>'+lvlTag(k)+' · '+seasonNames[seasonOf(k)]+'</small><b>'+title+'</b></span><i>⌄</i></button>'+
     '<div class="trail"><button data-lane="1" class="'+(route===1?'here':'')+'"><i>'+lp+'/15</i> Mathe</button>'+
-    '<button data-lane="2" '+(!unlocked?'disabled title="Ab dem ersten Lernpunkt"':'')+' class="'+(route===2?'here':'')+'"><i>'+(steps===3?'✓':steps+'/3')+'</i> Auftrag</button>'+
+    '<button data-lane="2" '+(!unlocked?'disabled title="Ab '+target+' Lernpunkten"':'')+' class="'+(route===2?'here':'')+'"><i>'+(steps===3?'✓':unlocked?steps+'/3':'ab '+target+' LP')+'</i> Auftrag</button>'+
     (mix?'<button data-lane="4" class="'+(route===4?'here':'')+'">'+(state.tasted?'✓ ':'')+'Saftstand</button>':'')+'</div>';
    if(banner.dataset.last===html)return;
    banner.dataset.last=html;banner.innerHTML=html;
    root('#pathPicker').onclick=plan;
-   banner.querySelectorAll('[data-lane]').forEach(x=>x.onclick=()=>{const v=+x.dataset.lane;if(v===mode)return;if(k!==a&&v!==4){selectLevel(k,v);return}run(v)})
+   banner.querySelectorAll('[data-lane]').forEach(x=>x.onclick=()=>{const v=+x.dataset.lane;if(v===mode)return;run(v)})
   }
   function gardenSummary(){
    const k=active(),lp=levelLP(state,k),route=recommended(),solved=state.year.chapters[k].steps.length===3;
    const headline=route===4?'Apfelschorle mischen':route===2?solved?'Auftrag geschafft':projects[k][2]+'s Auftrag · '+stepOf(k)+' von 3':projects[k][1];
-   const subtitle=route===4?'Mische mit Mila am Saftstand.':route===2?solved?projects[k][5]:projects[k][3]:lp===0?'Mit dem ersten Lernpunkt beginnt der Auftrag.':lp<12?'Noch '+(12-lp)+' LP bis zum Levelziel.':'Levelziel erreicht · '+lp+' von 15 LP';
+   const subtitle=route===4?'Mische mit Mila am Saftstand.':route===2?solved?projects[k][5]:projects[k][3]:lp===0?'Mit dem ersten LP in diesem Level beginnt der Auftrag.':!solved&&lp<requiredLP(stepOf(k)-1)?'Auftrag '+stepOf(k)+' von 3 ab '+requiredLP(stepOf(k)-1)+' LP · jetzt '+lp+' LP':lp<12?'Noch '+(12-lp)+' LP bis zum Levelziel.':'Levelziel erreicht · '+lp+' von 15 LP';
    const next=lp>=12&&solved&&k<20&&isLevelOpen(state,k+1)&&route===1&&(!study.querySelector('#taskForm')||!!study.querySelector('#advanceLevel'));
-   const cta=next?'Weiter mit '+projects[k+1][0]:route===4?'Zum Saftstand':route===2?solved?'Zum Abschluss':'Auftrag fortsetzen':!lp&&!last?'Erste Aufgabe':'Weiterlernen';
-   const all=Object.values(f.plots).filter(p=>p.cropId),wet=all.filter(p=>p.wet&&p.stage<4).length,ripe=all.filter(p=>p.stage>=4).length;
+   const cta=next?'Weiter mit '+projects[k+1][0]:route===4?'Zum Saftstand':route===2?solved?'Zum Abschluss':'Auftrag fortsetzen':!lp&&!last?(day.results.length?'Zum Lernweg · '+projects[k][1]:'Erste Aufgabe'):'Weiterlernen';
+   const all=Object.values(f.plots).filter(p=>p.cropId),wet=all.filter(p=>p.moisture&&p.stage<4).length,ripe=all.filter(p=>p.stage>=4).length;
    const o=f.activeOrders.map(getOrderById).find(o=>o&&canFulfillOrder(o,f.basket,state))||getOrderById(f.activeOrders[0]);
    const ready=o&&canFulfillOrder(o,f.basket,state);
+   if(offerDay()){
+    const current=daySteps[day.results.length];
+    const invitation='<section class="dayInvite"><div class="visitArt">'+sprite(current.person)+'</div><small>'+current.when+' · Dreisatz</small><h2>'+current.title+'</h2><p>'+['Nora hat für zwölf geplant. Sechs Kinder kommen dazu.','Wie viel Erde brauchen fünf Töpfe?','Diesmal füllen wir nur sechs Gläser.'][day.results.length]+'</p><button class="dayMain" id="dayStart">'+['Nora helfen','Mit Sami pflanzen','Schorle mischen'][day.results.length]+' →</button></section>'+
+     (ripe?'<div class="plotTip">'+ico('herb')+'<span>'+ripe+' erntereif. Tippe auf die Pflanzen.</span></div>':'');
+    if(goal.dataset.last!==invitation){goal.innerHTML=invitation;goal.dataset.last=invitation;root('#dayStart').onclick=visitDayStep}
+    return
+   }
+   const soup=state.soup!=='served';
+   const dinner=nextDinner(state);
+   const party=!soup&&dinner.open;
+   const stocked=(f.basket.strawberry||0)>=2||(f.basket.carrot||0)>=2;
    const html='<h2>'+headline+'</h2><p>'+subtitle+'</p><button id="pxSolve">'+cta+' →</button>'+
-    '<div class="plotTip">'+ico('herb')+'<span>'+(ripe?'<b>'+ripe+' erntereif.</b> Tippe auf die Pflanzen.':wet?'<b>'+wet+' gegossen.</b> Löse eine Aufgabe, damit sie wachsen.':'Gieße deine Pflanzen vor dem Rechnen.')+'</span></div>'+
-    (o?'<button id="pxOrder"><i></i><span>'+esc(o.title)+'<small>'+(ready?'Jetzt liefern →':getScaledOrder(state,o).needs.map(n=>CROPS[n.cropId].name+' '+(f.basket[n.cropId]||0)+'/'+n.qty).join(' · '))+'</small></span><em>›</em></button>':'');
+    '<div class="plotTip">'+ico('herb')+'<span>'+(ripe?'<b>'+ripe+' erntereif.</b> Tippe auf die Pflanzen.':wet?'<b>'+wet+' gegossen.</b> Je Tropfen ein Wachstumsschritt.':'Einmal gießen reicht für drei richtige Lösungen.')+'</span></div>'+
+    (soup?'<button id="pxOrder">'+sprite('kaya')+'<span>Suppe für 18<small>'+soupLabel(state)+'</small></span><em>›</em></button>':party?'<button id="pxOrder">'+sprite('kaya')+'<span>'+dinner.item.title+'<small>'+(stocked?'Mit Frau Kaya den Tisch decken':'2 Karotten oder 2 Erdbeeren ernten')+'</small></span><em>›</em></button>':o?'<button id="pxOrder">'+sprite(o.npcId)+'<span>'+esc(o.title)+'<small>'+(ready?'Jetzt liefern →':getScaledOrder(state,o).needs.map(n=>CROPS[n.cropId].name+' '+(f.basket[n.cropId]||0)+'/'+n.qty).join(' · '))+'</small></span><em>›</em></button>':'');
    if(goal.dataset.last!==html){goal.innerHTML=html;goal.dataset.last=html}
    root('#pxSolve').onclick=()=>next?selectLevel(k+1):run(route);
-   if(o){root('#pxOrder i').style.backgroundImage='url('+'./assets/portraits_hd.png'+')';root('#pxOrder i').style.backgroundPosition=({kaya:0,lea:50,karl:100}[o.npcId])+'% 50%';root('#pxOrder').onclick=()=>{root('#kTabOrders').click();root('#gKitchenCard').scrollIntoView({block:'start',behavior:'smooth'})}}
+   if(soup){
+    root('#pxOrder').onclick=()=>approach('kaya')
+   }else if(party){root('#pxOrder').onclick=visitFeast}
+   else if(o){root('#pxOrder').onclick=()=>{root('#kTabOrders').click();root('#gKitchenCard').scrollIntoView({block:'start',behavior:'smooth'})}}
   }
   function change(n){
-   const panels=[goal,study,book,menu,stall,planner,shelf,extras],prev=mode;
+   if(mode!==n)engine?.cancelVisit();
+   const panels=[goal,study,book,menu,stall,planner,shelf,extras,dayPanel,projectPanel],prev=mode;
    if(mode===7&&n!==7)cleanExtra();
+   if(n===9)world.dataset.focus=engine.mode==='indoor'?'inside':String(Math.min(3,Math.floor((state.summer?.scores.length||0)/3)));
    if(n===prev&&n!==0){paintHead();return}
    if(prev!==n)panels[prev].querySelectorAll('dialog[open]').forEach(d=>d.close());
    mode=n;stopSpeaking();side.classList.toggle('learning',n!==0);
    root('.px').dataset.mode=n;side.dataset.mode=n;
    panels.forEach((el,i)=>el.hidden=n!==i);tools.hidden=n!==0;
-   [...rail.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===(n===0?0:n===3||n===6||n===7?2:1))));
+   [...rail.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===(n===0||n===8||n===9?0:n===3||n===6||n===7?2:1))));
    if(n===0)update();else paintHead();
    if(prev!==n)animatePanel(panels[n]);
    if(innerWidth<=880||window.scrollY>80)window.scrollTo(0,0);
@@ -373,6 +463,13 @@ const grove=(()=>{
   }
   function finish(){change(0)}
   function run(v){
+   if(mode===0&&(v===2||v===4)){
+    const who=v===4?'mila':people[projects[active()][2]];
+    if(who)return approach(who,()=>openRoute(v))
+   }
+   openRoute(v)
+  }
+  function openRoute(v){
    if(!bank)return learn(undefined,undefined,v);
    if(v===4&&giftCount(state.year,totalLP(state))>1)return serve();
    if(v===2&&levelLP(state,active())>0)return mission();
@@ -393,14 +490,15 @@ const grove=(()=>{
   }
   function mission(){
    const k=active();
+   if(levelLP(state,k)<requiredLP(state.year.chapters[k].steps.length))return learn(k);
    remember(2);change(2);
-   if(bookClean&&oldIndex===k&&state.year.chapters[k].steps.length<3){paintHead();return}
+   if(bookClean&&oldIndex===k&&book.querySelector('#yr-form')&&state.year.chapters[k].steps.length<3){paintHead();return}
    bookClean?.();oldIndex=k;
    bookClean=yearView(book,state,bank,{checkTask:(level,step)=>generator.pickFreshTask(level,step),afterStep:()=>{
     if(state.year.chapters[k].steps.length===3){last=0;state.route=0;saveState(state);gardenSummary()}
     side.scrollTop=0;if(innerWidth<=880)window.scrollTo(0,0);animatePanel(book)
    },refresh:()=>{update();engine?.refreshHud()},go:d=>{
-    if(d==='garden')return finish();if(d==='mix')return serve();
+    if(d==='garden')return finish();if(d==='feast')return visitFeast();if(d==='mix')return serve();
     if(d==='home')return plan();if(d==='nextLevel')return selectLevel(k+1);
     secondary(d)
    },train:practice},'mission');
@@ -469,7 +567,9 @@ const grove=(()=>{
   const extras=document.createElement('section');
   extras.id='extraView';extras.hidden=true;main.after(extras);
   let stopExtra=null,extraOrigin=3,shown='',scrollBack=0;
+
   function cleanExtra(){
+
    if(!shown)return;
    for(const d of extras.querySelectorAll('dialog[open]')){d.onclose=null;d.close()}
    if(typeof stopExtra==='function')stopExtra();
@@ -479,20 +579,24 @@ const grove=(()=>{
   function returnExtra(){
    const dest=extraOrigin;
    cleanExtra();
-   if(dest===3)more();else if([0,1,2,4,5,6].includes(dest))change(dest);else finish();
+   if(dest===3)more();else if([0,1,2,4,5,6,8].includes(dest))change(dest);else finish();
    if(dest===1||dest===2||dest===4){
     side.scrollTop=scrollBack;
     if(innerWidth<=880)window.scrollTo(0,scrollBack)
    }
   }
   function secondary(id){
+   if(id==='record')return showProgress();
+   if(id==='summer')return visitProject();
+   if(id==='day'){visitDayStep();return}
    if(id==='collection'){cleanExtra();return collection()}
    if(id==='year'){cleanExtra();return plan()}
-   if(!bank&&!['book','summer'].includes(id))return learn(undefined,undefined,()=>{finish();secondary(id)});
+   if(!bank&&id!=='book')return learn(undefined,undefined,()=>{finish();secondary(id)});
    if(mode!==7){extraOrigin=mode;scrollBack=innerWidth<=880?window.scrollY:side.scrollTop}
-   cleanExtra();change(7);
+   cleanExtra();
+   change(7);
    main.hidden=true;extras.hidden=false;shown=id;
-   const labels={path:'Lernstand',plan:'Wochenpaket',practice:'Üben & Prüfung',profile:'Profil & Sicherung',glossary:'Begriffe',summer:'Sommerfest',book:'Lumis Buch'};
+   const labels={path:'Lernstand',plan:'Wochenpaket',practice:'Üben & Prüfung',profile:'Profil & Sicherung',glossary:'Begriffe',book:'Lumis Buch'};
    extras.innerHTML='<div class="extraBar"><button id="leaveExtra">← '+(extraOrigin===3?'Menü':extraOrigin===0?'Garten':'Zurück')+'</button><b>'+labels[id]+'</b></div><div class="extraPane main-pane"></div>';
    const dest=extras.querySelector('.extraPane');root('#leaveExtra').onclick=returnExtra;
    const shared={
@@ -504,7 +608,7 @@ const grove=(()=>{
     },
     onOpenGarden:finish,onHudUpdate:()=>{update();engine?.refreshHud()},
     onOpenProfile:v=>{profile=v;secondary('profile')},onRerender:()=>secondary(id),
-    onStateReplaced:n=>{state=n;saveState(state);start()},onLock:()=>{try{localStorage.removeItem(KEY_CODE)}catch{}bank=null;start()}
+    onStateReplaced:start,onRestart:askRestart,onLock:()=>{try{localStorage.removeItem(KEY_CODE)}catch{}bank=null;start()}
    };
    if(id==='profile')renderProfileView(dest,vault,bank,state,profile,shared);
    if(id==='glossary')renderGlossaryView(dest,bank);
@@ -513,21 +617,45 @@ const grove=(()=>{
     renderPathView(dest,bank,state,shared);
     if(id==='plan'){const hw=dest.querySelector('.hw-box');if(hw)dest.prepend(hw)}
    }
-   if(id==='book'){state.metLumi=true;saveState(state);stopExtra=mountSky(dest,state,returnExtra,true)}
-   if(id==='summer')stopExtra=summer(dest,state,{garden:()=>{finish();engine?.revealProject()},school:returnExtra,collection:()=>secondary('collection'),book:()=>secondary('book')});
+   if(id==='book'){state.metLumi=true;saveState(state);stopExtra=mountSky(dest,state,returnExtra,refreshStock,root('#leaveExtra').textContent)}
    animatePanel(extras);orchestra.scan()
   }
 
+  function askRestart(){
+   if(document.querySelector('dialog[open]'))return;
+   const dialog=document.createElement('dialog');
+   dialog.className='restartPrompt';
+   dialog.setAttribute('aria-labelledby','restartTitle');
+   dialog.setAttribute('aria-describedby','restartText');
+   dialog.innerHTML='<h2 id="restartTitle">Wirklich neu starten?</h2>'+
+    '<p id="restartText">Dein Lernfortschritt, dein Garten und alle Aufträge auf diesem Gerät werden gelöscht. Du beginnst wieder bei Level 1.</p>'+
+    '<div><button autofocus data-no>Nein</button><button data-yes>Ja, neu starten</button></div>';
+   app.append(dialog);
+   dialog.onclose=()=>dialog.remove();
+   dialog.querySelector('[data-no]').onclick=()=>dialog.close();
+   dialog.querySelector('[data-yes]').onclick=()=>{
+    if(!dialog.open)return;
+    dialog.close();
+    start(freshState())
+   };
+   dialog.onclick=e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+   };
+   dialog.showModal()
+  }
   function more(){
-   if(mode<5&&mode!==3)course=mode;
+   if(mode!==3)course=mode===8||mode===9||mode<5?mode:0;
    change(3);
    const group=(title,links)=>'<h3>'+title+'</h3><div class="quickList">'+links.map(([id,label,icon])=>'<button data-page="'+id+'">'+ico(icon)+'<span>'+label+'</span><b>›</b></button>').join('')+'</div>';
    menu.innerHTML='<div class="drawerTitle"><h2>Menü</h2><button class="dismiss" aria-label="Zurück">×</button></div>'+
-    group('Lernen',[['year','Kita-Jahr · Level wählen','book'],['practice','Üben & Prüfung','note'],['plan','Wochenpaket','flag'],['glossary','Begriffe','book'],['path','Lernstand','sun']])+
-    group('Auf dem Hof',[['collection','Fundstücke','herb'],['summer','Sommerfest','sun'],['book','Lumis Buch','book']])+
+    group('Lernen',[['record','Mein Lernstand · Übersicht','note'],['year','Kita-Jahr · Level wählen','book'],['practice','Üben & Prüfung','note'],['plan','Wochenpaket','flag'],['glossary','Begriffe','book'],['path','Lerngebiete im Detail','sun']])+
+    group('Auf dem Hof',[['day',day.results.length===3?'Unser Tisch am Teich':'Ein Tag am Teich','jug'],['collection','Fundstücke','herb'],['summer',projectNames[Math.floor((state.summer?.scores.length||0)/3)],'sun'],['book','Lumis Buch','book']])+
     '<details class="animalBook"><summary>Tieralbum · '+f.spottedWildlife.length+'/4</summary><div class="wildList">'+WILDLIFE_IDS.map(id=>'<div class="'+(f.spottedWildlife.includes(id)?'seen':'')+'"><i style="background-image:url('+'./assets/wildlife_hd.png'+');background-position:'+WILDLIFE_IDS.indexOf(id)*100/3+'% 0"></i>'+WILDLIFE[id].shortName+'</div>').join('')+'</div><p>Nach acht gelösten Aufgaben kann ein Wildtier vorbeikommen. Zwischen Besuchen liegen mindestens zehn Minuten.</p></details>'+
-    '<button id="settings">Profil & Sicherung →</button>';
+    '<button id="settings">Profil & Sicherung →</button><button id="restartGame">Spiel neu starten</button>';
    menu.querySelector('.dismiss').onclick=back;
+   root('#restartGame').onclick=askRestart;
    root('#settings').onclick=()=>secondary('profile');
    menu.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>secondary(b.dataset.page))
   }
@@ -549,7 +677,7 @@ const grove=(()=>{
  function growing(st){
   let count=0;
   for(const [key,p] of Object.entries(st.farm32.plots)){
-   if(!p.cropId||p.stage>=4||!p.wet)continue;
+   if(!p.cropId||p.stage>=4||!p.moisture)continue;
    count++;if(engine&&engine.st===st){const [x,y]=key.split(',').map(Number);engine.showGrowth(x,y,p.stage===3)}
   }
   return count

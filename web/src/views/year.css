@@ -59,7 +59,7 @@
 .ys-rows b,#yr-results strong{font-size:13px;font-weight:700;color:#975024;min-width:28px}
 .ys-rows span,#yr-results span{flex:1}
 .ys-rows button[aria-pressed=true]{background:#fff0ce;border-radius:13px}
-.ys-gift{display:block;width:100%;aspect-ratio:1;background:url('/sonne/fundus.webp') 0 0 /300% 300% no-repeat;clip-path:inset(0 1% 2% 1%)}
+.ys-gift{display:block;width:100%;aspect-ratio:1;background: center / contain no-repeat;image-rendering:auto}
 .obj-collect{width:16%;bottom:1%;left:24%}
 .ys-found{width:100%;padding:10px 12px;border-radius:14px;background:#f9edcf;gap:14px;text-align:left;font-size:13px;color:#80501b}
 .ys-found .ys-gift{width:60px}

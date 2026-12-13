@@ -1,11 +1,13 @@
-import {yearState} from './year.ts';
+import {readDinners} from './harvest.ts';
+import {readDay,steps} from './day.ts';
+import {yearState,done} from './year.ts';
 import {summerState} from './summer.ts';
 import type { Farm32State, HwPackState, MailLetter, NpcId, SaveState, SrsCard, WeatherId } from '../types';
 
 export const SUB_MAX = 3;
 export const LVL_MAX = 15;
 export const LVL_PASS = 12;
-export const TOTAL_LP_MAX = 315;
+export const TOTAL_LP_MAX = 21*LVL_MAX+steps.length;
 
 export const KEY_SAVE = 'mathepfad_mobile_v2';
 export const KEY_CODE = 'mathepfad_mobile_code_v2';
@@ -52,6 +54,18 @@ export function welcomeMail(): MailLetter {
   };
 }
 
+function readPlots(raw:unknown,fallback:Farm32State['plots']):Farm32State['plots']{
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return fallback;
+  const plots:Farm32State['plots']={};
+  for(const [key,p] of Object.entries(raw)){
+    if(!/^\d+,\d+$/.test(key)||!p||typeof p!=='object')continue;
+    const stage=Number.isInteger(p.stage)?Math.max(0,Math.min(4,p.stage)):0;
+    const moisture=Number.isInteger(p.moisture)?Math.max(0,Math.min(3,p.moisture)):p.wet===true?3:0;
+    plots[key]={tilled:!!p.tilled,cropId:typeof p.cropId==='string'?p.cropId:null,stage,moisture:stage===4?0:moisture};
+  }
+  return plots;
+}
+
 export function freshFarm32(): Farm32State {
   return {
     day: 1,
@@ -67,14 +81,14 @@ export function freshFarm32(): Farm32State {
     mail: [welcomeMail()],
     todayStats: { date: todayKey(), tasks: 0, harvests: 0, orders: 0, sunEarned: 0 },
     plots: {
-      '2,6': { tilled:true,wet:true,cropId:'strawberry',stage:3 },
-      '3,6': { tilled:true,wet:true,cropId:'strawberry',stage:3 },
-      '4,6': { tilled:true,wet:false,cropId:'carrot',stage:1 },
-      '5,6': { tilled:true,wet:false,cropId:'daisy',stage:2 },
-      '2,7': { tilled:true,wet:false,cropId:'carrot',stage:1 },
-      '3,7': { tilled:true,wet:false,cropId:'daisy',stage:2 },
-      '4,7': { tilled:true,wet:false,cropId:null,stage:0 },
-      '5,7': { tilled:true,wet:false,cropId:null,stage:0 }
+      '2,6': { tilled:true,moisture:3,cropId:'strawberry',stage:3 },
+      '3,6': { tilled:true,moisture:3,cropId:'strawberry',stage:3 },
+      '4,6': { tilled:true,moisture:0,cropId:'carrot',stage:1 },
+      '5,6': { tilled:true,moisture:0,cropId:'daisy',stage:2 },
+      '2,7': { tilled:true,moisture:0,cropId:'carrot',stage:1 },
+      '3,7': { tilled:true,moisture:0,cropId:'daisy',stage:2 },
+      '4,7': { tilled:true,moisture:0,cropId:null,stage:0 },
+      '5,7': { tilled:true,moisture:0,cropId:null,stage:0 }
     },
     decos: {
       '5,4': 'lantern'
@@ -149,7 +163,14 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
   base.visits={steps:Math.max(0,Math.min(8,Number(visits?.steps)||0)),after:Number(visits?.after)||0};
   base.route=[1,2,4].includes(Number(d.route))?Number(d.route):0; base.tasted=d.tasted===true;
   base.year=yearState(d.year);
+  base.dinners=readDinners(d.dinners,done(base.year));
+  if(d.soup==='planted'||d.soup==='served')base.soup=d.soup;
+  base.dayStory=readDay(d.dayStory);
+  const transfer=d.transfer;
+  if(Array.isArray(transfer))base.transfer=steps.map((_,i)=>base.dayStory?.results[i]==='guided'&&transfer[i]===true);
   base.summer=summerState(d.summer);
+  const assisted=d.skyHelp;
+  if(Array.isArray(assisted))base.skyHelp=Array.from({length:16},(_,i)=>assisted[i]===true)
   const stars=d.skyStars;
   base.metLumi=d.metLumi===true||Array.isArray(stars)&&stars.some(Boolean);
   if(Array.isArray(stars)) base.skyStars=Array.from({length:16},(_,i)=>
@@ -308,7 +329,7 @@ export function migrateOrValidate(raw: unknown): SaveState | null {
       hearts,
       mail: rawMail,
       todayStats,
-      plots: (f.plots && typeof f.plots === 'object' ? f.plots : base.farm32.plots) as Farm32State['plots'],
+      plots: readPlots(f.plots,base.farm32.plots),
       decos: cleanDecos,
       decoInventory: cleanDecoInv,
       basket: cleanBasket,
@@ -444,6 +465,13 @@ export function loadState(): SaveState {
   return freshState();
 }
 
+// Only an explicit restart or validated import may replace an unreadable save.
+export function replaceSave(st: SaveState): void {
+  saveBlocked = false;
+  if (typeof document !== 'undefined') document.getElementById('storage-alert')?.remove();
+  saveState(st);
+}
+
 export function saveState(st: SaveState): void {
   if (saveBlocked) return;
   try {
@@ -453,8 +481,12 @@ export function saveState(st: SaveState): void {
   }
 }
 
+export function appliedLP(st: SaveState): number {
+  return st.dayStory?.results.length??0;
+}
 export function totalLP(st: SaveState): number {
-  return st.levels.reduce((acc, l) => acc + l.stars.reduce((a, b) => a + b, 0), 0);
+  // Applied work counts for the garden, never for a level prerequisite.
+  return appliedLP(st)+st.levels.reduce((acc, l) => acc + l.stars.reduce((a, b) => a + b, 0), 0);
 }
 
 export function levelLP(st: SaveState, li: number): number {
@@ -537,18 +569,19 @@ export function advanceRetryEntry(st: SaveState, li: number, si: number): 'none'
 }
 
 export function clearRetryEntry(st: SaveState, li: number, si: number): boolean {
-  if (!Array.isArray(st.farm32.retryQueue)) return false;
-  const idx = st.farm32.retryQueue.findIndex(r => r.li === li && r.si === si);
-  if (idx === -1) return false;
-  const entry = st.farm32.retryQueue[idx];
-  if (entry.nextDue && entry.nextDue > todayKey()) return false;
-  if ((entry.stage || 0) < 1) {
-    entry.stage = 1;
-    entry.nextDue = addDaysISO(todayKey(), 2);
-  } else {
-    st.farm32.retryQueue.splice(idx, 1);
-  }
-  return true;
+  return advanceRetryEntry(st,li,si)!=='none';
+}
+
+// Mix a due review into the level without trapping the learner on a difficult topic.
+export function nextTopic(st:SaveState,li:number,previous=-1){
+  const stars=st.levels[li].stars
+  const available=stars.map((_,i)=>i).filter(i=>i!==previous&&stars[i]<SUB_MAX)
+  const due=getDueMistakes(st).filter(v=>v.dueNow&&v.li===li&&v.si!==previous)
+    .sort((a,b)=>a.nextDue.localeCompare(b.nextDue)||b.wrongCount-a.wrongCount)
+  if(due.length&&(previous===-1||!st.farm32.retryQueue.some(r=>r.li===li&&r.si===previous)))
+    return due[0].si
+  if(available.length)return available.sort((a,b)=>stars[a]-stars[b])[0]
+  return stars[previous]<SUB_MAX?previous:(previous+1)%stars.length
 }
 
 export function getDueMistakes(st: SaveState): Array<{ li: number; si: number; added: string; nextDue: string; stage: number; wrongCount: number; dueNow: boolean }> {
@@ -622,12 +655,13 @@ export function advanceWateredCrops(st: SaveState): { grew: number; ripeNow: num
   let grew = 0;
   let ripeNow = 0;
   for (const p of Object.values(st.farm32.plots)) {
-    if (p.wet && p.cropId && p.stage < 4) {
+    if (p.moisture && p.cropId && p.stage < 4) {
       p.stage += 1;
       grew += 1;
-      if (p.stage === 4) ripeNow += 1;
+      p.moisture -= 1;
+      if (p.stage === 4) {ripeNow += 1;p.moisture=0;}
     }
-    p.wet = false;
+
   }
   let rainWatered = false;
   let pondWater = false;
@@ -637,8 +671,8 @@ export function advanceWateredCrops(st: SaveState): { grew: number; ripeNow: num
     st.farm32.tomorrowWeather = pickNextWeather(st.farm32.day + 1);
     if (st.farm32.weather === 'rain') {
       for (const p of Object.values(st.farm32.plots)) {
-        if (p.tilled) {
-          p.wet = true;
+        if (p.tilled && p.stage<4) {
+          p.moisture = 3;
           rainWatered = true;
         }
       }

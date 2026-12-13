@@ -1,5 +1,5 @@
-import {stage} from './Year';
-import {projects} from '../core/year';
+import {stage,gift} from './Year';
+import {projects,requiredLP} from '../core/year';
 import type { SaveState, TaskItem, VaultPayload } from '../types';
 import type { TaskGenerator } from '../core/taskGen';
 import { playSfx } from '../core/audio';
@@ -7,7 +7,7 @@ import { diagnoseWrongField, matchField } from '../core/mathEval';
 import { hapticSuccess, hapticWarning } from '../core/native';
 import {
   isLevelOpen, LVL_MAX, LVL_PASS, SUB_MAX,
-  addRetryEntry, advanceWateredCrops, clearRetryEntry, ensureDaily, formatDateDE, levelLP,
+  nextTopic, addRetryEntry, advanceWateredCrops, clearRetryEntry, ensureDaily, formatDateDE, levelLP,
   logMilestone, lvlTag, markActiveDay, recordTodayStat, saveState, todayKey, totalLP
 } from '../core/state';
 import { recordSrsReview } from '../core/srs';
@@ -42,19 +42,7 @@ export function renderTaskView(
   const lpState = st.levels[li];
   lpState.seen = 1;
 
-  // Start cleanly at the first incomplete subtopic when entering a level, then rotate smoothly on Next
-  const pickFirstOpen = (): number => {
-    const idx = [0, 1, 2, 3, 4].sort((a,b)=>lpState.stars[a]-lpState.stars[b]).find(i => lpState.stars[i] < SUB_MAX);
-    return idx !== undefined ? idx : 0;
-  };
-  const pickNextSub = (exclude: number): number => {
-    const open = [0, 1, 2, 3, 4].filter(i => lpState.stars[i] < SUB_MAX && i !== exclude);
-    if (open.length) return open.sort((a,b)=>lpState.stars[a]-lpState.stars[b])[0];
-    const any = [0, 1, 2, 3, 4].filter(i => lpState.stars[i] < SUB_MAX);
-    return any.length ? any[0] : (exclude + 1) % 5;
-  };
-
-  let si = initialSi !== undefined ? initialSi : pickFirstOpen();
+  let si = initialSi ?? nextTopic(st,li);
   let curTask: TaskItem = gen.pickFreshTask(li, si);
   let usedHelp = false;
   let hadWrongTry = false;
@@ -67,13 +55,14 @@ export function renderTaskView(
     stopSpeaking();
     container.classList.remove('answered');
     const subStars = lpState.stars[si];
+    const unlock=requiredLP(st.year?.chapters[li].steps.length??0);
     const lvlScore = levelLP(st, li);
     const hasOnlySelect = curTask.f.every(f => Array.isArray(f.opts) && f.opts.length > 0);
 
     container.classList.add('ys-task');
     container.innerHTML = `
       <aside class="ys-side">${stage(li,st)}<div><span class="kicker">${lvlTag(li)} · ${esc(lvl.title)}</span><h2>${projects[li][0]}</h2><p>${projects[li][2]} · „${projects[li][3]}“</p>
-      <button class="aux" id="sideStory" ${lvlScore?'':'disabled'}>${lvlScore?'Zum Auftrag →':'Auftrag ab 1 Lernpunkt'}</button></div></aside>
+      <button class="aux" id="sideStory" ${lvlScore>=unlock?'':'disabled'}>${lvlScore>=unlock?'Zum Auftrag →':'Auftrag ab '+unlock+' LP'}</button></div></aside>
       <section class="ys-work">
       <div class="row">
         <button type="button" class="ghost" id="backPathBtn">← Kita-Jahr</button>
@@ -322,11 +311,11 @@ export function renderTaskView(
       }
       recordTodayStat(st, { tasks: 1, sunEarned: earnedTotalSun });
       bumpWeeklyMotto(st, 'math', 1);
-      if (prevTotal === 0 && totalLP(st) > 0) {
+      if (prevTotal === (st.dayStory?.results.length??0) && lpGain) {
         logMilestone(st, '🌱', 'Ersten offiziellen MBA-Lernpunkt gesammelt!');
       }
       if (prevLvl < LVL_PASS && levelLP(st, li) >= LVL_PASS) {
-        logMilestone(st, '🏆', `${lvlTag(li)} „${lvl.title}“ gemeistert (${levelLP(st, li)}/${LVL_MAX} LP)!`);
+        logMilestone(st, '🏆', `${lvlTag(li)} „${lvl.title}“ · Punkteziel erreicht (${levelLP(st, li)}/${LVL_MAX} LP)!`);
       }
 
       // Advance watered crops & weather in the Kita-Garten!
@@ -334,7 +323,7 @@ export function renderTaskView(
       saveState(st);
       cb.onHudUpdate();
       const storyButton=container.querySelector<HTMLButtonElement>('#sideStory')!;
-      if(levelLP(st,li)>0){storyButton.disabled=false;storyButton.textContent='Zum Auftrag →'}
+      if(levelLP(st,li)>=unlock){storyButton.disabled=false;storyButton.textContent='Zum Auftrag →'}
       playSfx(lpGain > 0 ? 'win' : 'point');
       hapticSuccess();
 
@@ -380,7 +369,7 @@ export function renderTaskView(
           </div>`
         : '';
 
-      const missionNext=levelLP(st,li)>0 && (st.year?.chapters[li].steps.length??0)<3;
+      const missionNext=levelLP(st,li)>=unlock && (st.year?.chapters[li].steps.length??0)<3;
       const advanceNext=!missionNext&&levelLP(st,li)>=LVL_PASS&&li<20&&isLevelOpen(st,li+1);
       container.classList.add('answered');
       feed.innerHTML = `
@@ -388,7 +377,7 @@ export function renderTaskView(
           <b>✓ Richtig gelöst!</b>
           <div style="font-weight:700">${lpGain ? '+1 LP · ' : ''}+${sunGain} Sonnen · +${waterGain} Wasser${esc(bonusMsg)}</div>
           <div style="margin-top:5px">${curTask.sol}</div>
-          ${!prevTotal&&lpGain?'<button id="jumpYard" class="ys-found"><i class="ys-gift gift-0"></i><span>Deine ersten Sonnenblumen!<b>Im Hof ansehen →</b></span></button>':''}
+          ${!prevTotal&&lpGain?'<button id="jumpYard" class="ys-found">'+gift(0)+'<span>Deine ersten Sonnenblumen!<b>Im Hof ansehen →</b></span></button>':''}
           ${grew?`<div class="growNote">🌱 Gewachsen · ${grew} · Erntereif · ${ripeNow}</div>`:""}
           <details class="ys-review"><summary>Wiederholung & Garten</summary><p>${srsLine}</p><p>${gardenLine}</p></details>
           ${bilanzHtml}
@@ -401,7 +390,7 @@ export function renderTaskView(
       container.querySelector('#advanceLevel')?.addEventListener('click',cb.onProceed);
       container.querySelector('#nextTaskBtn')?.addEventListener('click', () => {
         cb.onStay();
-        si = pickNextSub(si);
+        si = nextTopic(st,li,si);
         curTask = gen.pickFreshTask(li, si);
         usedHelp = false;
         hadWrongTry = false;

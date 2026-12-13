@@ -16,7 +16,7 @@ export function renderGateView(
       <div class="inside">
         <span class="eyebrow">Kita Sonnenwinkel</span>
         <h1>Lernpfad</h1>
-        <p>Mit deinem Klassencode öffnest du die 21 Lerngebiete, den Übungsbereich und den Kita-Garten.</p>
+        <p>Mit deinem Klassencode öffnest du die 21 Lerngebiete und den Übungsbereich.</p>
         ${expired ? '<p>Dein Klassenzugang ist abgelaufen. Frag deine Lehrkraft nach einem neuen Zugang.</p>' : `
           <form id="gateForm">
             <label for="gateCode">Klassencode</label>

@@ -1560,7 +1560,7 @@ export function mountGardenView(
         ? '🏡 Willkommen zurück im Kita-Haus! Tippe auf die Tür 🚪 oder 🌿 Raus für den Garten.'
         : st.farm32.weather === 'rain'
           ? '🌧️ Regen-Glück heute! Alle umgegrabenen Beete sind automatisch gratis gegossen!'
-          : 'Tippe auf Mila, Sami oder den Fuchs. Nora findest du in der Kita.'
+          : 'Tippe auf eine Figur, um zu ihr zu laufen. Frau Kaya wartet am Beet.'
     );
   });
 

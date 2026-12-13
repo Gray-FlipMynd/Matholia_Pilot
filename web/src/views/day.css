@@ -1,0 +1,37 @@
+.kitaDay,.dayInvite{color:#402b1e;font:500 15px/1.45 system-ui;text-align:left}
+.kitaDay *,.dayInvite *{box-sizing:border-box}
+.kitaDay canvas{display:block;width:100%;image-rendering:pixelated;border-radius:12px;border:2px solid #794728}
+.kitaDay h2,.dayInvite h2{color:#184936;font:bold 26px/1.12 Georgia,serif;margin:13px 0 7px}
+.kitaDay p,.dayInvite p{margin:6px 0 12px}
+.dayTop,.measure{display:flex;align-items:center;justify-content:space-between;font:bold 12px system-ui;color:#844322}
+.dayTop span,.dayInvite small{text-transform:uppercase;letter-spacing:1.2px;font:bold 11px system-ui;color:#884422}
+.dayTop button,.dayQuiet,.dayInvite button.dayQuiet{background:none;color:#17513b;border:0;font:650 14px system-ui;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.dayQuiet,.dayMain{width:100%;display:block}
+.dayMain{background:#185940;color:#fff9e6;box-shadow:0 3px #0f3f2a;border:0;border-radius:12px;font:700 16px system-ui;min-height:46px;padding:10px 6px}
+.dayLine{display:grid;grid-template-columns:1.18fr .84fr 1.24fr;gap:4px;align-items:center;padding:5px 0;border-bottom:1px dashed #d1b988;font-size:14px}
+.dayLine>span{text-align:center}
+.dayLabels{background:#f2deb2;padding:6px;border-radius:8px;font-size:12px;font-weight:bold}
+.dayLabels span:first-child{text-align:left}
+.dayInput{display:flex;border:1px solid #b89a65;background:#fffdf6;align-items:center;border-radius:9px;padding:0 5px}
+.dayInput.measuring{outline:2px solid #29805b}
+.dayInput:has([aria-invalid]){outline-color:#ab3a26}
+.kitaDay .dayInput input{width:100%;min-width:0;background:none;color:#183f30;font:700 17px system-ui;padding:0 4px;min-height:41px;border:none;box-shadow:none;text-align:center}
+.measure{margin-top:12px;font-size:14px}
+#day-range{width:100%;height:34px;margin:2px 0;accent-color:#207853;padding:0;cursor:pointer}
+#day-note:not(:empty),.dayProof,.dayReport{background:#ffedc5;padding:12px;margin:6px 0 12px;border-radius:12px;font-size:14px}
+.dayReceipt{color:#145338;font-weight:700}
+.dayReport summary{padding:9px 0;cursor:pointer}
+.fabrics{display:flex;gap:6px;margin:14px 0}
+.fabrics button{flex:1;background:#fffdfa;border-radius:8px;border:1px solid #a68f62;color:#392818;min-height:55px;font-weight:700}
+.fabrics button:before{content:'';display:block;margin-bottom:6px;height:18px;background:repeating-conic-gradient(var(--thread) 0 25%,#fff5d5 0 50%) 0 0/14px 14px}
+.fabrics button[aria-pressed=true]{outline:2px solid #1b6348}
+[data-cloth=berry]{--thread:#ca5446}[data-cloth=sage]{--thread:#58967c}[data-cloth=honey]{--thread:#efa52d}
+.dayInvite .visitArt{float:left;width:78px;height:84px;margin:0 12px 8px 0;border-radius:40px 40px 12px 12px;background:#ffe1a1}
+.dayInvite h2{margin-top:4px;font-size:23px}
+.dayInvite p{font-size:14px;min-height:40px}
+.dayInvite .dayMain{clear:both}
+.dayInvite{margin-bottom:6px}
+@media(max-width:365px){.dayLine{font-size:12px}.dayInput small{font-size:10px}.dayInvite h2{font-size:20px}}
+.dayPick{font:inherit;text-align:left;background:transparent;color:inherit;padding:0 2px;border:none;min-height:44px}
+.dayPick[aria-pressed=true]{color:#145338;font-weight:700;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:380px){.dayPick{font-size:12px;overflow-wrap:anywhere}}

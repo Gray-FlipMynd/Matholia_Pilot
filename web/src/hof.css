@@ -132,7 +132,6 @@
 @media(max-width:880px){.px{padding-bottom:90px}.px .farmNav{position:fixed;bottom:0;left:0;right:0;border-radius:16px 16px 0 0;padding:7px 6px max(9px,env(safe-area-inset-bottom));box-shadow:0 -4px 16px #132f281c;z-index:600}.px header .farmNav button{flex:1;padding:8px 3px;font-size:13px;flex-direction:column;gap:3px}.farmNav svg{display:block}.pxSide{scroll-margin-top:8px}#farmBook,#farmMenu{max-height:none}#pxStock{order:0;width:auto;padding:7px;font-size:12px;gap:5px}#pxStock b+b{padding-left:6px}.pxLogo svg{display:none}.pxLogo{font-size:17px}.px header{gap:4px}.pxLogo small{font-size:8px}#pxStudy .lessonBar{top:0}}
 @media(max-width:365px){#pxStock{order:4;width:100%}}
 
-.ys-gift{background-image:url(/hof.png)!important;image-rendering:pixelated;clip-path:none!important;mask:none!important}
 #orchard{padding:15px 18px 12px;color:#4a311f;background:#fff6da;border:2px solid #a56937;border-radius:16px;box-shadow:inset 0 0 0 3px #f4d396,0 4px #57351e;font:15px/1.4 system-ui}
 #orchard .standHead{display:flex;align-items:center;gap:14px;background:#ffe5af;border:1px solid #e6be76;border-radius:12px;padding:4px 8px}
 #orchard small{font-size:11px;letter-spacing:1.5px;font-weight:800;color:#9e4127}
@@ -280,7 +279,11 @@
  .px:not([data-mode="0"]) .px .garden-card{gap:0}
  .px .pxSide{padding:14px;min-height:0}
  .px .pxSide:not(.learning){display:flex;flex-direction:column;gap:0}
- .px .pxSide #pxTools{order:-1;margin:0 0 12px;padding:0 0 10px;border-top:none;border-bottom:1px solid #e0c895}
+ .px[data-mode="0"] .pxSide #pxGoal{order:-1;display:grid;padding-bottom:10px}
+ .px[data-mode="0"] #pxSolve{grid-row:1;margin-bottom:10px}
+ .px[data-mode="0"] #pxGoal>h2,.px[data-mode="0"] #pxGoal>p{display:none}
+ .px[data-mode="0"] .plotTip{margin:4px 0}
+ .px[data-mode="0"] .trail{display:none}
  .pxSide #pxTools .garden-actions{margin-top:6px}
  .pxSide #pxTools .tool-dock{margin:0!important}
  .px header{flex-wrap:nowrap}
@@ -348,3 +351,104 @@ dialog.courtyardTalk{
 .courtyardTalk button:focus-visible{outline:3px solid #d76918;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.courtyardTalk[open]{animation:meetFriend .2s ease-out}}
 @keyframes meetFriend{from{transform:translateY(12px);opacity:0}}
+.kettle,.kettle label{display:grid;gap:6px}
+.kettle label{grid-template-columns:1fr auto;font-weight:700}
+.kettle input{grid-column:1/-1;width:100%;height:30px;accent-color:#197465;margin:0}
+.kettle output{color:#176550}
+.kettle b,.soupStats{font-size:15px;color:#784315;text-align:center;background:#ffdd9a;border-radius:10px;padding:8px}
+.kettle [role=status]{font-size:15px;color:#89350e}
+.kettle .pot{position:relative;margin:8px auto;width:148px;height:68px;background:#ffe8b7;border:5px solid #633828;border-radius:5px 5px 28px 28px;box-shadow:inset 0 0 0 4px #c78446,24px -8px 0 -18px #633828,-24px -8px 0 -18px #633828;overflow:hidden}
+.pot div{position:absolute;inset:auto 0 0;background:#f9ae3e;border-top:4px solid #ffdc65;transition:height .14s}
+.pot span{position:absolute;bottom:5px;left:15px;width:108px;display:flex;flex-wrap:wrap-reverse;gap:6px}
+.pot i{width:13px;height:12px;background:#ff8022;box-shadow:inset 0 3px #ffd154,0 2px #a44524;border:2px solid #bc4e22;border-radius:4px;transform:rotate(15deg)}
+.pot i:nth-child(even){transform:rotate(-25deg)}
+#pxOrder canvas{image-rendering:pixelated;background:#ffdf9a;border-radius:50%}
+.visitTop:has(canvas) h2{font-size:clamp(21px,6.6vw,28px)}
+.visitTop canvas{width:72px;image-rendering:pixelated}
+#restartGame{background:none;border:0;border-top:1px solid #dcbf93;color:#983b28;display:block;width:100%;text-align:left;padding:13px 0;font:650 14px system-ui;cursor:pointer}
+dialog.restartPrompt{margin:auto;padding:22px;width:min(380px,calc(100vw - 32px));border:3px solid #794424;border-radius:20px;box-shadow:0 0 0 3px #f4c77c,0 16px 54px #2c130b66;background:#fff3d4;color:#452916;font:500 16px/1.5 system-ui}
+.restartPrompt::backdrop{background:#10291cd1}
+.restartPrompt h2{color:#184936;margin:0;font:700 26px Georgia,serif}
+.restartPrompt p{margin:12px 0 20px}
+.restartPrompt div{display:flex;gap:12px;flex-wrap:wrap}
+.restartPrompt button{flex:1 0 auto;min-height:46px;padding:8px 14px;background:#ffe4ad;color:#573614;border:1px solid #b77939;border-radius:12px;font:700 16px system-ui;cursor:pointer}
+.restartPrompt [data-yes]{background:#973a26;color:#fff9de;border-color:#712417}
+.restartPrompt button:focus-visible{outline:3px solid #1f694c;outline-offset:3px}
+#gardenProject .kitaDay{min-height:0;background:none;padding:0;--paper:#fff3d4;--pine:#185940;color:#402b1e;font:500 15px/1.45 system-ui}
+#gardenProject h2{margin:4px 0 10px}
+#gardenProject .sw-quote{font:italic 17px/1.35 Georgia;color:#74401e;background:#ffe5af;padding:10px 12px;border-radius:10px;margin:6px 0 12px}
+#gardenProject .sw-prompt{color:#402b1e;font:600 15px/1.45 system-ui}
+#gardenProject .sw-grid{width:min(100%,236px);gap:4px;background:#a77443;border:4px solid #865630;box-shadow:0 3px #65371d;border-radius:8px;padding:5px}
+#gardenProject .sw-grid button{background:#ffedc5;border:1px dashed #9f7041;border-radius:4px}
+#gardenProject .sw-grid button[aria-pressed=true]{background:repeating-linear-gradient(#df9244 0 7px,#b3612d 7px 9px,#f9c572 9px 11px);border:2px solid #6c381e;box-shadow:inset 3px 0 #f7bd71,inset -3px 0 #9e4c28}
+#gardenProject .sw-buttons{margin:12px 0 5px}
+#gardenProject .sw-action,#gardenProject .sw-hint{min-height:46px;padding:9px 15px;border-radius:12px;border:0}
+#gardenProject .sw-action{background:#185940;color:#fff9e6;justify-content:center}
+#gardenProject .sw-hint{background:#ffdf98;color:#653716}
+#gardenProject .sw-link,#gardenProject .sw-action{width:100%}
+#gardenProject .sw-link{background:none;color:#17513b}
+#gardenProject .sw-win{margin:12px 0;font-size:21px;color:#ac5e11}
+#gardenProject dialog{margin:auto;border:3px solid #774020;padding:24px 18px}
+#gardenProject .sw-entry{gap:10px}
+#gardenProject .sw-entry>div{min-width:0}
+#gardenProject .sw-input{background:#fffbef;border-color:#c0945c}
+#gardenProject .sw-input input{background:none}
+@media(max-width:880px){
+ .px[data-mode="9"] #pxRoot .pxWorld{display:block!important;padding:0;overflow:hidden}
+ .px[data-mode="9"] .pxWorld>:not(#gCanvasStage){display:none!important}
+ .px[data-mode="9"] #gCanvasStage{margin:0;border:0;aspect-ratio:2.55;box-shadow:none}
+ .px[data-mode="9"] #gardenCanvas32{margin-top:-6%}
+ .px[data-mode="9"] [data-focus="1"] #gardenCanvas32{margin-top:-15%}
+ .px[data-mode="9"] [data-focus="inside"] #gardenCanvas32{margin-top:-34%}
+ .px[data-mode="9"] [data-focus="2"] #gardenCanvas32{margin-top:-41%}
+ #gardenProject .sw-grid{width:min(100%,206px)}
+}
+@media print{
+ body:has(#gardenProject:not([hidden])) :is(.pxWorld,.px header,.farmNav,#pxRoot>:not(.garden-card),#gardenProject article>:not(.sw-record)){display:none!important}
+ #gardenProject .sw-record{display:block}
+}
+#avatarMirrorBox canvas:not(:last-child){width:min(146px,calc((100% - 76px)/2))!important;height:auto!important;min-width:0}
+@media (max-width:880px){.pxWorld #gardenCanvas32{image-rendering:auto}}
+.sw-art.hd-face{background-position:center!important;background-size:contain!important;background-repeat:no-repeat;clip-path:none;image-rendering:auto}
+.visitArt .sw-art.hd-face{width:100%;left:0}
+.visitTop:has(.hd-face) h2{font-size:clamp(21px,6.6vw,28px)}
+.kitaDay canvas:first-of-type{image-rendering:auto}
+#pxOrder .hd-face{width:44px;height:44px}
+.nestChoice{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.nestChoice img{width:min(43%,180px);height:auto}
+.nestChoice label{flex:1;min-width:0}
+#gardenProject .nestChoice select{margin:5px 0 0;padding:9px 5px}
+@media(max-width:880px){.px[data-mode="9"] [data-focus="0"] #gardenCanvas32{margin-top:0}}
+.px header #pxStock{font-family:inherit;font-weight:bold;font-size:inherit;cursor:pointer}
+.px header #pxStock b:last-child{border-bottom:1px dotted #e4ce8c}
+.courtyardTalk:has(.harvestPanel){width:min(460px,calc(100vw - 26px))}
+.courtyardTalk:has(.harvestPanel) .visitTop{align-items:center;padding:15px;position:sticky;top:0;z-index:1}
+.courtyardTalk:has(.harvestPanel) .visitTop h2{font-size:26px;margin:0}
+.harvestPanel{font-size:15px;line-height:1.45}
+.harvestPanel .dayMain,.harvestPanel .dayQuiet{width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;font:700 15px system-ui}
+.harvestPanel .dayMain{background:#185940;color:white}
+.harvestPanel .dayQuiet,.harvestPanel .tally{background:#ffe5a7;color:#61350f}
+.harvestPanel .tally{border-radius:12px;padding:12px}
+.harvestPanel h3{margin:18px 0 6px;font-size:17px;color:#17553b}
+.harvestPanel p{margin:12px 0}
+.harvestPanel fieldset{margin:0;padding:0;border:none}
+.harvestPanel legend{font-weight:bold;margin:0 0 8px}
+.fruitChoices{display:flex;gap:8px}
+.fruitChoices label{display:grid;justify-items:center;flex:1;padding:8px;border:2px solid #d5b278;border-radius:12px;background:#ffedc8;cursor:pointer}
+.fruitChoices label:has(:checked){background:#e2edbc;border-color:#20744e}
+.fruitChoices label:has(:disabled){opacity:.66;cursor:default}
+.fruitChoices input{width:18px;height:18px;accent-color:#17553b}
+.fruitChoices img{width:68px;height:68px}
+.harvestValue{display:flex;align-items:center;gap:9px;margin:9px 0}
+.harvestValue input{width:0;flex:1;padding:9px;border-radius:10px;background:#fffdf1;border:1px solid #aa7749;font:18px system-ui}
+.harvestPanel [role=status]{color:#8e331d}
+.learningRecord{border-top:1px solid #d2a563;margin:15px 0 0;padding-top:12px}
+.learningRecord summary{cursor:pointer;font-weight:bold}
+.learningRecord table{width:100%;font-size:13px;border-collapse:collapse;overflow-wrap:anywhere}
+.learningRecord th,.learningRecord td{padding:5px 3px;text-align:left;border-bottom:1px solid #d6c193}
+@media print{
+ body:has(.harvestPanel) .px,body:has(.harvestPanel) .musicKey,.courtyardTalk:has(.harvestPanel) button{display:none!important}
+ dialog.courtyardTalk:has(.harvestPanel){position:static!important;overflow:visible!important;width:100%;height:auto;max-height:none;box-shadow:none;border:0;background:white}
+ dialog.courtyardTalk::backdrop{background:transparent}
+ body:has(.harvestPanel){overflow:visible;height:auto}
+}

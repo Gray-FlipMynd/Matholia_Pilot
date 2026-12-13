@@ -16,7 +16,7 @@ html:has(.sw),body:has(.sw){background:#f6f2e7}
 .sw nav{gap:12px}
 .sw header button,.sw footer button{font-size:14px;font-weight:650;gap:8px;min-height:44px;padding:8px 15px;border-radius:30px}
 .sw header button:hover,.sw footer button:hover{background:#ffffffa8}
-#sw-school{border:1px solid #c9cdb9;background:#fffef77d}
+.sw>nav{justify-content:flex-end;padding:6px 0}.sw #sw-journal{color:#174f43;background:#fffdf6;border:1px solid #b7bfaa;display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:22px;font:600 14px system-ui}
 #sw-audio{padding:10px}
 .sw-content{display:grid;grid-template-columns:1.72fr 1fr;gap:clamp(16px,2.1vw,36px)}
 .sw-left,.sw-paper{border-radius:26px;box-shadow:0 8px 28px #513e1f0c,0 1px 3px #55351712;min-width:0;overflow:hidden;background:var(--paper)}
@@ -130,7 +130,7 @@ html:has(.sw),body:has(.sw){background:#f6f2e7}
  .sw h1{font-size:28px;margin:3px 0 7px}.sw footer{padding:10px 4px 18px}.sw footer>span{font-size:12px}
  .sw-prompt{font-size:15px}.sw-quote{font-size:16px}.sw-grid{width:185px}
 }
-@media(max-width:480px){#sw-journal{font-size:0;gap:0}#sw-school svg{display:none}.sw header button{min-width:34px;justify-content:center}.sw-word svg{width:26px}}
+@media(max-width:480px){.sw header button{min-width:34px;justify-content:center}.sw-word svg{width:26px}}
 .bloom-path .sw-scene{height:150px;aspect-ratio:auto;margin:-20px -20px 20px;background-size:cover;background-position:center 42%}
 .sw-storybook .sky-head{justify-content:start;gap:12px}
 .sw-storybook .sky-head .lumi{width:46px;flex-shrink:0}

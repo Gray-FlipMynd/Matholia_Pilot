@@ -133,15 +133,17 @@ export function renderPathView(
       const sc = levelLP(st, li);
       const open = isLevelOpen(st, li);
       const done = sc >= LVL_PASS;
+      const untouched=l.tasks.filter((_,k)=>!st.levels[li].stars[k]).map(t=>esc(t[0].name));
       const barPct = Math.round((sc / LVL_MAX) * 100);
       const fresh = getLevelFreshness(st, li);
       const freshTag = fresh ? ` · ${fresh.icon} ${fresh.avgPct}%` : '';
       items.push(`
         <button type="button" class="lvl-item ${done ? 'done' : ''} ${!open ? 'locked' : ''}" data-lvl="${li}" ${!open ? 'disabled' : ''}>
           <div style="flex:1;min-width:0">
-            <div class="lvl-tag">${lvlTag(li)} ${done ? '✓ Gemeistert' : open ? '' : li >= 18 ? '🔒 Nach 12 MBA-Leveln' : '🔒 Ab 12 LP im Vorlevel'}${freshTag}</div>
+            <div class="lvl-tag">${lvlTag(li)} ${done ? '✓ Punkteziel erreicht' : open ? '' : li >= 18 ? '🔒 Nach 12 MBA-Leveln' : '🔒 Ab 12 LP im Vorlevel'}${freshTag}</div>
             <div style="font-weight:750;font-size:15px">${esc(l.title)}</div>
             <div class="lvl-desc">${esc(l.kita)}</div>
+            ${done && untouched.length?'<div class="lvl-desc"><b>Noch ohne LP · '+untouched.join(', ')+'</b></div>':''}
           </div>
           <div style="text-align:right;flex-shrink:0">
             <div style="font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums">${sc}/${LVL_MAX} LP</div>
@@ -162,7 +164,7 @@ export function renderPathView(
   container.innerHTML = `
     <section class="hero-card bloom-path"><div class="sw-scene"></div>
       <span class="kicker">Dein Lernpfad · ${st.name ? esc(st.name) : 'Erzieherausbildung'}</span>
-      <h1 style="font-size:23px;margin:4px 0">${wins} / 18 MBA-Level gemeistert</h1>
+      <h1 style="font-size:23px;margin:4px 0">Punkteziel in ${wins} von 18 MBA-Leveln erreicht</h1>
       <p>Heute <b>${dailyCnt} / 5 Aufgaben</b>${st.daily.claimed ? ' ✓ Bonus geholt!' : ' · Jede gelöste Aufgabe lässt deinen Kita-Garten wachsen!'}</p>
       <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
       <div class="row" style="font-size:12.5px;color:#dcebe3">

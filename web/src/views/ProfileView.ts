@@ -8,7 +8,7 @@ import {
 } from '../core/medals';
 import { exportSaveFile, hapticLight, hapticSuccess } from '../core/native';
 import {
-  TOTAL_LP_MAX, formatDateDE, freshState, masteredMBA, migrateOrValidate, saveState, todayKey, totalLP
+  TOTAL_LP_MAX, formatDateDE, masteredMBA, migrateOrValidate, saveState, todayKey, totalLP
 } from '../core/state';
 import {
   HAIR_COLORS, HAT_STYLES, OUTFIT_COLORS, PET_COMPANIONS, SKIN_TONES,
@@ -21,6 +21,7 @@ import { showOnboardingTour } from '../ui/onboarding';
 export type ProfileSubTab = 'vitrine' | 'look' | 'data';
 
 export interface ProfileCallbacks {
+  onRestart: () => void;
   onStateReplaced: (next: SaveState) => void;
   onLock: () => void;
   onHudUpdate: () => void;
@@ -215,7 +216,7 @@ export function renderProfileView(
     // Mount customized HD Avatar + Pet onto Lern-Visitenkarte
     const avBox = body.querySelector<HTMLElement>('#visitAvatarBox');
     if (avBox) {
-      avBox.appendChild(createAvatarPreviewCanvas(st.farm32.avatar, 'mina_down_0', 74));
+      avBox.appendChild(createAvatarPreviewCanvas(st.farm32.avatar, 'front', 74));
       const petCv = createPetPreviewCanvas(st.farm32.pet.kind, 34, true);
       petCv.style.marginLeft = '-12px';
       petCv.style.alignSelf = 'flex-end';
@@ -444,8 +445,8 @@ export function renderProfileView(
     // Mount Live Dual-Pose Avatar Mirror + Pet Preview Cards
     const mirror = body.querySelector<HTMLElement>('#avatarMirrorBox');
     if (mirror) {
-      mirror.appendChild(createAvatarPreviewCanvas(av, 'mina_down_0', 92));
-      mirror.appendChild(createAvatarPreviewCanvas(av, 'mina_water_r', 92));
+      mirror.appendChild(createAvatarPreviewCanvas(av, 'front', 146));
+      mirror.appendChild(createAvatarPreviewCanvas(av, 'water', 146));
       const pCv = createPetPreviewCanvas(pet.kind, 48, true);
       pCv.style.alignSelf = 'flex-end';
       mirror.appendChild(pCv);
@@ -655,7 +656,6 @@ export function renderProfileView(
       try {
         const migrated = migrateOrValidate(JSON.parse(await f.text()));
         if (!migrated) throw new Error('Ungültiges Format');
-        saveState(migrated);
         cb.onStateReplaced(migrated);
         status.textContent = '✓ Spielstand erfolgreich geladen!';
       } catch {
@@ -667,13 +667,7 @@ export function renderProfileView(
       showOnboardingTour(st, () => {});
     });
     body.querySelector('#lockBtn')?.addEventListener('click', cb.onLock);
-    body.querySelector('#resetBtn')?.addEventListener('click', () => {
-      if (confirm('Auf diesem Gerät wirklich neu bei Level 1 starten?')) {
-        const fresh = freshState();
-        saveState(fresh);
-        cb.onStateReplaced(fresh);
-      }
-    });
+    body.querySelector('#resetBtn')?.addEventListener('click', cb.onRestart);
   };
 
   draw();

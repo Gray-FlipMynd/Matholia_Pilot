@@ -21,7 +21,7 @@ const SLIDES: TourSlide[] = [
     ico: '🏡',
     kicker: 'Schritt 2 von 3 · Dein Kita-Garten',
     title: 'Graben, säen, gießen – und wachsen lassen',
-    text: 'Wähle ⛏️ Graben für neue Beete, säe 🌱 Saatgut und gieße mit 💧. Nach jeder gelösten Mathe-Aufgabe wachsen deine gegossenen Pflanzen weiter!',
+    text: 'Wähle ⛏️ Graben für neue Beete, säe 🌱 Saatgut und gieße mit 💧. Einmal Gießen reicht für drei richtige Lösungen. Jeder blaue Tropfen steht für einen Wachstumsschritt.',
     tip: 'Tipp: An Regentagen gießt das Wetter alle deine Beete sogar kostenlos!'
   },
   {

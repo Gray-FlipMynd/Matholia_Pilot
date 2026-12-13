@@ -1,3 +1,4 @@
+import {checkSoup} from '../core/soup';
 import type { MailLetter, NpcId, SaveState } from '../types';
 import { playSfx } from '../core/audio';
 import { hapticLight, hapticSuccess } from '../core/native';
@@ -256,6 +257,7 @@ export interface ScaledKitaOrder extends KitaOrder {
 }
 
 export function getScaledOrder(st: SaveState, order: KitaOrder): ScaledKitaOrder {
+  if(order.id==='groupSoup')return {...order,kids:18,effMult:3,needs:[{cropId:'carrot',qty:6}],rewardSun:scaleRewardSun(order.rewardSun,3),rewardWater:scaleRewardWater(order.rewardWater,3)};
   const scale = getKitaGroupScale(st);
   const effMult = effectivePortionMult(scale.mult, order.needs.length);
   return {
@@ -417,6 +419,17 @@ export function fulfillKitaOrder(st: SaveState, orderId: string): FulfillResult 
   const farm = st.farm32;
   const order = getOrderById(orderId);
   if (!order || !farm.activeOrders.includes(orderId)) return null;
+  return deliver(st,order);
+}
+
+export function serveSoup(st:SaveState,carrots:number,broth:number){
+  if(checkSoup(st,carrots,broth))return null;
+  const order={...getOrderById('karotten_suppe')!,id:'groupSoup',title:'Suppe am Teich'};
+  return deliver(st,order);
+}
+
+function deliver(st:SaveState,order:KitaOrder): FulfillResult|null {
+  const farm=st.farm32,orderId=order.id;
   const scaled = getScaledOrder(st, order);
   if (!canFulfillOrder(order, farm.basket, st)) return null;
 
@@ -509,6 +522,8 @@ export function fulfillKitaOrder(st: SaveState, orderId: string): FulfillResult 
   checkKitaGroupGrowthMail(st);
 
   // Rotate out completed order with a fresh unlocked order
+  if(orderId==='groupSoup')st.soup='served';
+  else {
   const remaining = farm.activeOrders.filter(id => id !== orderId);
   const candidates = KITA_ORDERS.filter(
     o => o.id !== orderId && !remaining.includes(o.id) && isOrderUnlockedForState(st, o)
@@ -518,6 +533,7 @@ export function fulfillKitaOrder(st: SaveState, orderId: string): FulfillResult 
     remaining.push(pick.id);
   }
   farm.activeOrders = remaining;
+  }
   farm.activeOrders = ensureActiveOrdersForState(st);
 
   playSfx('win');

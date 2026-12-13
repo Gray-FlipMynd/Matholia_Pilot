@@ -24,14 +24,14 @@ export interface Challenge{
 }
 export const de=(v:number)=>v.toLocaleString('de-DE',{maximumFractionDigits:3});
 export function summerTasks(plan:number):Challenge[]{
-  const width=3+plan, area=width*2, boards=width*5, cost=boards*6;
+  const width=3+plan, area=width*2, cost=10*width*3;
   const length=120+plan*20, litres=length*40*25/1000, bags=Math.ceil(litres/25);
   const kids=16+plan*4, juice=kids/4, apples=kids/2;
   const strings=3+plan, flags=strings*8, yellow=flags/4;
   return [
     {title:'Die Leseecke',line:'Wenn es regnet, wollen wir oben zusammen Bücher anschauen. Wie groß wird unser Boden?',
     prompt:`Der Boden ist ${width} m lang und 2 m breit. Lege für jeden Quadratmeter eine Matte aus.`,
-    answer:area,unit:'Matten',kind:'tiles',hint:'Tippe auf die Kästchen im Plan. Ein Kästchen entspricht 1 m².',work:`${width} Reihen mit je 2 Matten ergeben ${area} m².`},
+    answer:area,unit:'Matten',kind:'tiles',hint:'Tippe auf die Kästchen im Plan. Ein Kästchen entspricht 1 m².',work:`2 × ${width} = ${area} m². Du kannst das Rechteck auch drehen.`},
     {title:'Bretter bestellen',line:'Der Tischler bringt die Bretter. Die sind genau so lang wie unser Baumhaus!',
     prompt:`Die Bretter liegen lückenlos nebeneinander. Jedes ist ${width} m lang und 20 cm breit. Wie viele braucht der Tischler für die 2 m breite Fläche?`,
     answer:10,unit:'Bretter',hint:'Wandle die Breite des Bodens in Zentimeter um. Die Länge passt schon.',work:'2 m sind 200 cm. 200 cm ÷ 20 cm = 10 Bretter.',special:[0.1,'Du hast Meter durch Zentimeter geteilt. Bringe beide auf dieselbe Einheit.']},
@@ -76,4 +76,13 @@ export function checkSummer(q:Challenge,raw:string){
   if(q.kind==='tiles')return 'Schau, wo im Plan noch eine Matte fehlt.';
   if(q.kind==='mix')return n>q.answer?'Zu viel Saft. Der Wasseranteil soll dreimal so groß sein.':'Es fehlt noch Saft. Auf einen Teil Saft kommen drei Teile Wasser.';
   return n>q.answer?'Dein Ergebnis ist zu groß. '+q.hint:'Dein Ergebnis ist zu klein. '+q.hint;
+}
+
+// Count alone is insufficient. Every cell in the bounding rectangle must be filled.
+export function isFloor(tiles:Set<number>,columns:number){
+  const length=columns-1
+  if(tiles.size!==2*length)return false
+  const x=[...tiles].map(i=>i%columns), y=[...tiles].map(i=>Math.floor(i/columns))
+  const width=Math.max(...x)-Math.min(...x)+1, height=Math.max(...y)-Math.min(...y)+1
+  return Math.min(width,height)===2 && Math.max(width,height)===length
 }

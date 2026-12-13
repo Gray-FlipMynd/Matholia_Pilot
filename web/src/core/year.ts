@@ -13,6 +13,7 @@ export function yearState(data:unknown):Year{
       return {steps,help:bounded(part?.help,2),mistakes:bounded(part?.mistakes,999)};
     })};
 }
+export const requiredLP=(step:number)=>[1,4,8][step]??0;
 export const seasons=['Herbst','Winter','Frühling','Sommer'];
 export const places=['Kita-Küche','Wintermarkt','Atelier','Am See'];
 export const seasonOf=(i:number)=>i<5?0:i<10?1:i<15?2:3;

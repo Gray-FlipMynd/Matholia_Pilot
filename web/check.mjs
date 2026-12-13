@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createTaskGenerator} from './src/core/taskGen.js';
-import {freshState, saveState, loadState, addRetryEntry, clearRetryEntry, advanceRetryEntry, todayKey} from './src/core/state.ts';
+import {freshState, replaceSave, saveState, loadState, addRetryEntry, clearRetryEntry, advanceRetryEntry, todayKey} from './src/core/state.ts';
 import {matchField, diagnoseWrongField} from './src/core/mathEval.ts';
 
 let seed=47;
@@ -55,6 +55,9 @@ raw='{';
 loadState();
 saveState(freshState());
 assert.equal(raw,'{');
+replaceSave(freshState());
+assert.equal(loadState().levels[0].stars[1],0);
+assert.equal(loadState().sun,15);
 console.log('OK: 29400 generated tasks, 3000 transfer checks, input, review and storage tests');
 
 import {puzzle, routes, evaluate, guide} from './src/core/sky.ts';

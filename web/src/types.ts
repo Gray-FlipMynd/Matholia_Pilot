@@ -121,7 +121,7 @@ export interface LevelProgress {
 
 export interface FarmPlot {
   tilled: boolean;
-  wet: boolean;
+  moisture: number;
   cropId: string | null;
   stage: number; // 0..4
 }
@@ -278,7 +278,12 @@ export interface SaveState {
   tasted?:boolean; route?:number; visits?:{steps:number;after:number};
   year?: import("./core/year").Year;
   summer?: import("./core/summer").Summer;
+  soup?:'planted'|'served';
+  dinners?:import('./core/harvest').HarvestChoice[];
+  transfer?:boolean[];
+  dayStory?:import('./core/day').Day;
   metLumi?:boolean;
+  skyHelp?: boolean[];
   skyStars?: number[];
   v: 2;
   name: string;

@@ -1,3 +1,4 @@
+import {sprite} from './Summer'
 import {puzzle, evaluate, guide, type Op} from '../core/sky';
 import {island,spirit,sparks,worlds} from '../garden/SkyArt';
 import {saveState} from '../core/state';
@@ -8,7 +9,8 @@ import './sky.css';
 const label=([sign,n]:Op)=>sign==='%'?n+' %':sign+n;
 const pos=(n:number,col:number)=>n?[36+60*col,212-52*n]:[96,209];
 const forms=['Funke','Blattfuchs','Sonnenfuchs','Mondwächter','Sternenfuchs'];
-export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false){
+export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,refresh:()=>void,back:string){
+  const assistance=st.skyHelp??=Array(16).fill(false);
   const best=st.skyStars??=Array(16).fill(0);
   let level=best.indexOf(0);
   if(level<0)level=15;
@@ -19,9 +21,9 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
   function open(){
     cleanup();
     const zone=Math.floor(level/4), p=puzzle(level);
-    let path:number[]=[],help=false,retries=0,tip='',marked=-1;
+    let path:number[]=[],help=assistance[level],retries=0,tip='',marked=-1;
     root.innerHTML=`<section class="sky sw-storybook">
-      <div class="sky-head"><i class="sw-art lumi"></i><div><small>LUMIS BILDERBUCH　${level+1} / 16</small><h1>${worlds[zone]}</h1></div>
+      <div class="sky-head">${sprite('lumi',form())}<div><small>LUMIS BILDERBUCH　${level+1} / 16</small><h1>${worlds[zone]}</h1></div>
       <button id="atlas" aria-expanded="false">★ ${total()}/48　☷</button></div>
       <div id="atlasbody" hidden></div>
       <div class="sky-stage scene-${zone}">
@@ -31,7 +33,7 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
        <span class="sky-start">Start ${p.start}</span>
       </div>
       <div class="sky-info"><div id="log" aria-live="polite"></div><div class="sky-actions"></div>
-      <button id="return">${guest?'Zurück nach Sonnenwinkel':'Zum Kita-Garten'} →</button></div></section>`;
+      <button id="return">${back}</button></div></section>`;
     const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!;
     const c=root.querySelector('canvas')!.getContext('2d')!;
     const atlas=el('atlasbody');
@@ -57,7 +59,10 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
       if(won){
         const improved=Math.max(0,result.stars-best[level]);
         best[level]+=improved;reward=improved;
-        if(improved){st.sun+=improved;saveState(st)}
+        if(improved||help){
+          assistance[level]=false
+          st.sun+=improved;saveState(st);refresh()
+        }
         el('atlas').textContent='★ '+total()+'/48　☷';
         playSfx('win');
       }
@@ -73,12 +78,13 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
       const explanation=path.map((v,i)=>label(p.rows[i][v])+' → '+values[i+1]).join('　');
       let msg=path.length===0?'Springe von unten nach oben. Wähle pro Reihe eine Insel.': 'Wähle die nächste leuchtende Insel.';
       if(!path.length&&zone===3)msg='Die erste Insel nimmt den angegebenen Prozentanteil deiner Startzahl.';
+      if(help&&!done)msg+=' · Mit Tipp'
       if(done)msg=won?'★'.repeat(result.stars)+(reward?"　+"+reward+" ☀":"")+'　'+(level===15?'Alle vier Gärten blühen!':level%4===3?'Neue Form · '+forms[form()]:'Ziel erreicht!'):
         'Du bist '+Math.abs(result.delta)+(result.delta>0?' unter':' über')+' dem Ziel. Ändere deinen Weg.';
       el('log').innerHTML=`<strong>${tip||msg}</strong><div>${explanation?p.start+'　'+explanation:'Erreiche mit drei Sprüngen genau '+p.target+'.'}</div>`;
       const actions=root.querySelector<HTMLElement>('.sky-actions')!;
       actions.innerHTML=won?`<button id="again">Noch mal</button><button id="next">${level===15?'Sterne sammeln':'Weiter →'}</button>`:
-        `<button id="back" ${path.length?'':'disabled'}>↶ Zurück</button><button id="reset">Neustart</button><button id="hint">Tipp ✧</button>`;
+        `<button id="back" ${path.length?'':'disabled'}>↶ Zurück</button><button id="reset">Pfad leeren</button><button id="hint">Tipp ✧</button>`;
       if(won){
         el('next').onclick=()=>{if(level===15){el('atlas').click();return}level++;open()};
         el('again').onclick=open;
@@ -86,7 +92,7 @@ export function mountSky(root:HTMLElement,st:SaveState,exit:()=>void,guest=false
         el('back').onclick=()=>{path.pop();retries++;marked=-1;tip='';update()};
         el('reset').onclick=()=>{if(path.length)retries++;path=[];tip='';marked=-1;update()};
         el('hint').onclick=()=>{
-          help=true;
+          help=assistance[level]=true;saveState(st);
           const hint=guide(p,path);
           marked=hint.back?-1:hint.next;
           tip=hint.back?'Gehe '+hint.back+' '+(hint.back===1?'Sprung':'Sprünge')+' zurück. Von hier ist das Ziel unerreichbar.':

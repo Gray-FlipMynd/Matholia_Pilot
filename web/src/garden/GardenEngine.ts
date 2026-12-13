@@ -1,11 +1,17 @@
-import {actors,drawActor,formOf,courtyard,landmark,type Friend} from './Residents';
-import {giftAt,pixelGift,paintValley,sproutFlag} from './fieldArt.js';
+import {done} from '../core/year.ts';
+import {harvestArt,bridgeGarden} from './HarvestArt.ts';
+import {treehouse} from './Treehouse.ts';
+import {garden,house,orchardTree} from './Scenery.ts';
+import {approachPath} from './walk';
+import {actors,drawActor,formOf,courtyard,landmark,type Friend,type Actor} from './Residents';
+import {giftAt,pixelGift,sproutFlag} from './fieldArt.js';
 import type { AvatarConfig, PetKindId, SaveState, SeasonId } from '../types';
 import { playSfx } from '../core/audio';
 import { hapticLight, hapticMedium, hapticSuccess, hapticWarning } from '../core/native';
 import { getSrsOverview } from '../core/srs';
 import { logMilestone, recordTodayStat, saveState, totalLP } from '../core/state';
-import { getCustomizedCharsCanvas, getPetDef } from './avatarCustomizer';
+import {drawGardener} from './Gardener';
+import { getPetDef } from './avatarCustomizer';
 import { FESTIVAL_DECOS, drawFestivalDeco, isFestivalDeco } from './festivalDecos';
 import {
   MOTTO_DECOS, bumpWeeklyMotto, drawGardenGreenhouse, drawGardenPond,
@@ -186,6 +192,10 @@ export function ensureGardenAssets(): Promise<void> {
 }
 
 export function drawSpriteToCanvas(ctx: CanvasRenderingContext2D, name: string, dx: number, dy: number): void {
+  if(name.startsWith('crop_')||name.startsWith('deco_')||name.startsWith('cat_')||name.startsWith('pet_')||name.startsWith('hen_')){
+    const image=harvestArt(name);
+    if(image){ctx.drawImage(image,dx,dy,32,32);return}
+  }
   if (!cachedManifest) return;
   const def = cachedManifest.sprites[name];
   if (!def) return;
@@ -197,6 +207,13 @@ export function drawSpriteToCanvas(ctx: CanvasRenderingContext2D, name: string, 
 
 export function createSpriteIcon(name: string, sizePx = 24): HTMLCanvasElement {
   const cv = document.createElement('canvas');
+  const art=harvestArt(name);
+  if(art){
+    cv.width=cv.height=Math.max(64,sizePx*3);
+    cv.style.width=cv.style.height=sizePx+'px';
+    cv.getContext('2d')!.drawImage(art,0,0,cv.width,cv.height);
+    return cv
+  }
   const def = cachedManifest?.sprites[name];
   const img = def ? cachedImages[def[0]] : null;
   if (def && img) {
@@ -226,46 +243,13 @@ export function createSpriteIcon(name: string, sizePx = 24): HTMLCanvasElement {
   return cv;
 }
 
-export function drawCustomizedAvatarSprite(
-  ctx: CanvasRenderingContext2D,
-  avatar: AvatarConfig | undefined,
-  sprName: string,
-  dx: number,
-  dy: number
-): void {
-  if (!cachedManifest) return;
-  const def = cachedManifest.sprites[sprName];
-  if (!def) return;
-  const [sheet, sx, sy, sw, sh, dw, dh] = def;
-  const img = cachedImages[sheet];
-  if (!img) return;
-  const src: HTMLImageElement | HTMLCanvasElement =
-    sheet === 'chars' && avatar ? getCustomizedCharsCanvas(img, avatar) : img;
-  ctx.drawImage(src, sx, sy, sw, sh, Math.round(dx), Math.round(dy), dw ?? sw, dh ?? sh);
-}
-
-export function createAvatarPreviewCanvas(
-  avatar: AvatarConfig,
-  pose: 'mina_down_0' | 'mina_water_r' = 'mina_down_0',
-  heightPx = 88
-): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  const def = cachedManifest?.sprites[pose];
-  const img = def ? cachedImages[def[0]] : null;
-  cv.width = 64;
-  cv.height = 80;
-  cv.style.width = `${Math.round((heightPx * 64) / 80)}px`;
-  cv.style.height = `${heightPx}px`;
-  if (def && img) {
-    const [, sx, sy, sw, sh] = def;
-    const custom = getCustomizedCharsCanvas(img, avatar);
-    const c2 = cv.getContext('2d');
-    if (c2) {
-      c2.imageSmoothingEnabled = true;
-      c2.imageSmoothingQuality = 'high';
-      c2.drawImage(custom, sx, sy, sw, sh, 0, 0, 64, 80);
-    }
-  }
+export function createAvatarPreviewCanvas(avatar: AvatarConfig,pose:'front'|'water'='front',heightPx=88){
+  const cv=document.createElement('canvas');
+  cv.width=240;cv.height=240;
+  cv.style.width=cv.style.height=heightPx+'px';
+  cv.style.imageRendering='auto';
+  const ctx=cv.getContext('2d')!;
+  ctx.scale(4,4);drawGardener(ctx,avatar,pose==='front'?30:21,57,pose==='front'?'down':'right',0,0,pose==='front'?0:12);
   return cv;
 }
 
@@ -336,7 +320,7 @@ function drawZoneFenceOverlay(ctx: CanvasRenderingContext2D, zone: GardenZoneDef
   const y0 = zone.y0 * TILE;
   const w = (zone.x1 - zone.x0 + 1) * TILE;
   const h = (zone.y1 - zone.y0 + 1) * TILE;
-  const postCol = unlocked ? '#b5763f' : '#8c552b';
+  const postCol = unlocked ? '#c97633' : '#995936';
   const hiCol = unlocked ? '#e3a86b' : '#b87c4a';
   const darkCol = '#472511';
 
@@ -358,9 +342,11 @@ function drawZoneFenceOverlay(ctx: CanvasRenderingContext2D, zone: GardenZoneDef
     ctx.fillStyle = hiCol;   ctx.fillRect(rx + 1, ry + 1, 1, rh - 2);
   };
   const drawPost = (px: number, py: number) => {
-    ctx.fillStyle = darkCol; ctx.fillRect(px - 3, py - 4, 7, 9);
-    ctx.fillStyle = postCol; ctx.fillRect(px - 2, py - 3, 5, 7);
-    ctx.fillStyle = hiCol;   ctx.fillRect(px - 2, py - 3, 5, 2);
+    ctx.save();ctx.translate(px,py);
+    ctx.strokeStyle=darkCol;ctx.lineWidth=1.15;ctx.fillStyle=postCol;
+    ctx.beginPath();ctx.roundRect(-3,-4,6,9,1.3);ctx.fill();ctx.stroke();
+    ctx.fillStyle=hiCol;ctx.beginPath();ctx.ellipse(0,-3.6,3.3,1.9,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=darkCol;ctx.beginPath();ctx.arc(0,1,.85,0,Math.PI*2);ctx.fill();ctx.restore();
   };
 
   // Top & Bottom rails
@@ -397,16 +383,19 @@ function drawZoneFenceOverlay(ctx: CanvasRenderingContext2D, zone: GardenZoneDef
   if (!unlocked) {
     const cx = Math.round(x0 + w / 2);
     const cy = Math.round(y0 + h / 2);
-    ctx.fillStyle = '#472511'; ctx.fillRect(cx - 57, cy - 18, 114, 36);
-    ctx.fillStyle = '#faf0da'; ctx.fillRect(cx - 55, cy - 16, 110, 32);
-    ctx.fillStyle = '#e0c08b'; ctx.fillRect(cx - 55, cy + 12, 110, 4);
-    ctx.fillStyle = '#2d180a';
-    ctx.font = 'bold 11px monospace';
+    ctx.save();
+    ctx.fillStyle='#fff0c9';ctx.strokeStyle='#572f24';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(cx-56,cy-17,112,34,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#b98146';
+    for(const dx of [-51,51]){ctx.beginPath();ctx.arc(cx+dx,cy,1.6,0,Math.PI*2);ctx.fill()}
+    ctx.fillStyle = '#3a241c';
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`🔒 ${zone.name}`, cx, cy - 2);
     ctx.fillStyle = '#633915';
-    ctx.font = 'bold 10px monospace';
+    ctx.font = 'bold 10px sans-serif';
     ctx.fillText(`${zone.needLP} LP & ${zone.costSun} ✦`, cx, cy + 11);
+    ctx.restore();
   }
 }
 
@@ -588,8 +577,10 @@ export class GardenEngine {
     window.addEventListener('keydown', this.onKeyDownBound);
     window.addEventListener('keyup', this.onKeyUpBound);
     window.addEventListener('pagehide', this.onPageHideBound);
-    const step = () => {
-      this.update();
+    let last=performance.now();
+    const step = (now:number) => {
+      this.update(Math.max(0.25,Math.min(3,(now-last)*.06)));
+      last=now;
       this.render();
       this.rafId = requestAnimationFrame(step);
     };
@@ -597,6 +588,7 @@ export class GardenEngine {
   }
 
   public destroy(): void {
+    this.cancelVisit();
     this.persistScenePos();
     cancelAnimationFrame(this.rafId);
     this.canvas.removeEventListener('pointerdown', this.onPointerDownBound);
@@ -664,6 +656,7 @@ export class GardenEngine {
   }
 
   public visitAnimal(): void {
+    this.cancelVisit();
     this.panLocked = false;
     if (this.visitor && this.visitor.phase !== 'leaving') {
       this.player.targetX = this.visitor.x;
@@ -771,6 +764,7 @@ export class GardenEngine {
   }
 
   public enterIndoor(): void {
+    this.cancelVisit();
     if (this.mode === 'indoor') return;
     this.outdoorSavedPos = { x: this.player.x, y: Math.max(4.45 * TILE, this.player.y) };
     this.mode = 'indoor';
@@ -791,6 +785,7 @@ export class GardenEngine {
   }
 
   public exitIndoor(): void {
+    this.cancelVisit();
     if (this.mode === 'outdoor') return;
     this.mode = 'outdoor';
     this.indoorPendingSpot = null;
@@ -816,6 +811,7 @@ export class GardenEngine {
   }
 
   public triggerIndoorSpot(id: IndoorSpotId): void {
+    this.cancelVisit();
     if (this.mode !== 'indoor') this.enterIndoor();
     const spot = INDOOR_SPOTS.find(s => s.id === id);
     if (!spot) return;
@@ -933,15 +929,52 @@ export class GardenEngine {
     }
   }
 
-  private meet(id:Friend){
+  private visit?:{actor:Actor,route:{x:number,y:number}[],arrive?:()=>void};
+  private pauses:Partial<Record<Friend,number>>={};
+  private stoppedAt=0;
+
+  public releaseSpeaker(){if(!this.visit?.arrive)this.cancelVisit()}
+  public cancelVisit(){
+    const v=this.visit;
+    if(!v)return;
+    this.pauses[v.actor.id]=(this.pauses[v.actor.id]||0)+this.tick-this.stoppedAt;
+    this.visit=undefined;
     this.player.targetX=this.player.targetY=null;
+  }
+
+  public walkTo(id:Friend,arrive=()=>this.cb.onMeet(id)){
+    this.cancelVisit();
+    const actor=this.residents().find(a=>a.id===id);
+    if(!actor)return;
+    this.stoppedAt=this.tick;
+    this.panLocked=false;
     this.player.pendingAction=this.player.pendingAnimal=null;
     this.indoorPendingSpot=null;
-    this.cb.onMeet(id);
+    const route=approachPath(this.player,actor,(x,y)=>{
+      if(this.mode==='indoor')return x>=202&&x<=396&&y>=206&&y<=396;
+      const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),z=getZoneAt(tx,ty);
+      return !isSolid(tx,ty)&&(!z||this.isZoneUnlocked(z.id));
+    });
+    this.visit={actor:{...actor,walk:0},route,arrive};
+    this.advanceVisit();
+  }
+
+  private advanceVisit(){
+    const v=this.visit;
+    if(!v?.arrive)return;
+    const p=this.player,next=v.route.shift();
+    if(next){p.targetX=next.x;p.targetY=next.y;return}
+    const dx=v.actor.x-p.x,dy=v.actor.y-p.y;
+    p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+    v.actor.dir=({left:'right',right:'left',up:'down',down:'up'} as const)[p.dir];
+    const arrive=v.arrive;
+    v.arrive=undefined;
+    arrive();
+    if(this.visit===v&&!document.querySelector('.courtyardTalk[open]'))this.cancelVisit();
   }
 
   private residents(){
-    return actors(this.st,this.mode==='indoor',this.tick);
+    return actors(this.st,this.mode==='indoor',this.tick,this.pauses).map(a=>a.id===this.visit?.actor.id?this.visit.actor:a);
   }
 
   private highlight(id:Friend){
@@ -950,6 +983,7 @@ export class GardenEngine {
   }
 
   private handleTapAt(clientX: number, clientY: number): void {
+    this.cancelVisit();
     this.panLocked = false;
     const rect = this.canvas.getBoundingClientRect();
     const cam = this.getCamera();
@@ -957,9 +991,9 @@ export class GardenEngine {
     const sy = ((clientY - rect.top) / rect.height) * WORLD_H;
     const wx = sx / cam.scale + cam.ox;
     const wy = sy / cam.scale + cam.oy;
-    const person=this.residents().find(a=>Math.abs(a.x-wx)<=18&&wy<=a.y+6&&wy>=a.y-(this.highlight(a.id)?(a.id==='nora'?63:54):a.id==='nora'?47:38));
+    const person=this.residents().find(a=>Math.abs(a.x-wx)<=22&&wy<=a.y+6&&wy>=a.y-(this.highlight(a.id)?((a.id==='nora'||a.id==='kaya')?63:54):(a.id==='nora'||a.id==='kaya')?47:38));
     const friend=person?.id??(this.mode==='outdoor'?landmark(this.st,wx,wy):undefined);
-    if(friend)return this.meet(friend);
+    if(friend)return this.walkTo(friend);
 
     if (this.mode === 'indoor') {
       const hitSpot = INDOOR_SPOTS.find(s => wx >= s.x0 && wx <= s.x1 && wy >= s.y0 && wy <= s.y1);
@@ -1015,6 +1049,8 @@ export class GardenEngine {
       standY = Math.min(ROWS - 2, ty + 1) * TILE + 20;
     } else if (zone) {
       standY = Math.min((ROWS - 2) * TILE + 16, (ty + 0.65) * TILE);
+      // Stand beside the plot so the watering can points at the selected crop.
+      if(this.tool==='water')standX+=tx===zone.x0||tx<zone.x1&&this.player.x>standX?TILE:-TILE;
     }
     this.player.targetX = standX;
     this.player.targetY = standY;
@@ -1028,11 +1064,12 @@ export class GardenEngine {
     this.keys[e.code] = true;
     if (e.code === 'KeyE'&&!e.repeat) {
       const near=this.residents().map(a=>({a,d:Math.hypot(a.x-this.player.x,a.y-this.player.y)})).sort((a,b)=>a.d-b.d)[0];
-      if(near&&near.d<=66)this.meet(near.a.id);
+      if(near&&near.d<=66)this.walkTo(near.a.id);
       else this.cb.onToast('Geh näher an eine Figur oder tippe sie an.');
       return;
     }
     if (e.code === 'Space') {
+      this.cancelVisit();
       e.preventDefault();
       const dx = this.player.dir === 'right' ? 1 : this.player.dir === 'left' ? -1 : 0;
       const dy = this.player.dir === 'down' ? 1 : this.player.dir === 'up' ? -1 : 0;
@@ -1217,7 +1254,7 @@ export class GardenEngine {
     if (p && p.cropId && p.stage >= 4) {
       const crop = CROPS[p.cropId];
       if (crop) {
-        const harvestOne = (hx: number, hy: number, hp: { cropId: string | null; stage: number; wet: boolean }) => {
+        const harvestOne = (hx: number, hy: number, hp: { cropId: string | null; stage: number; moisture: number }) => {
           if (!hp.cropId || hp.stage < 4) return false;
           const hc = CROPS[hp.cropId];
           if (!hc) return false;
@@ -1226,7 +1263,7 @@ export class GardenEngine {
           recordTodayStat(this.st, { harvests: 1 });
           hp.cropId = null;
           hp.stage = 0;
-          hp.wet = false;
+          hp.moisture = 0;
           this.flyingCrops.push({ cropId: hc.id, startX: hx * TILE, startY: hy * TILE - 4, t: 0, dur: 22 });
           this.spawnBurst(hx * TILE + 16, hy * TILE + 10, '#ffd954', 10, 'star');
           return true;
@@ -1265,7 +1302,7 @@ export class GardenEngine {
     if (this.tool === 'hoe') {
       if (!p || !p.tilled) {
         const wetFromRain = farm.weather === 'rain';
-        farm.plots[key] = { tilled: true, wet: wetFromRain, cropId: null, stage: 0 };
+        farm.plots[key] = { tilled: true, moisture: wetFromRain ? 3 : 0, cropId: null, stage: 0 };
         let tilledCount = 1;
         this.spawnBurst(cx, cy, '#a6703f', 10);
 
@@ -1278,7 +1315,7 @@ export class GardenEngine {
             const nk = `${nx},${ny}`;
             const np = farm.plots[nk];
             if (!np || !np.tilled) {
-              farm.plots[nk] = { tilled: true, wet: wetFromRain, cropId: null, stage: 0 };
+              farm.plots[nk] = { tilled: true, moisture: wetFromRain ? 3 : 0, cropId: null, stage: 0 };
               this.spawnBurst(nx * TILE + 16, ny * TILE + 16, '#a6703f', 8);
               tilledCount++;
               break;
@@ -1327,7 +1364,7 @@ export class GardenEngine {
       this.st.sun -= crop.cost;
       p.cropId = crop.id;
       p.stage = 0;
-      if (farm.weather === 'rain') p.wet = true;
+      if (farm.weather === 'rain') p.moisture = 3;
       this.player.actionTimer = 16;
       this.player.actionType = 'seed';
       this.spawnBurst(cx, cy, '#8fd158', 10);
@@ -1335,8 +1372,8 @@ export class GardenEngine {
       playSfx('seed');
       hapticLight();
       saveState(this.st);
-      this.cb.onToast(p.wet
-        ? `🌱 ${crop.name} gesät – dank Regenwetter direkt gegossen! 🌧️`
+      this.cb.onToast(p.moisture
+        ? `🌱 ${crop.name} gesät. Wasser für ${p.moisture} von 3 Schritten.`
         : `🌱 ${crop.name} gesät! Jetzt mit 💧 gießen.`);
       this.cb.onStateChange();
     } else if (this.tool === 'water') {
@@ -1345,14 +1382,15 @@ export class GardenEngine {
         this.cb.onToast('⛏️ Grabe das Feld zuerst um und säe Samen, bevor du gießt!');
         return;
       }
-      if (p.wet) { this.cb.onToast('Dieses Beet ist heute schon satt gegossen! 💧'); return; }
+      if (!p.cropId) {this.cb.onToast('Säe zuerst eine Pflanze auf diesem Feld.');return;}
+      if (p.moisture) { this.cb.onToast('💧 Noch Wasser für '+p.moisture+(p.moisture===1?' Wachstumsschritt.':' Wachstumsschritte.')); return; }
       if (this.st.water < 1) {
         hapticWarning();
         this.cb.onToast('Gießkanne leer! Löse eine Mathe-Aufgabe für frisches Gießwasser (+💧).');
         return;
       }
       this.st.water -= 1;
-      p.wet = true;
+      p.moisture = 3;
       let wateredCount = 1;
       this.spawnBurst(cx, cy - 4, '#73cbe0', 12, 'drop');
 
@@ -1364,8 +1402,8 @@ export class GardenEngine {
           const nz = getZoneAt(nx, ny);
           if (!nz || nz.id !== zone.id) continue;
           const np = farm.plots[`${nx},${ny}`];
-          if (np && np.tilled && !np.wet) {
-            np.wet = true;
+          if (np && np.tilled && np.cropId && np.stage<4 && !np.moisture) {
+            np.moisture = 3;
             wateredCount++;
             this.spawnBurst(nx * TILE + 16, ny * TILE + 12, '#73cbe0', 9, 'drop');
           }
@@ -1374,13 +1412,12 @@ export class GardenEngine {
 
       this.player.actionTimer = 24;
       this.player.actionType = 'water';
-      this.spawnPopup(cx, cy - 12, wateredCount > 1 ? `🚿 ${wateredCount}× gegossen!` : '💧 Gegossen!', '#b8f0f7');
       playSfx('water');
       hapticLight();
       saveState(this.st);
       this.cb.onToast(wateredCount > 1
         ? `🚿 Kupfer-Gießkanne: ${wateredCount} Beete gleichzeitig mit nur 1 💧 gegossen!`
-        : '💧 Erde glänzt feucht! Nach der nächsten gelösten Aufgabe wächst es weiter.');
+        : '💧 Einmal gegossen · Wasser für drei Wachstumsschritte.');
       this.cb.onStateChange();
     } else if (this.tool === 'harvest') {
       if (p && p.cropId && p.stage < 4) {
@@ -1391,13 +1428,14 @@ export class GardenEngine {
     }
   }
 
-  private update(): void {
+  private update(elapsed:number): void {
     this.tick++;
     if(document.querySelector('.learning'))this.keys={};
     const pl = this.player;
     const kx = (this.keys['ArrowRight'] || this.keys['KeyD'] ? 1 : 0) - (this.keys['ArrowLeft'] || this.keys['KeyA'] ? 1 : 0);
     const ky = (this.keys['ArrowDown'] || this.keys['KeyS'] ? 1 : 0) - (this.keys['ArrowUp'] || this.keys['KeyW'] ? 1 : 0);
 
+    if(kx||ky||this.visit?.arrive&&document.querySelector('dialog[open]'))this.cancelVisit();
     if (this.mode === 'indoor') {
       if (this.indoorPetHappyTimer > 0) this.indoorPetHappyTimer--;
       if (kx !== 0 || ky !== 0) {
@@ -1413,18 +1451,20 @@ export class GardenEngine {
         const dx = pl.targetX - pl.x;
         const dy = pl.targetY - pl.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 4.2) {
+        const stride=(this.visit?3.6:3.5)*elapsed;
+        if (dist <= Math.max(4.2,stride)) {
           pl.x = pl.targetX;
           pl.y = pl.targetY;
           pl.targetX = null;
           pl.targetY = null;
-          if (this.indoorPendingSpot) {
+          if (this.visit) this.advanceVisit();
+          else if (this.indoorPendingSpot) {
             const spotId = this.indoorPendingSpot;
             this.indoorPendingSpot = null;
             this.executeIndoorSpot(spotId);
           }
         } else {
-          const spd = 3.5;
+          const spd = stride;
           pl.x += (dx / dist) * spd;
           pl.y += (dy / dist) * spd;
           pl.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -1456,12 +1496,14 @@ export class GardenEngine {
       const dx = pl.targetX - pl.x;
       const dy = pl.targetY - pl.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 3.6) {
+      const stride=(this.visit?3.6:3.2)*elapsed;
+      if (dist <= Math.max(3.6,stride)) {
         pl.x = pl.targetX;
         pl.y = pl.targetY;
         pl.targetX = null;
         pl.targetY = null;
-        if (pl.pendingAnimal) {
+        if(this.visit)this.advanceVisit();
+        else if (pl.pendingAnimal) {
           const which = pl.pendingAnimal;
           pl.pendingAnimal = null;
           pl.dir = 'up';
@@ -1475,7 +1517,7 @@ export class GardenEngine {
           this.performTileAction(act.tx, act.ty);
         }
       } else {
-        const spd = 3.2;
+        const spd = stride;
         pl.x += (dx / dist) * spd;
         pl.y += (dy / dist) * spd;
         pl.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -1612,6 +1654,15 @@ export class GardenEngine {
     }
   }
 
+  private drawPlayer(ctx:CanvasRenderingContext2D){
+    const p=this.player;
+    const moving=p.targetX!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>this.keys[k]);
+    const water=this.mode==='outdoor'&&p.actionType==='water'?p.actionTimer:0;
+    const bend=this.mode==='outdoor'&&!moving&&p.actionTimer>0&&(p.actionType==='seed'||p.actionType==='harvest')?Math.sin(p.actionTimer*Math.PI/16):0;
+    drawSoftShadow(ctx,p.x,p.y+4,12,4);
+    drawGardener(ctx,this.st.farm32.avatar,p.x,p.y+4,water||bend?(p.dir==='left'?'left':'right'):p.dir,moving?Math.floor(p.walkTick/3):0,this.tick,water,bend);
+  }
+
   private renderIndoor(): void {
     const ctx = this.ctx;
     const farm = this.st.farm32;
@@ -1736,12 +1787,7 @@ export class GardenEngine {
     }
 
     for(const a of this.residents())drawActor(ctx,a,this.tick,0,this.highlight(a.id));
-    // 7. Customized Mina Avatar walking smoothly inside the Kita-Haus!
-    const moving = pl.targetX !== null || this.keys['ArrowUp'] || this.keys['ArrowDown'] || this.keys['ArrowLeft'] || this.keys['ArrowRight'] || this.keys['KeyW'] || this.keys['KeyA'] || this.keys['KeyS'] || this.keys['KeyD'];
-    const f = moving ? [1, 0, 2, 0][Math.floor(pl.walkTick / 7) % 4] : 0;
-    const sprName = `mina_${pl.dir}_${f}`;
-    drawSoftShadow(ctx, pl.x, pl.y + 8, 12, 4.5);
-    drawCustomizedAvatarSprite(ctx, farm.avatar, sprName, pl.x - 16, pl.y - 32);
+    this.drawPlayer(ctx);
 
     // 8. Evening Cozy Ambience (warm lamp pools + ceiling fairy lights)
     if (farm.evening) {
@@ -1842,32 +1888,22 @@ export class GardenEngine {
     ctx.scale(cam.scale, cam.scale);
     ctx.translate(-Math.round(cam.ox), -Math.round(cam.oy));
 
-    // 1. Ground & Soil Tiles + Organic Mossy Grass-Path Transitions
-    const tuftCol = s === 'autumn' ? '#9e7c38' : s === 'winter' ? '#d8e6ed' : '#538a3b';
-    for (let ty = 0; ty < ROWS; ty++) {
-      for (let tx = 0; tx < COLS; tx++) {
-        const gx = tx * TILE, gy = ty * TILE;
-        if (isPath(tx, ty)) {
-          drawSpriteToCanvas(ctx, `path_${s}`, gx, gy);
-          // Soft grass edge tufts where grass borders the path
-          ctx.fillStyle = tuftCol;
-          if (!isPath(tx - 1, ty)) { ctx.fillRect(gx, gy + 4, 2, 5); ctx.fillRect(gx, gy + 18, 3, 6); }
-          if (!isPath(tx + 1, ty)) { ctx.fillRect(gx + 30, gy + 7, 2, 5); ctx.fillRect(gx + 29, gy + 21, 3, 5); }
-          if (!isPath(tx, ty - 1)) { ctx.fillRect(gx + 6, gy, 5, 2); ctx.fillRect(gx + 20, gy, 5, 2); }
-          if (!isPath(tx, ty + 1)) { ctx.fillRect(gx + 9, gy + 30, 5, 2); ctx.fillRect(gx + 22, gy + 30, 4, 2); }
-        } else {
-          const v = ((tx * 7 + ty * 13) % 7 === 0) ? 2 : ((tx + ty) % 2);
-          drawSpriteToCanvas(ctx, `grass_${s}_${v}`, gx, gy);
-        }
+    garden(ctx,s,this.tick);
+    for (let ty=0;ty<ROWS;ty++){
+      for (let tx=0;tx<COLS;tx++){
+        const gx=tx*TILE,gy=ty*TILE;
         const p = farm.plots[`${tx},${ty}`];
-        if (p && p.tilled) drawSpriteToCanvas(ctx, p.wet ? 'soil_wet' : 'soil_dry', gx, gy);
+        if (p && p.tilled) {
+          drawSpriteToCanvas(ctx,'soil_dry',gx,gy);
+          if(p.moisture){
+            ctx.save();ctx.globalAlpha=p.moisture/3;
+            drawSpriteToCanvas(ctx,'soil_wet',gx,gy);ctx.restore();
+          }
+        }
       }
     }
 
     // 2. Pond (+ Rain ripples on rainy days!)
-    paintValley(ctx,s,this.tick);
-    const pondKey = s === 'winter' ? 'pond_win' : `pond_${Math.floor(this.tick / 20) % 3}`;
-    drawSpriteToCanvas(ctx, pondKey, 11 * TILE, 9 * TILE);
     if (farm.weather === 'rain' && s !== 'winter') {
       const rp = (this.tick % 24) / 24;
       ctx.strokeStyle = `rgba(220, 245, 255, ${(1 - rp) * 0.65})`;
@@ -1885,6 +1921,7 @@ export class GardenEngine {
       }
     }
 
+    if(this.st.dinners?.length)bridgeGarden(ctx,this.st.dinners,this.st.dinners.length===4&&!!this.st.year&&done(this.st.year)===21,this.tick);
     // 4. Inner Fenced Bed Zone Borders (open gate if unlocked, closed fence + lock sign if locked!)
     GARDEN_ZONES.forEach(z => drawZoneFenceOverlay(ctx, z, this.isZoneUnlocked(z.id)));
 
@@ -1920,61 +1957,7 @@ export class GardenEngine {
     drawables.push({
       y: 4 * TILE,
       draw: () => {
-        drawSoftShadow(ctx, 8 * TILE, 3.88 * TILE, 60, 8);
-        const cotKey = farm.evening ? 'cottage_eve' : (s === 'winter' ? 'cottage_win' : 'cottage_day');
-        const cx0 = 6 * TILE;
-        const cy0 = Math.round(0.9 * TILE);
-        drawSpriteToCanvas(ctx, cotKey, cx0, cy0);
-
-        // Visible Kita-Haus Upgrade Stage 1 (2+ Kita orders): Blooming door wreath & porch flowers!
-        if (hausStage >= 1) {
-          const wx = cx0 + 83, wy = cy0 + 69;
-          ctx.fillStyle = '#3a7a42';
-          ctx.beginPath(); ctx.arc(wx, wy, 5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#8b572a';
-          ctx.beginPath(); ctx.arc(wx, wy, 2.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ff6b8b'; ctx.fillRect(wx - 4, wy - 2, 2, 2); ctx.fillRect(wx + 2, wy - 3, 2, 2);
-          ctx.fillStyle = '#ffe066'; ctx.fillRect(wx - 1, wy + 2, 2, 2);
-        }
-
-        // Visible Kita-Haus Upgrade Stage 2 (5+ Kita orders): Festive bunting & warm glowing string lights!
-        if (hausStage >= 2) {
-          ctx.fillStyle = '#472511';
-          ctx.fillRect(cx0 + 10, cy0 + 49, 108, 2);
-          const cols = ['#ff7a8a', '#ffe066', '#72d4a0', '#7cc7f2', '#f7a659'];
-          for (let i = 0; i < 9; i++) {
-            const lx = cx0 + 15 + i * 12;
-            const ly = cy0 + 51 + (i % 2 === 0 ? 1 : 0);
-            ctx.fillStyle = cols[i % cols.length];
-            ctx.fillRect(lx, ly, 5, 4);
-            if (farm.evening) {
-              ctx.fillStyle = 'rgba(255, 236, 140, 0.45)';
-              ctx.beginPath(); ctx.arc(lx + 2, ly + 2, 7, 0, Math.PI * 2); ctx.fill();
-            }
-          }
-        }
-
-        // Visible Kita-Haus Upgrade Stage 3 (10+ Kita orders): Mini Kita herb planter + spinning pinwheel!
-        if (hausStage >= 3) {
-          const px = cx0 + 42, py = cy0 + 84;
-          ctx.fillStyle = '#5c3417'; ctx.fillRect(px, py, 16, 8);
-          ctx.fillStyle = '#8fd158'; ctx.fillRect(px + 2, py - 3, 12, 4);
-          ctx.fillStyle = '#ff6b6b'; ctx.fillRect(px + 4, py - 5, 3, 3);
-          ctx.fillStyle = '#ffe066'; ctx.fillRect(px + 10, py - 5, 3, 3);
-          // Spinning pinwheel beside right porch
-          const wx = cx0 + 114, wy = cy0 + 76;
-          ctx.fillStyle = '#633c1b'; ctx.fillRect(wx, wy, 2, 16);
-          const spin = Math.floor(this.tick / 10) % 2;
-          ctx.fillStyle = spin ? '#ff7a8a' : '#ffe066';
-          ctx.fillRect(wx - 4, wy - 4, 4, 4); ctx.fillRect(wx + 2, wy + 1, 4, 4);
-          ctx.fillStyle = spin ? '#7cc7f2' : '#72d4a0';
-          ctx.fillRect(wx + 2, wy - 4, 4, 4); ctx.fillRect(wx - 4, wy + 1, 4, 4);
-        }
-
-        const sp = (this.tick * 0.25) % 28;
-        ctx.fillStyle = farm.evening ? 'rgba(255,245,220,0.52)' : 'rgba(255,255,255,0.65)';
-        ctx.fillRect(Math.round(cx0 + 98 + Math.sin(this.tick * 0.06) * 3), Math.round(cy0 - sp * 0.6), 6, 5);
-        ctx.fillRect(Math.round(cx0 + 102 + Math.cos(this.tick * 0.05) * 3), Math.round(cy0 - ((sp + 14) % 28) * 0.6), 4, 4);
+        house(ctx,s,!!farm.evening,hausStage,this.tick);
       }
     });
 
@@ -1996,27 +1979,45 @@ export class GardenEngine {
       }
     });
 
-    [[1.4, 0.6], [12.5, 0.6], [1.3, 10.6], [12.7, 10.6]].forEach(([tx, ty]) => {
+    [[1.4, 0.6], [-0.2, 10.6], [14.2, 10.6]].forEach(([tx, ty]) => {
       drawables.push({
         y: (ty + 2.1) * TILE,
         draw: () => {
           drawSoftShadow(ctx, (tx + 1.0) * TILE, (ty + 2.05) * TILE, 22, 7);
-          drawSpriteToCanvas(ctx, `tree_${s}`, tx * TILE, ty * TILE);
+          orchardTree(ctx,tx*TILE,ty*TILE);
         }
       });
     });
 
+    drawables.push({y:104,draw:()=>ctx.drawImage(treehouse(this.st),367,1,112,112)});
     drawables.push({y:106,draw:()=>courtyard(ctx,this.st,this.tick)});
     for(const a of this.residents())drawables.push({y:a.y,draw:()=>drawActor(ctx,a,this.tick,formOf(this.st),this.highlight(a.id))});
     if(this.st.year)drawables.push({y:125,draw:()=>pixelGift(ctx,this.st,this.tick)});
+    let blooming=false;
     Object.entries(farm.plots).forEach(([k, p]) => {
       if (!p.cropId) return;
       const [tx, ty] = k.split(',').map(Number);
-      const sway = p.stage >= 2 ? Math.round(Math.sin(this.tick * 0.055 + tx * 1.1 + ty) * 0.9) : 0;
+      if(!blooming&&p.stage===4&&['daisy','sunflower','tulip','lavender'].includes(p.cropId)&&s!=='winter'&&!farm.evening&&farm.weather!=='rain'){
+        blooming=true;
+        const x=tx*TILE+16,y=ty*TILE;
+        drawables.push({y:y+31,draw:()=>{
+          const t=this.tick;
+          ctx.save();ctx.translate(x+13*Math.sin(t*.028),y-6+Math.cos(t*.052)*5);
+          ctx.rotate(Math.cos(t*.028)*.5);
+          ctx.fillStyle='#ffae2c';ctx.strokeStyle='#552737';ctx.lineWidth=.9;
+          for(const j of [-1,1]){
+            ctx.beginPath();ctx.ellipse(j*2.7,0,2+.9*Math.cos(t*.4),3.7,j*.45,0,Math.PI*2);ctx.fill();ctx.stroke()
+          }
+          ctx.fillStyle='#552737';ctx.fillRect(-.8,-2,1.6,5);ctx.restore();
+        }})
+      }
+      const sway = p.stage >= 2 ? Math.sin(this.tick * 0.038 + tx * 1.1 + ty) * 0.052 : 0;
       drawables.push({
         y: ty * TILE + 26,
         draw: () => {
-          drawSpriteToCanvas(ctx, `crop_${p.cropId}_${p.stage}`, tx * TILE + sway, ty * TILE - (p.stage >= 3 ? 3 : 0));
+          ctx.save();ctx.translate(tx*TILE+16,ty*TILE+26);ctx.rotate(sway);
+          drawSpriteToCanvas(ctx, `crop_${p.cropId}_${p.stage}`, -16, -26);
+          ctx.restore();
           sproutFlag(ctx,p,tx*TILE,ty*TILE);
           if (p.stage >= 4 && Math.floor((this.tick + tx * 11 + ty * 7) / 14) % 3 === 0) {
             ctx.fillStyle = '#fff9c4';
@@ -2091,7 +2092,7 @@ export class GardenEngine {
       draw: () => {
         drawSoftShadow(ctx, this.cat.x, this.cat.y + 8, 9, 4);
         const petDef = getPetDef(farm.pet?.kind);
-        const suffix = this.cat.sleep ? 'sleep' : (Math.floor(this.tick / 28) % 2 === 0 ? 'sit_0' : 'sit_1');
+        const suffix = this.cat.sleep ? 'sleep' : this.tick%193<6?'blink':(Math.floor(this.tick / 28) % 2 === 0 ? 'sit_0' : 'sit_1');
         drawSpriteToCanvas(ctx, `${petDef.spritePrefix}_${suffix}`, this.cat.x - 16, this.cat.y - 20);
         if (this.cat.sleep && Math.floor(this.tick / 25) % 2 === 0) {
           ctx.fillStyle = '#ffffff';
@@ -2134,16 +2135,7 @@ export class GardenEngine {
     drawables.push({
       y: pl.y + 8,
       draw: () => {
-        drawSoftShadow(ctx, pl.x, pl.y + 7, 10, 4);
-        let sprName: string;
-        if (pl.actionTimer > 0 && pl.actionType === 'water') {
-          sprName = pl.dir === 'left' ? 'mina_water_l' : 'mina_water_r';
-        } else {
-          const moving = pl.targetX !== null || this.keys['ArrowUp'] || this.keys['ArrowDown'] || this.keys['ArrowLeft'] || this.keys['ArrowRight'] || this.keys['KeyW'] || this.keys['KeyA'] || this.keys['KeyS'] || this.keys['KeyD'];
-          const f = moving ? [1, 0, 2, 0][Math.floor(pl.walkTick / 7) % 4] : 0;
-          sprName = `mina_${pl.dir}_${f}`;
-        }
-        drawCustomizedAvatarSprite(ctx, farm.avatar, sprName, pl.x - 16, pl.y - 32);
+        this.drawPlayer(ctx);
 
         // Quick crisp pixel tool-swing animation for Hoe & Seed!
         if (pl.actionTimer > 4 && pl.actionType === 'hoe') {
@@ -2239,8 +2231,11 @@ export class GardenEngine {
     if (farm.evening) {
       ctx.fillStyle = 'rgba(20, 32, 62, 0.36)';
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-      ctx.fillStyle = 'rgba(255, 224, 115, 0.17)';
-      ctx.fillRect(6 * TILE + 14, 2.5 * TILE, 100, 42);
+      for(const x of [217,256,294]){
+        const light=ctx.createRadialGradient(x,95,1,x,95,27);
+        light.addColorStop(0,'#ffde7888');light.addColorStop(1,'#ffaf4900');
+        ctx.fillStyle=light;ctx.fillRect(x-27,68,54,54);
+      }
       for (let i = 0; i < 8; i++) {
         const fx = Math.round(60 + i * 62 + Math.sin(this.tick * 0.03 + i * 2) * 26);
         const fy = Math.round(140 + (i % 3) * 86 + Math.cos(this.tick * 0.04 + i) * 18);
