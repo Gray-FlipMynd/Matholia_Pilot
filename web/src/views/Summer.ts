@@ -1,3 +1,4 @@
+import {previewSheet} from './SummerSheet'
 import {treehouse} from '../garden/Treehouse.ts';
 import {portraitUrl,cast,type Person} from '../garden/People.ts'
 import {chapters,isFloor,checkSummer,de,summerTasks,summerState} from '../core/summer';
@@ -43,7 +44,9 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
       ${chapters.map(([title,,subject],i)=>`<section class="sw-entry">${i===0?'<img width="60" height="60" alt="" src="'+treehouse(st).toDataURL()+'">':sprite(things[i])}<div><b>${title}</b><small>${subject}</small><div>${[0,1,2].map(j=>`<span>${'★'.repeat(s.scores[3*i+j]||0)}${'☆'.repeat(3-(s.scores[3*i+j]||0))}</span>`).join(' ')}</div></div></section>`).join('')}
       <p>Beim ersten Versuch gibt es drei Sterne, nach einer Korrektur oder einem Tipp zwei und mit Rechenweg einen. Mit eingeblendeter Lösung gibt es keine Sonnen.</p>
       ${s.scores.length?`<details><summary>Rechenwege nachlesen</summary>${summerTasks(s.plan).slice(0,s.scores.length).map(q=>`<p><b>${q.title}</b><br>${q.work}</p>`).join('')}</details>`:''}
-      <p>Die Sterne gehören zum Sommerfest. Lernpunkte für den Abschluss sammelst du im Lernpfad.</p>`);
+      <p>Die Sterne gehören zum Sommerfest. Lernpunkte für den Abschluss sammelst du im Lernpfad.</p>
+      ${s.scores.length===12?'<button type="button" id="sw-sheet" class="sw-action">Erinnerungsblatt drucken</button>':''}`);
+    listen('sheet',()=>previewSheet(st,s));
   }
   function draw(){
     const n=s.scores.length, completed=page==='success', end=page==='finished';
@@ -75,10 +78,6 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
     <div role="status" id="sw-status"></div>
     <div class="sw-buttons"><button type="button" class="sw-hint" id="sw-hint">${ico('bulb')}${s.hints?'Rechenweg':'Tipp'}</button><button class="sw-action" type="submit">Prüfen <span>→</span></button></div></form>`}
     <button class="dayQuiet" id="sw-journal">Projektheft · ${n}/12</button>
-    ${end?`<aside class="sw-record"><h2>Mein Projektheft · ${s.house}</h2><p>Name ____________________________ 　 Datum _______________</p>
-    ${chapters.map(([name,,topic],i)=>`<div><b>${name}</b><span>${topic}</span><b>${s.scores.slice(i*3,i*3+3).reduce((a,b)=>a+b,0)} / 9</b></div>`).join('')}
-    <p>Wie würdest du einem Kind erklären, warum es mehr Pflanzen als Abstände gibt?</p><hr><hr>
-    <p>Welchen Rechenweg würdest du beim nächsten Fest wieder verwenden?</p><hr><hr></aside>`:''}
     <dialog aria-label="Sonnenwinkel" id="sw-dialog"></dialog></article>`;
     dialog=el<HTMLDialogElement>('dialog');
     dialog.onclick=e=>{
@@ -99,7 +98,7 @@ export function summer(root:HTMLElement,st:SaveState,cb:Callbacks){
         saveState(st)
       }
     }
-    listen('print',()=>window.print());
+    listen('print',()=>previewSheet(st,s));
     listen('replay',()=>{
       popup(`<h2>Neuer Sommer?</h2><p>Deine vier Projekte und Sterne im Sommerheft werden zurückgesetzt. Die Aufgaben haben neue Zahlen. Dein Lernpfad, deine Sonnen und Lumis Fortschritt bleiben erhalten.</p>${action('confirm','Neu beginnen')}`);
       listen('confirm',()=>{dialog.close();Object.assign(s,summerState({plan:(s.plan+1)%3,replay:s.replay+1}));saveState(st);cb.visit()});

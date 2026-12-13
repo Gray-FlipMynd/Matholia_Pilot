@@ -403,10 +403,6 @@ dialog.restartPrompt{margin:auto;padding:22px;width:min(380px,calc(100vw - 32px)
  .px[data-mode="9"] [data-focus="2"] #gardenCanvas32{margin-top:-41%}
  #gardenProject .sw-grid{width:min(100%,206px)}
 }
-@media print{
- body:has(#gardenProject:not([hidden])) :is(.pxWorld,.px header,.farmNav,#pxRoot>:not(.garden-card),#gardenProject article>:not(.sw-record)){display:none!important}
- #gardenProject .sw-record{display:block}
-}
 #avatarMirrorBox canvas:not(:last-child){width:min(146px,calc((100% - 76px)/2))!important;height:auto!important;min-width:0}
 @media (max-width:880px){.pxWorld #gardenCanvas32{image-rendering:auto}}
 .sw-art.hd-face{background-position:center!important;background-size:contain!important;background-repeat:no-repeat;clip-path:none;image-rendering:auto}

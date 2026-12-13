@@ -137,18 +137,20 @@ html:has(.sw),body:has(.sw){background:#f6f2e7}
 .sw-storybook .sky-head button{margin-left:auto;font-size:13px;padding:4px 9px}
 .sw-storybook .sky-head h1{font-size:21px}
 .sw-storybook .sky-head small{letter-spacing:1px;font-size:9px}
-.sw-record{display:none}
+dialog.summerSheet{width:min(580px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;padding:0;border:0;border-radius:16px;background:#fff3d4;color:#402b1e;box-shadow:0 10px 40px #17372d50}
+.summerSheet::backdrop{background:#152c29ad}
+.summerSheet header{display:flex;align-items:center;gap:8px;position:sticky;top:0;padding:10px;background:#fff3d4}
+.summerSheet :is(button,a){display:grid;place-items:center;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#185940;color:white;font:700 15px system-ui;text-decoration:none;cursor:pointer}
+.summerSheet a,.summerSheet button:last-child{background:#ffdf98;color:#462c18}
+.summerSheet button:last-child{margin-left:auto;font-size:23px}
+.summerSheet p{margin:0;padding:4px 12px 12px;font:15px/1.35 system-ui}
+.summerSheet canvas{display:block;width:100%;height:auto}
 @media print{
  @page{size:A4;margin:16mm}
- .sw {padding:0;background:white;min-height:0;font:11pt/1.35 system-ui;print-color-adjust:exact;-webkit-print-color-adjust:exact}
- .sw nav,.sw footer,.sw-paper button,.sw-route,.sw-talk,.sw .spot,.sw-tag{display:none}
- .sw header{padding:0 0 6mm}
- .sw .sw-content{display:block}
- .sw .sw-left{width:132mm;margin:auto}
- .sw .sw-paper{padding:5mm 0 2mm;display:block;text-align:center;border:0;box-shadow:none}
- .sw .sw-paper h1{font-size:20pt;margin:0}
- .sw-record{display:block;break-inside:avoid}
- .sw-record h2{font-size:16pt}
- .sw-record div{display:grid;grid-template-columns:36% 50% 14%;border-bottom:1pt solid #dcdcca;padding:2mm 0}
- .sw-record hr{border:0;border-bottom:1px solid #c7c7c7;margin:8mm 0 0}
+
+ html:has(.summerSheet[open]),body:has(.summerSheet[open]){margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;background:white!important}
+ body:has(.summerSheet[open])>:not(.summerSheet),.summerSheet header,.summerSheet p{display:none!important}
+ dialog.summerSheet[open]{display:block;position:static!important;width:100%;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;border-radius:0;box-shadow:none;background:white}
+ .summerSheet::backdrop{background:transparent}
+ .summerSheet canvas{width:100%;max-height:250mm;object-fit:contain}
 }
