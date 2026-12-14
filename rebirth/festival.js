@@ -108,7 +108,7 @@ function chooseGuest(e){
 function gathering(){return !!(s.served||s.tables)}
 function pavilionGuests(c,t,layers){
   if(!gathering()){
-    if(s.dispenser){
+    if(s.dispenser||placingJug()){
       const draw=()=>{
         for(let i=0;i<3;i++)guest(c,i,[164,225,365][i],824,68,t)
         foreground(furniture)

@@ -165,15 +165,38 @@ function drinkGate(t,d){
   if(t.beakers&&d.cups!==3)return 'Gieße zuerst alle drei Portionen ein.'
   if(t.area&&(!d.second||d.rows.length!==t.factors[0]))return 'Markiere erst die Spalten und dann die angegebene Anzahl Zeilen.'
 }
-function stationStep(mode){
+let jugPlacedAt=null,jugFrame=null
+function placingJug(){
+  return panel.open&&chapter()===5&&current()?.station==='set'&&s.draft?.ok&&panel.classList.contains('visit')
+}
+function placementTarget(x,y,rx,ry,t,blend){
+  ctx.save()
+  ctx.globalAlpha=blend
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2)
+  ctx.fillStyle='#77461ba8';ctx.fill()
+  ctx.strokeStyle='#4a301c';ctx.lineWidth=2;ctx.stroke()
+  ctx.setLineDash([4,2]);ctx.strokeStyle='#ffed9c';ctx.lineWidth=1.5
+  ctx.lineDashOffset=stillAir.matches?0:-t*6;ctx.stroke()
+  ctx.restore()
+}
+function stationStep(mode,animate=true){
   if(mode==='set'){
-    if(s.dispenser){
-      show('Mila · Rezept für zwölf','Der Krug steht bereit!',portrait()+'<p>„Jetzt passen wir die Mengen an. Jede richtige Rechnung kommt auf unsere Zutatenliste.“</p>',[['Zutaten berechnen',next]])
-      focusSite();return
-    }
-    show('Mila · Am Pavillon','Platz für die Limonade',portrait()+'<p>„Die Kinder räumen die Frühstücksteller ab. Stell du den Krug zu den Sonnenblumen. Dann mischen wir gemeinsam.“</p>',[['Krug bereitstellen',()=>{s.dispenser=true;s.poured=0
-      tone(659);save();caption();stationStep('set')}]])
-    focusSite();return
+    if(animate){jugPlacedAt=null;jugFrame=null}
+    const built=!!s.dispenser
+    show('Mila · Am Pavillon',built?'Der Krug steht bereit!':'Platz für die Limonade',
+      portrait()+'<p>'+(built?'„Jetzt passen wir das Rezept für 24 Kinder an. Heute sind wir nur zwölf.“':
+        '„Stell den Krug rechts neben die Sonnenblumen auf den Tisch.“')+'</p>',
+      [[built?'Zutaten berechnen':'Krug bereitstellen',()=>{
+        if(built)return next()
+        if(s.dispenser)return
+        s.dispenser=true;s.poured=0
+        jugFrame={width,height,top:panel.getBoundingClientRect().top}
+        jugPlacedAt=performance.now()
+        save();caption();tone(523);stationStep('set',false)
+      }]])
+    focusSite(animate)
+    guardPlacement(built)
+    return
   }
   const i=s.poured||0
   if(i===4){

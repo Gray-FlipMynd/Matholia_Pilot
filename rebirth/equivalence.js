@@ -73,6 +73,9 @@ function siteVisit(animate=true){
     }]])
   panel.classList.add('placement')
   box.scrollTop=0
+  guardPlacement(built)
+}
+function guardPlacement(built){
   if(!stillAir.matches){
     const button=box.querySelector('.go')
     button.disabled=true
@@ -83,7 +86,9 @@ function siteView(ms){
   const elapsed=Math.max(0,ms-visitStart)
   const p=stillAir.matches?1:Math.min(1,elapsed/620)
   const blend=p*p*(3-2*p)
-  const top=panel.getBoundingClientRect().top
+  // Keep the table still when the confirmation changes the dialog height.
+  const top=placingJug()&&jugFrame?.width===width&&jugFrame.height===height
+    ?jugFrame.top:panel.getBoundingClientRect().top
   const side=chapter()>=4&&width>=680&&width>height*1.55&&height<=520
   const area=side?height:Math.max(90,top-18)
   const pavilion=chapter()>=4, near=chapter()===3
@@ -111,9 +116,11 @@ function siteView(ms){
   pavilionGuests(ctx,t)
   branches(windOn()?t:0,true,camera)
   festoon(t)
-  drinksInWorld(t)
+  if(placingJug()&&!gathering()){
+    if(!s.dispenser)placementTarget(299,811,15,6,t,blend)
+    else animatePlacement(ms,jugPlacedAt,28,()=>drinksInWorld(t),299,796,7,3,11)
+  }else drinksInWorld(t)
   groupBadges(ctx,t)
-  if(chapter()===5&&current()?.station==='set'&&!s.dispenser&&!gathering()){ctx.save();ctx.globalAlpha=blend;ctx.drawImage(inventory,944,943,300,301,275,758+Math.sin(stillAir.matches?0:t*3)*3,48,48);ctx.restore()}
   if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
   if(panel.classList.contains('visit')){
     planter(ctx,t)
@@ -131,18 +138,24 @@ function siteView(ms){
     const bob=stillAir.matches?0:Math.sin(t*3)*3
     ctx.drawImage(inventory,944,943,300,301,985,302+bob,39,39)
   }else{
-    const a=placedAt===null||stillAir.matches?1:clamp((ms-placedAt)/450,0,1)
-    ctx.save()
-    ctx.translate(0,-42*(1-a)**3)
-    ctx.globalAlpha=Math.min(1,a*4)
-    planter(ctx,t)
-    ctx.restore()
-    if(a<1&&a>.32){
-      ctx.save()
-      ctx.globalAlpha=Math.sin((a-.32)/.68*Math.PI)
-      for(let j=0;j<6;j++)ctx.drawImage(inventory,944,943,300,301,891+43*j,302-35*a+Math.sin(j)*12,16,16)
-      ctx.restore()
-    }
+    animatePlacement(ms,placedAt,42,()=>planter(ctx,t),1006.5,310,16,6,43)
+  }
+  ctx.restore()
+}
+function animatePlacement(ms,start,lift,paint,x,y,size,count,spacing){
+  const a=start===null||stillAir.matches?1:clamp((ms-start)/450,0,1)
+  ctx.save()
+  ctx.translate(0,-lift*(1-a)**3)
+  ctx.globalAlpha=Math.min(1,a*4)
+  paint()
+  ctx.restore()
+  if(a<=.32||a>=1)return
+  ctx.save()
+  ctx.globalAlpha=Math.sin((a-.32)/.68*Math.PI)
+  for(let j=0;j<count;j++){
+    const sx=x+(j-(count-1)/2)*spacing-size/2
+    const sy=y-size/2-35*a+Math.sin(j)*size*.75
+    ctx.drawImage(inventory,944,943,300,301,sx,sy,size,size)
   }
   ctx.restore()
 }
