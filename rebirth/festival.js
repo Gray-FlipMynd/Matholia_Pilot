@@ -150,7 +150,7 @@ function pavilionGuests(c,t,layers){
       const p=(t-toastStart-delay)/.45
       if(p>=0&&p<1){
         const end=x+(x>265?-12:12)
-        stack.push([930,()=>c.drawImage(festCup(),291+(end-296)*p,783+(y-811)*p-55*Math.sin(Math.PI*p),11,11)])
+        stack.push([930,()=>c.drawImage(festCup(),294+(end-299)*p,786+(y-814)*p-55*Math.sin(Math.PI*p),11,11)])
       }
     }
   }
