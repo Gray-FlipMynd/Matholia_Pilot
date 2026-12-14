@@ -123,7 +123,7 @@ function bed(t,c=ctx){
  if(n>=2){c.fillStyle='#dca763';for(let i=1;i<4;i++)c.fillRect(12+i*50,26,3,68)}
  if(n>=3)for(let j=0;j<15;j++){
  let x=25+Math.floor(j/5)*50+j%2*22,y=34+j%5*13,w=n===3?21:32
- c.save();c.translate(x,y+5);c.rotate(windOn()&&c===ctx?gust(t,x+944,y+562)*.17:0);c.translate(-x,-y-5)
+ c.save();c.translate(x,y+5);c.rotate(windOn()&&c===ctx?sway(t,x+944,y+562,"berry",j*1.9)*(n===3?.025:.039):0);c.translate(-x,-y-5)
  c.drawImage(sprites[14],x-w/2,y-w+8,w,w)
  if(n===5){for(let i=0;i<5;i++)dot(x+4*Math.cos(i*1.257),y-13+4*Math.sin(i*1.257),3,'#fffbea');dot(x,y-13,2,'#ffb427')}
  if(n===6)for(let i=0;i<(j<6?3:2);i++){dot(x-6+i*6,y-9-i%2*5,4,'#cd3035');dot(x-7+i*6,y-10-i%2*5,1,'#ffcf75')}
@@ -223,8 +223,41 @@ shade.height=496
 const ink=shade.getContext('2d')
 function windOn(){return s.wind ?? !stillAir.matches}
 function gust(t,x,y){
- const u=t-x*.0026-y*.001
- return Math.sin(u*1.72)+.42*Math.sin(u*2.85+.3)+.19*Math.sin(u*4.6)
+ // A broad front follows the path, with a second, oblique ripple.
+ const u=t-x*.0031-y*.0009
+ const intensity=.72+.25*Math.sin(u*.87)+.18*Math.cos(u*1.37)
+ return intensity*(Math.sin(u*1.86)+.42*Math.sin(u*3.1+.7))
+        +.16*Math.sin(t*4.4-x*.012+y*.006)
+}
+const flexibility={
+ // tip deflection in pixels, response delay, local flutter
+ reed:[11,.09,1.45],vine:[9,.25,.9],bush:[6,.12,1.25],
+ sun:[7,.19,.45],rose:[5,.12,.8],white:[5,.14,.95],violet:[7,.11,1.1],
+ berry:[4,.07,.45]
+}
+function sway(t,x,y,kind,phase){
+ const [reach,lag,flutter]=flexibility[kind]
+ const u=t-lag*(1+.35*Math.sin(phase))
+ const push=gust(u,x,y)
+ const echo=gust(u-.21,x,y)
+ return reach*(push+.32*(push-echo))+flutter*Math.sin(u*5.7+phase)*(.4+Math.abs(push))
+}
+// One shared strip per species and palette. Each pose has a pinned root,
+// flexible lower stem and a rigid flower head, avoiding per-frame resampling.
+function poses(tile,kind){
+ const sheet=document.createElement('canvas')
+ sheet.width=72*33;sheet.height=48
+ const c=sheet.getContext('2d')
+ const neck=kind==='sun'?25:kind==='reed'?32:kind==='vine'?28:kind==='bush'?23:15
+ for(let d=-16;d<=16;d++){
+   const x=(d+16)*72+16
+   for(let row=0;row<48;row++){
+     const a=clamp((46-row)/neck,0,1)
+     const dx=Math.round(d*a*a*(2-a))
+     c.drawImage(tile,0,row,40,1,x+dx,row,40,1)
+   }
+ }
+ return sheet
 }
 // Pixel sprites share a stem anchor. Their tips describe arcs in the wind.
 function shoot(kind,variant){
@@ -309,7 +342,14 @@ function growBranches(){
   [190,506,117,13,49],[209,506,29,9,8,'white',.7],
   [122,523,12,7,7,'vine'],[262,522,16,6,8,'vine'],[301,539,6,10,5,'vine',.78],
   [336,599,18,31,17,'violet',.72],[371,647,29,17,14,'white',.78],
-  [199,595,8,4,3,'sun',.64]
+  [199,595,8,4,3,'sun',.64],
+  [453,186,20,2,6,'white',.45],[507,182,17,3,5,'bush',.39],
+  [701,114,21,6,9,'white',.46],[1024,180,11,7,5,'bush',.55],
+  [1181,131,19,12,8,'rose',.6],[1049,112,12,15,7,'reed',.94],
+  [1130,399,11,6,6,'reed',.74],[949,556,21,14,9,'white',.6],
+  [1166,576,16,16,10,'bush',.74],[552,735,22,10,9,'white',.5],
+  [347,694,14,8,6,'rose',.54],[40,471,20,7,7,'white',.6],
+  [388,529,21,8,9,'reed',.55],[805,212,13,9,7,'white',.69]
  ]
  for(const [cx,cy,w,h,count,kind='bush',size=1,palette] of zones){
    for(let j=0;j<Math.ceil(count*(kind==='bush'?.58:.76));j++){
@@ -317,7 +357,7 @@ function growBranches(){
      const x=Math.round((cx+w*r*Math.cos(a))*1585/1200)
      const y=Math.round((cy+h*r*Math.sin(a))*1585/1200)
      const v=palette??(rand()<.25?1:rand()<.5?0:3),key=kind+v
-     if(!atlas.has(key))atlas.set(key,shoot(kind,v))
+     if(!atlas.has(key))atlas.set(key,poses(shoot(kind,v),kind))
      foliage.push({x,y,tile:atlas.get(key),phase:rand()*6.28,kind,
        size:size*(.76+rand()*.45),angle:(rand()-.5)*1.12})
    }
@@ -337,7 +377,7 @@ function windShadows(t){
   for(let j=0;j<n;j++){
     const a=j*2.39996,r=Math.sqrt((j+.25)/n)
     let x=ox+rx*r*Math.cos(a),y=oy+ry*r*Math.sin(a)
-    const f=gust(t,x,y)
+    const f=sway(t,x,y,"bush",a)/6
     y+=angle*(x-ox)+6*f;x+=f*15
     ink.save()
     ink.translate(Math.round(x/2),Math.round(y/2))
@@ -362,7 +402,7 @@ function windShadows(t){
  for(let i=0;i<105;i++){
    let x=455+(i*137)%774,y=395+(i*83)%405
    if((x<637&&y>544)||(x>922&&y>545&&y<730))continue
-   let f=gust(t,x,y),dx=Math.round(4*f)
+   let f=gust(t,x,y),dx=Math.round(4*f+.6*Math.sin(i+6*t))
    for(let j=-1;j<2;j++){
      let h=j===0?9:6
      rect(x+j*4,y,2,2,'#53682099')
@@ -377,16 +417,16 @@ function branches(t,front=false){
  for(const b of foliage){
    if(front !== ((b.x<350&&b.y<500&&b.y>180&&b.x<245+(b.y-180)*.45)||(b.x>96&&b.x<438&&b.y>639&&b.y<749)))continue
    if(b.x<left-50||b.x>left+width/scale+50||b.y<viewY-50||b.y>viewY+height/scale+50)continue
-   const f=gust(t,b.x,b.y)
+   const tip=clamp(Math.round(sway(t,b.x,b.y,b.kind,b.phase)),-16,16)
    const vine=b.kind==='vine', bush=b.kind==='bush'
    const rest=vine?Math.PI:b.angle*(bush?1:.32)
-   const bend=f*(bush?.2:.145)+.055*Math.sin(t*4+b.phase)
+   const bend=tip*(vine?-.008:.006)
    ctx.save()
    ctx.translate(b.x,b.y)
    ctx.globalAlpha=bush?.77:.92
-   ctx.rotate(rest+(vine?-bend:bend))
-   const w=Math.round(40*b.size),h=Math.round(48*b.size)
-   ctx.drawImage(b.tile,-Math.floor(w/2),2-h,w,h)
+   ctx.rotate(rest+bend)
+   const w=Math.round(72*b.size),h=Math.round(48*b.size)
+   ctx.drawImage(b.tile,((vine?-tip:tip)+16)*72,0,72,48,-Math.floor(w/2),2-h,w,h)
    ctx.restore()
  }
  ctx.restore()
@@ -394,9 +434,9 @@ function branches(t,front=false){
 function breeze(t){
  // Loose leaves travel in arcs through the centre of the starting view.
  for(let i=0;i<10;i++){
-   const v=(t*.095+i*.137)%1
+   const v=(t*.086+.009*Math.sin(t*1.6+i)+i/10)%1
    let x=205+v*1160+23*Math.sin(14*v+i)
-   let y=302+i*34+125*v+32*Math.sin(13*v+i*1.8)
+   let y=212+(i*137)%540+125*v+32*Math.sin(13*v+i*1.8)
    ctx.save()
    ctx.globalAlpha=Math.min(1,v*10,(1-v)*10)
    oval(x-6,y+44,8,3,'#39291450')

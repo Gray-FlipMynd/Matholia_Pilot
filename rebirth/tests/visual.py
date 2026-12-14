@@ -8,6 +8,8 @@ with sync_playwright() as p:
     page = browser.new_page(viewport=dict(width=1585, height=992))
     page.goto(Path('Lindenhain.html').resolve().as_uri())
     page.wait_for_function('ready')
+    page.evaluate('document.fonts.load("600 20px Pixelify")')
+    assert page.evaluate('document.fonts.check("600 20px Pixelify")')
     result = page.evaluate('''() => {
       requestAnimationFrame=()=>{}
       scale=1;left=0;viewY=0
@@ -39,6 +41,7 @@ with sync_playwright() as p:
           for(s.step=0;s.step<=tasks.length;s.step++){
             s.draft={};lesson()
             if(panel.scrollWidth>panel.clientWidth+1)errors.push(s.step)
+            if([13,26,28].includes(s.step) && panel.scrollHeight>panel.clientHeight+1)errors.push("height "+s.step)
           }
           return errors
         }''')

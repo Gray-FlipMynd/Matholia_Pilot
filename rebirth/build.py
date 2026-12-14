@@ -6,4 +6,6 @@ for name in ['world.js','lesson.js']:
     html=html.replace('src="'+name+'">','>'+ (root/name).read_text())
 for name in ['garden.webp','actors.webp','beds.webp']:
     html=html.replace(name,'data:image/webp;base64,'+base64.b64encode((root/name).read_bytes()).decode())
+html=html.replace('pixelify.woff2','data:font/woff2;base64,'+base64.b64encode((root/'pixelify.woff2').read_bytes()).decode())
+html=html.replace('</html>', '<!--\n'+(root/'Pixelify-LICENSE.txt').read_text()+'\n--></html>')
 (root.parent/'Lindenhain.html').write_text(html)

@@ -182,7 +182,8 @@ task(
   'Welche Gruppe zeigt ⅔ grüne Punkte?',
   [
     {
-      choices: ['🟢 🟢 ⚪ ⚪ ⚪ ⚪', '🟢 🟢 🟢 ⚪ ⚪ ⚪', '🟢 🟢 🟢 🟢 ⚪ ⚪'],
+      choices: [2,3,4].map(n => '<span class="beads">'+
+        '<i class="green"></i>'.repeat(n)+'<i></i>'.repeat(6-n)+'</span>'),
     },
   ],
   [2],
@@ -337,6 +338,28 @@ tasks.push(
   }),
 )
 // Use the same art as the location, without shipping another image bundle.
+// Indexed, original pixel sprites for the task controls.
+function pixelArt(rows) {
+  const palette={x:'#45261e', b:'#81442a',c:'#ba6834',o:'#ed963e',y:'#ffcc59',w:'#fff5be',g:'#245039',l:'#589336',h:'#adcd42',r:'#bf3030',a:'#f55636',t:'#d4b989',v:'#fdf3dc'}
+  const c=document.createElement('canvas'),p=c.getContext('2d')
+  c.width=rows[0].length;c.height=rows.length
+  rows.forEach((row,y)=>[...row].forEach((key,x)=>{
+    if(palette[key]){p.fillStyle=palette[key];p.fillRect(x,y,1,1)}
+  }))
+  return 'url('+c.toDataURL()+')'
+}
+function decorate(){
+  const stamps={
+    berry:['    g      ',' gg gl ggg ',' ghgggghlg ','  lggglgg  ',' xaaagaaax ','xawarrawarx','xaaaaaaaarr',' raawaawrr ',' raaararrr ','  rrawarr  ','   rrrrr   ','    xxx    '],
+    plant:['       gggg  ','      ghhlg  ',' gg   ghllg  ',' ghgg gllg   ',' gghlgggg    ','  ggllg  ggg ','    gggggllg ','      ghhlg  ','      gggg   ','      g      ','   xxxgxxx   ','  xocccbbbx  ',' xbbxxbxxxx  '],
+    pot:['  gg      gg  ','  ghgg  gghg  ','  glhlgglhhg  ','   gllggllg   ','    ggllgg    ','      gg      ',' xxxxxxxxxxxx ',' xoyooooooccx ',' xccccccccbbx ','  xxxxxxxxrx  ','  xoyoooocbx  ','  xocoooccbx  ','   xcccccxx   ','    xxxxx     '],
+    check:['   gggggg   ','  ghlhlllg  ',' ghlllllllg ','ghllllllwwlg','gllllllwwllg','glwwllwwlllg','gllwwwwllllg','glllwwlllllg',' gllllllllg ','  gllllllg  ','   gggggg   '],
+    soil:['cccccccccccccccc','obbbbbbccbbbcbbb','bbbbccbbbbbbbbbb','bbbbbccbbbbbxbbb','bxxbbbbbbbbbbbbb','bbbbbbbbbxxbbbbb','bbbcbbbbbbbbccbb','bbbbbbbbbbbbbbbb'],
+    clasp:['  xxxxx  ',' xyyyyox ','xywwyyoox','xywbbboox','xyybwboox','xoybbboox','xoooooocx',' xcccccx ','  xxxxx  '],
+    star:['    x    ','   xyx   ','  xywyx  ',' xyywyyx ','xywwwyyyx',' xyyyyox ','  xyyox  ','   xox   ','    x    ']
+  }
+  for(const [name,rows] of Object.entries(stamps))panel.style.setProperty('--'+name,pixelArt(rows))
+}
 function drawScene(canvas, tag) {
   const phase = current()?.phase ?? 0
   const views = [
@@ -388,6 +411,7 @@ function show(tag, title, html, actions = []) {
     '</h2>' +
     html +
     '<div role="status" id="feedback"></div><div class="actions"></div>'
+  if (!panel.style.getPropertyValue('--berry')) decorate()
   drawScene(box.firstChild,tag)
   for (let [label, fn, style] of actions) {
     let b = document.createElement('button')
@@ -412,17 +436,13 @@ function group(n, count, active) {
       '<div class="group ' +
       (i < active ? 'active' : '') +
       '">' +
-      (
-        '<i style="background-image:url(' +
-        sprites[14].toDataURL() +
-        ')"></i>'
-      ).repeat(count) +
+      '<i></i>'.repeat(count) +
       '</div>'
   return html + '</div>'
 }
 function success(label, detail) {
   return (
-    '<div class="success" role="status"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#227453"/><path d="M11 21l7 7 14-15" stroke="#fff9db" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><strong>' +
+    '<div class="success" role="status"><div><strong>' +
     label +
     '</strong>' +
     detail +
@@ -738,13 +758,13 @@ function lesson() {
   ))
   const picked = (d.picked ??= []),
     pots = (d.pots ??= [0, 0, 0, 0])
-  const plant = 'url(' + sprites[14].toDataURL() + ')'
+  const plant = 'var(--pot)'
   let html =
-    '<progress max="' +
+    '<div class="track" style="--pos:'+Math.min(100,100*s.step/tasks.length)+'%"><progress aria-label="Lernfortschritt" max="' +
     tasks.length +
     '" value="' +
     Math.min(tasks.length, s.step) +
-    '"></progress><section>' +
+    '"></progress></div><section>' +
     t.text +
     '</section>'
   if (t.picture) html += chart(...t.picture, t.picture[1] === 8)
@@ -879,7 +899,7 @@ function lesson() {
               ) +
               '</span>'
             : yes
-              ? '✓'
+              ? '<span class="seedling"></span>'
               : ''
     })
     if (t.fields[0].pots) $('count').textContent = 20 - a + ' Töpfe übrig'
