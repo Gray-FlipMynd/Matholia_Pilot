@@ -1,9 +1,9 @@
 // Chapter records contain only learning progress. The garden and audio are shared.
 const equivalence = []
 const topics = ['Milas Pflanzplan','Gleiche Anteile','Erweitern','Kürzen','Selbst üben','Fehler finden','Pflanzplan','Kompetenzcheck']
-const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen']
+const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen','Addieren und Subtrahieren']
 function chapter(){return s.chapter||1}
-function activeTasks(){return [null,tasks,equivalence,comparisons][chapter()]}
+function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks][chapter()]}
 function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
@@ -27,14 +27,15 @@ function changeChapter(number){
 function chapters(){
   show('Lindenhain · Bruchrechnung','Dein Lernweg',
     '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in jedem Kapitel erhalten.</p>',
-    [1,2,3].map(n=>{
+    chapterTitles.slice(1).map((_,i)=>{
+      const n=i+1
       const record=n===(s.chapter||1)?s:s.records?.[n]
       const status=record?.marks.length===5?' · '+record.marks.filter(Boolean).length+'/5':record?.step?' · Fortsetzen':''
       return ['1.'+n+' · '+chapterTitles[n]+status,()=>changeChapter(n),n===(s.chapter||1)?'go':'quiet']
     }))
 }
 function portrait(){return '<img class="portrait" src="'+sprites[12].toDataURL()+'">'}
-function greenhouse(animate=true){
+function focusSite(animate=true){
   if(animate)visitStart=performance.now()
   panel.classList.add('placement','visit')
   box.scrollTop=0
@@ -44,7 +45,7 @@ function nurseryIntro(){
   show('Mila · Kapitel 1.2','Ein Kasten für die Nachbargruppe',
     portrait()+'<p>'+bridge+' Hier ist Platz für ihren Kasten. Zwei Drittel sollen Erdbeeren werden. Passen acht von zwölf Plätzen?“</p>',
     [['Plan untersuchen',next]])
-  greenhouse()
+  focusSite()
 }
 
 // The first answer unlocks a site visit. Only the placement action commits
@@ -80,20 +81,30 @@ function siteView(ms){
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
   const area=Math.max(90,top-18)
-  const near=chapter()===3
-  const zoom=Math.max(scale,near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  const pavilion=chapter()===4, near=chapter()===3
+  const zoom=Math.max(scale,pavilion ? Math.min(width/377,area/188,3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
   const z=scale+(zoom-scale)*blend
-  const x=clamp((near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
-  const y=clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
+  const x=clamp((pavilion?260:near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
+  const y=pavilion?clamp(733-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
+  if(pavilion){ctx.fillStyle='#233f23';ctx.fillRect(0,0,width,height)}
   ctx.scale(z,z);ctx.translate(-leftEdge,-topEdge)
   ctx.drawImage(bg,0,0);doorFrames()
+  if(pavilion && topEdge+height/z>992){
+    const bottom=topEdge+height/z
+    const shade=ctx.createLinearGradient(0,902,0,992)
+    shade.addColorStop(0,'#233f2300');shade.addColorStop(1,'#233f23')
+    ctx.fillStyle=shade;ctx.fillRect(0,902,1585,bottom-902)
+  }
   const t=ms/1000
   if(windOn())windShadows(t)
-  branches(windOn()?t:0)
+  const camera={left:leftEdge,top:topEdge,scale:z}
+  branches(windOn()?t:0,false,camera)
   bed(t)
   if(s.growth===8)picnic(ctx,t)
+  branches(windOn()?t:0,true,camera)
+  festoon(t)
   if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
   if(panel.classList.contains('visit')){
     planter(ctx,t)

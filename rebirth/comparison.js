@@ -18,7 +18,7 @@ function compareIntro(){
   show('Mila · Kapitel 1.3','Welcher Krug reicht?',
     portrait()+'<p>„Die Jungpflanzen am Fenster brauchen Wasser. Beide Krüge fassen einen Liter. In welchem ist mehr?“</p>',
     [['Krüge vergleichen',next]])
-  greenhouse()
+  focusSite()
 }
 function compareBook(back){
   show('Lernheft · 1.3','Brüche vergleichen',
@@ -80,7 +80,7 @@ function watering(){
       save();caption();tone(784);watering()
     }]])
   const pouring=doneWater && !stillAir.matches && performance.now()-waterStart<1600
-  greenhouse(!pouring)
+  focusSite(!pouring)
   if(pouring){
     const button=box.querySelector('.go')
     button.disabled=true

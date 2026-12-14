@@ -356,6 +356,13 @@ body:has(#panel.placement[open]) :is(header,footer,#note){visibility:hidden}
 #panel .fractionView{margin-top:12px}
 #panel .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px 12px;font-size:.94em}
 #panel .results p{margin:0}
+#panel .ribbon{display:block;width:100%;height:auto;margin:auto;image-rendering:pixelated}
+#panel .reduceNote{font-size:.95em;text-align:center;margin:8px 0;color:#60391c}
+#visual .band{display:grid;grid-template-columns:repeat(var(--parts),1fr);height:21px;border:2px solid #6c381e;background:#f6dfa7;margin:4px 0 8px}
+#visual .band i+i{border-left:2px solid #78482c}
+.roseBand{background:linear-gradient(#ffbd8e 14%,#ed6950 14% 82%,#b33731 82%)}
+.goldBand{background:linear-gradient(#fff6a5 14%,#ffbf35 14% 82%,#cd711d 82%)}
+#visual .fractionBands+button{font-size:15px;min-height:36px;padding:4px 12px}
 </style>
 <canvas id="garden" aria-label="Garten in Lindenhain. Klicke auf einen Ort oder nutze die Pfeiltasten."></canvas>
 <header><button class="place" id="map" aria-label="Lindenhain erkunden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#255942"/><path fill="#d2df75" d="M19 32Q20 19 9 11Q16 20 17 24Q4 23 6 8Q21 8 20 21Q22 6 35 6Q36 24 23 24L31 11Q20 23 22 32Z"/><circle cx="29" cy="28" r="4" fill="#ffb237"/></svg>Lindenhain</button><button id="options" class="round" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#fffae6"/><circle cx="16" cy="17" r="3" fill="#fffae6"/></svg></button></header>
@@ -885,7 +892,7 @@ function init() {
   $('quest').onclick = () => {
     if (!ready) return
     if (canContinue()) return changeChapter(following())
-    if (s.draft.ok && !s.draft.more && current()?.nursery!==1 && !current()?.irrigate) return next()
+    if (s.draft.ok && !s.draft.more && current()?.nursery!==1 && !current()?.irrigate && !current()?.hang) return next()
     if (s.step || chapter()>1) lesson()
     else go(0)
   }
@@ -977,7 +984,7 @@ function canContinue() {
 }
 function stationLabel() {
   const list=activeTasks(), phase=list[s.step-1].phase
-  const name=[null,phases,topics,compareTopics][chapter()][phase]
+  const name=[null,phases,topics,compareTopics,garlandTopics][chapter()][phase]
   const count=list.filter(t=>t.phase===phase).length
   const index=s.step-list.findIndex(t=>t.phase===phase)
   return count>1 ? name+' · '+index+' von '+count : name
@@ -988,6 +995,7 @@ function onward() {
   const upcoming=activeTasks()[s.step]
   if(!upcoming || upcoming.phase===current().phase) return 'Weiter'
   if(upcoming.phase===7) return 'Check starten'
+  if(chapter()===4)return ['','','Teile abziehen','Gleichnamig machen','Kürzen','Selbst üben','Zur Festkette'][upcoming.phase]||'Weiter'
   if(chapter()===3)return ['','','Gleiche Nenner','Gleiche Zähler','Gleichnamig machen','Selbst üben','Zum Gießen'][upcoming.phase]||'Weiter'
   if(chapter()===2) return 'Weiter'
   return ['','','Brüche lesen','Bruchteile berechnen','Selbst üben','Zur Ernte','Zum Kita-Frühstück'][upcoming.phase] || 'Weiter'
@@ -995,7 +1003,8 @@ function onward() {
 function caption() {
   const second=s.chapter===2
   let label
-  if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen'][chapter()]
+  if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen','Zum Pavillon'][chapter()]
+  else if(current()?.hang && s.draft.ok) label=s.garland?'Check starten':'Kette aufhängen'
   else if(current()?.irrigate && s.draft.ok) label=s.watered?'Check starten':'Jetzt gießen'
   else if(canContinue()) label='Weiter zu 1.'+following()
   else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':'Ergebnis · 1.'+chapter()
@@ -1015,6 +1024,7 @@ function next() {
   lesson()
 }
 function notebook(back) {
+  if(chapter()===4)return ribbonBook(back)
   if(chapter()===3)return compareBook(back)
   if(s.chapter===2)return equivalentBook(back)
   show(
@@ -1045,8 +1055,9 @@ function photoDraw(table) {
 }
 function summary() {
   const second=chapter()===2, dest=following()
-  const invitation=!dest?'Die Jungpflanzen am Fenster blühen. Du hast alle Aufgaben in 1.3 bearbeitet.':
+  const invitation=!dest?'Deine Wimpelkette schmückt den Pavillon. Du hast alle Aufgaben in 1.4 bearbeitet.':
     s.records?.[dest]?.step?'In Kapitel 1.'+dest+' kannst du direkt weitermachen.':
+    chapter()===3?'„Jetzt blühen die Pflanzen! Hilfst du mir, den Pavillon fürs Gartenfest zu schmücken?“ – Mila':
     second?'„Der Pflanzkasten ist fertig. Hilfst du mir noch, die Jungpflanzen am Fenster zu gießen?“ – Mila':
     '„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila'
   let score = s.marks.filter(Boolean).length
@@ -1055,7 +1066,7 @@ function summary() {
       (ok, i) =>
         '<p>' +
         (ok ? '✓ ' : '↻ ') +
-        (chapter()===3?['Gleiche Nenner','Gleiche Zähler','Gleichwertigkeit','Gemeinsamer Nenner','Bezugsgröße']:second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
+        (chapter()===4?['Addition','Subtraktion und Kürzen','Addition mit Erweitern','Subtraktion mit Erweitern','Sachaufgabe']:chapter()===3?['Gleiche Nenner','Gleiche Zähler','Gleichwertigkeit','Gemeinsamer Nenner','Bezugsgröße']:second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
           'Begriffe',
           'Flächen',
           'Anteil mit Siebteln',
@@ -1119,6 +1130,7 @@ function chart(a, b, circle = false) {
         '</div>'
 }
 function lesson() {
+  if(chapter()===4&&!s.step)return garlandIntro()
   if(chapter()===3&&!s.step)return compareIntro()
   if(s.chapter===2&&!s.step)return nurseryIntro()
   if (!s.step)
@@ -1150,6 +1162,7 @@ function lesson() {
         ? 'Noch ein Versuch mit neuen Zahlen'
         : '1.'+chapter()+' · '+stationLabel()
   if (d.ok) {
+    if(t.hang)return hangRibbon()
     if(t.irrigate)return watering()
     if(t.nursery===1)return siteVisit()
     const table = t.growth === 8
@@ -1305,6 +1318,8 @@ function lesson() {
   function render() {
     const [a, b] = vals
     const factor=t.divider ? [1,2,4][a-1] : null
+    if(t.subdivide)splitRibbons(d)
+    if(t.ribbon)ribbonView(t.ribbon,vals)
     if(t.water)waterView(t,a)
     if(t.divider){
       $('visual').innerHTML=plan(3*factor)+'<div class="fractionView">'+frac(2,3)+' = '+frac(2*factor,3*factor)+'</div>'
@@ -1452,6 +1467,9 @@ function lesson() {
         else if(u-x===v-y)msg='Du hast oben und unten dieselbe Zahl addiert oder abgezogen. So ändert sich der Anteil.'
         else msg='Der Anteil hat sich geändert. '+(t.reduce?'Teile beide Zahlen durch denselben Teiler.':'Verwende oben und unten denselben Faktor.')
       }
+      if(t.arithmetic)msg=arithmeticHint(t,vals,msg)
+      if(t.ribbon && !t.hang && vals[0]===2)msg=vals[2]!==8?'Die Kette hat weiter acht Plätze. Der Nenner bleibt 8.':'Zähle die farbigen Wimpel. Freie Plätze zählen nur beim Nenner mit.'
+      if(t.hang && vals[0]+vals[1]>12)msg='Es gibt nur zwölf Plätze. Nimm Wimpel zurück.'
       if ($('in' + k)) $('in' + k).focus()
       return failMsg(msg)
     }
@@ -1488,9 +1506,9 @@ function lesson() {
 </script><script >// Chapter records contain only learning progress. The garden and audio are shared.
 const equivalence = []
 const topics = ['Milas Pflanzplan','Gleiche Anteile','Erweitern','Kürzen','Selbst üben','Fehler finden','Pflanzplan','Kompetenzcheck']
-const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen']
+const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen','Addieren und Subtrahieren']
 function chapter(){return s.chapter||1}
-function activeTasks(){return [null,tasks,equivalence,comparisons][chapter()]}
+function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks][chapter()]}
 function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
@@ -1514,14 +1532,15 @@ function changeChapter(number){
 function chapters(){
   show('Lindenhain · Bruchrechnung','Dein Lernweg',
     '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in jedem Kapitel erhalten.</p>',
-    [1,2,3].map(n=>{
+    chapterTitles.slice(1).map((_,i)=>{
+      const n=i+1
       const record=n===(s.chapter||1)?s:s.records?.[n]
       const status=record?.marks.length===5?' · '+record.marks.filter(Boolean).length+'/5':record?.step?' · Fortsetzen':''
       return ['1.'+n+' · '+chapterTitles[n]+status,()=>changeChapter(n),n===(s.chapter||1)?'go':'quiet']
     }))
 }
 function portrait(){return '<img class="portrait" src="'+sprites[12].toDataURL()+'">'}
-function greenhouse(animate=true){
+function focusSite(animate=true){
   if(animate)visitStart=performance.now()
   panel.classList.add('placement','visit')
   box.scrollTop=0
@@ -1531,7 +1550,7 @@ function nurseryIntro(){
   show('Mila · Kapitel 1.2','Ein Kasten für die Nachbargruppe',
     portrait()+'<p>'+bridge+' Hier ist Platz für ihren Kasten. Zwei Drittel sollen Erdbeeren werden. Passen acht von zwölf Plätzen?“</p>',
     [['Plan untersuchen',next]])
-  greenhouse()
+  focusSite()
 }
 
 // The first answer unlocks a site visit. Only the placement action commits
@@ -1567,20 +1586,30 @@ function siteView(ms){
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
   const area=Math.max(90,top-18)
-  const near=chapter()===3
-  const zoom=Math.max(scale,near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  const pavilion=chapter()===4, near=chapter()===3
+  const zoom=Math.max(scale,pavilion ? Math.min(width/377,area/188,3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
   const z=scale+(zoom-scale)*blend
-  const x=clamp((near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
-  const y=clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
+  const x=clamp((pavilion?260:near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
+  const y=pavilion?clamp(733-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
+  if(pavilion){ctx.fillStyle='#233f23';ctx.fillRect(0,0,width,height)}
   ctx.scale(z,z);ctx.translate(-leftEdge,-topEdge)
   ctx.drawImage(bg,0,0);doorFrames()
+  if(pavilion && topEdge+height/z>992){
+    const bottom=topEdge+height/z
+    const shade=ctx.createLinearGradient(0,902,0,992)
+    shade.addColorStop(0,'#233f2300');shade.addColorStop(1,'#233f23')
+    ctx.fillStyle=shade;ctx.fillRect(0,902,1585,bottom-902)
+  }
   const t=ms/1000
   if(windOn())windShadows(t)
-  branches(windOn()?t:0)
+  const camera={left:leftEdge,top:topEdge,scale:z}
+  branches(windOn()?t:0,false,camera)
   bed(t)
   if(s.growth===8)picnic(ctx,t)
+  branches(windOn()?t:0,true,camera)
+  festoon(t)
   if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
   if(panel.classList.contains('visit')){
     planter(ctx,t)
@@ -1729,7 +1758,7 @@ function compareIntro(){
   show('Mila · Kapitel 1.3','Welcher Krug reicht?',
     portrait()+'<p>„Die Jungpflanzen am Fenster brauchen Wasser. Beide Krüge fassen einen Liter. In welchem ist mehr?“</p>',
     [['Krüge vergleichen',next]])
-  greenhouse()
+  focusSite()
 }
 function compareBook(back){
   show('Lernheft · 1.3','Brüche vergleichen',
@@ -1791,7 +1820,7 @@ function watering(){
       save();caption();tone(784);watering()
     }]])
   const pouring=doneWater && !stillAir.matches && performance.now()-waterStart<1600
-  greenhouse(!pouring)
+  focusSite(!pouring)
   if(pouring){
     const button=box.querySelector('.go')
     button.disabled=true
@@ -1825,6 +1854,172 @@ function windowFlowers(c,t,elapsed=3){
     c.scale(k,k);c.drawImage(inventory,314,641,309,284,-12,-15,24,22);c.restore()
   })
   c.restore()
+}
+</script><script >// Chapter 1.4. One pennant occupies one equal interval of a decoration.
+const garlandTasks=[]
+const garlandTopics=['Am Pavillon','Teile verbinden','Teile abziehen','Gleiche Einteilung','Kürzen','Selbst üben','Die Festkette','Kompetenzcheck']
+function ribbonTask(phase,title,text,fields,solution,hints,extra={}){
+  garlandTasks.push({phase,title,text,fields,solution,hints,...extra})
+}
+function gcd(a,b){while(b)[a,b]=[b,a%b];return a}
+function operation(phase,x,y,sign,u,v,options={}){
+  const n=y/gcd(y,v)*v, a=x*n/y, b=u*n/v
+  const sum=a+sign*b, factor=gcd(sum,n)
+  const result=[sum/factor,n/factor], op=sign===1?' + ':' − '
+  const expression=frac(x,y)+op+frac(u,v)
+  const work=(y===v?'':frac(a,n)+op+frac(b,n)+' = ')+frac(sum,n)+(factor===1?'':' = '+frac(...result))
+  const tip=y===v?'Die Teile sind gleich groß. Der Nenner bleibt gleich.':'Finde ein gemeinsames Vielfaches von '+y+' und '+v+'.'
+  const method='Rechne mit dem Nenner '+n+'. Im Zähler steht '+a+op+b+'.'+(factor>1?' Kürze danach.':'')
+  ribbonTask(phase,options.title||'Berechne den Bruch',
+    (options.story||'<div class="fractionView">'+expression+' = ?</div>')+
+    '<div class="reduceNote">Gib das Ergebnis vollständig gekürzt an.</div>',
+    ['Zähler','Nenner'],result,[tip,method,'<div class="fractionView">'+work+'</div>'+ (options.after||method)],
+    {arithmetic:{x,y,u,v,sign},...options})
+}
+function arithmeticHint(t,[p,q],fallback){
+  const {x,y,u,v,sign}=t.arithmetic,[a,b]=t.solution
+  if(!Number.isSafeInteger(p)||!Number.isSafeInteger(q))return 'Zähler und Nenner müssen ganze Zahlen sein.'
+  if(q===0)return 'Ein Nenner darf nie null sein. Die Einteilung bleibt beim Subtrahieren erhalten.'
+  if(q<0||p<0)return 'Hier ist das Ergebnis positiv. Prüfe die Reihenfolge der Brüche.'
+  if(p*b===q*a)return 'Der Wert stimmt! Kürze Zähler und Nenner noch durch '+gcd(p,q)+'.'
+  if(p===x+sign*u && q===y+sign*v)return 'Du hast auch die Nenner verrechnet. Mache die Teile zuerst gleich groß und verrechne nur die Zähler.'
+  if(y!==v&&p===x+sign*u&&(q===y||q===v))return 'Diese Teile sind verschieden groß. Erweitere zuerst auf einen gemeinsamen Nenner.'
+  if(p*y*v===q*(x*v-sign*u*y))return sign===1?'Hier kommen Teile dazu. Addiere die Zähler nach dem Erweitern.':'Hier werden Teile weggenommen. Ziehe den zweiten Anteil ab.'
+  return fallback
+}
+ribbonTask(1,'Rot und Gold','Acht gleich breite Wimpel bilden eine Kette. Drei sind rot. Ergänze zwei goldene. Welcher Bruchteil ist dann farbig?',
+  [{name:'Goldene Wimpel',range:5,start:0,step:1},'Zähler','Nenner'],[2,5,8],
+  ['Ziehe den Regler auf zwei goldene Wimpel.','Zähle alle farbigen Wimpel. Die ganze Kette hat acht Plätze.','Drei rote und zwei goldene Wimpel belegen fünf von acht Plätzen.'],{ribbon:'add'})
+operation(1,2,7,1,3,7,{title:'Gleich große Teile',after:'Die Teile bleiben Siebtel. Nur ihre Anzahl ändert sich.'})
+ribbonTask(2,'Zwei kommen ab','Von acht Wimpeln sind sieben rot. Nimm zwei rote ab. Wie viel der ganzen Kette bleibt rot?',
+  [{name:'Abnehmen',range:7,start:0,step:1},'Zähler','Nenner'],[2,5,8],
+  ['Stelle ein, wie viele rote Wimpel du abnimmst.','Sieben minus zwei. Die Kette behält acht Plätze.','7/8 − 2/8 = 5/8. Die freien Plätze gehören weiter zum Ganzen.'],{ribbon:'take'})
+operation(2,8,11,-1,5,11)
+ribbonTask(3,'Erst gleich groß machen','Erweitere beide Anteile auf Zwölftel.<div class="fractionView">'+frac(1,3)+' = '+frac('?',12)+' &nbsp; '+frac(1,4)+' = '+frac('?',12)+'</div>',
+  ['Zähler links','Zähler rechts'],[4,3],
+  ['Wie oft passen 3 und 4 jeweils in 12?','Erweitere links mit 4, rechts mit 3.','⅓ = 4/12 und ¼ = 3/12. Jetzt kannst du die Zähler addieren.'],{subdivide:true})
+operation(3,1,3,1,1,4,{title:'Zusammenfügen',after:'Vier Zwölftel und drei Zwölftel ergeben sieben Zwölftel.'})
+operation(3,5,6,-1,1,4,{title:'Was bleibt?',after:'Aus Sechsteln und Vierteln werden Zwölftel. Erst dann ziehst du ab.'})
+operation(4,1,6,1,1,3,{title:'Zum Schluss kürzen',after:'Teile Zähler und Nenner von 3/6 durch 3.'})
+operation(4,7,8,-1,3,8)
+ribbonTask(5,'Stimmt das?','„Ein Halb plus ein Drittel sind zwei Fünftel“, sagt Mila. Welche Erklärung hilft ihr?',
+  [{choices:['Ja, addiere oben und unten.','Nein, erst in Sechstel umwandeln.','Nein, nur die Nenner addieren.']}],[1],
+  ['Kann die Summe kleiner als ein Halb sein?','Schreibe ½ als 3/6 und ⅓ als 2/6.','3/6 + 2/6 = 5/6. Die Summe ist größer als jeder der beiden Anteile.'])
+operation(5,3,10,1,1,4)
+operation(5,7,9,-1,1,6)
+operation(5,5,12,1,1,3)
+operation(6,1,1,-1,7,12,{title:'Platz für Türkis',story:'Am Pavillon soll ⅓ der Kette rot und ¼ golden sein. Zusammen sind das 7/12. Welcher Anteil bleibt für Türkis?',after:'Die ganze Kette entspricht zwölf Zwölfteln.'})
+ribbonTask(6,'Gestalte die Festkette','Verteile zwölf Wimpel. ⅓ soll rot sein, ¼ golden und 5/12 türkis. Türkis füllt die freien Plätze.',
+  [{name:'Rot',range:12,start:0,step:1},{name:'Gold',range:12,start:0,step:1}],[4,3],
+  ['Rechne jeden Anteil in Zwölftel um.','Ein Drittel von zwölf sind vier Wimpel. Ein Viertel sind drei.','Vier rote, drei goldene und fünf türkise Wimpel passen genau.'],{ribbon:'finish',hang:true})
+operation(7,3,11,1,4,11)
+operation(7,9,10,-1,3,10)
+operation(7,1,4,1,2,5)
+operation(7,7,8,-1,1,3)
+operation(7,1,3,1,1,6,{title:'Für das nächste Fest',story:'Ein Drittel einer Kette ist grün, ein Sechstel gelb. Wie groß ist der grüne und gelbe Anteil zusammen?'})
+
+function garlandIntro(){
+  show('Mila · Kapitel 1.4','Eine Kette fürs Gartenfest',portrait()+
+    '<p>„Hier zwischen die Pfosten passt eine Wimpelkette. Lass uns ausprobieren, wie wir die Farben aufteilen. Jeder Wimpel ist gleich breit.“</p>',
+    [['Wimpel verteilen',next]])
+  focusSite()
+}
+function ribbonBook(back){
+  show('Lernheft · 1.4','Brüche zusammenrechnen',
+    '<p><b>1. Gleich große Teile bilden</b><br>Finde einen gemeinsamen Nenner. Erweitere jeweils oben und unten mit derselben Zahl.</p>'+
+    '<div class="fractionView">'+frac(1,2)+' = '+frac(3,6)+' &nbsp; '+frac(1,3)+' = '+frac(2,6)+'</div>'+
+    '<p><b>2. Nur die Zähler verrechnen</b><br>Der Nenner benennt die Teile. Sechstel bleiben Sechstel.</p>'+
+    '<div class="fractionView">'+frac(3,6)+' + '+frac(2,6)+' = '+frac(5,6)+' &nbsp; &nbsp; '+frac(3,6)+' − '+frac(2,6)+' = '+frac(1,6)+'</div>'+
+    '<p><b>3. Kürzen</b><br>Teile oben und unten durch denselben Teiler, bis kein gemeinsamer Teiler größer als 1 bleibt. Beispiel: 4/6 = 2/3.</p>',[['Zurück',back]])
+}
+function ribbonView(mode,[a,b]){
+  const el=$('visual'),full=mode==='finish',count=full?12:8
+  const red=full?a:mode==='add'?3:7-a,gold=full?b:mode==='add'?a:0,free=count-red-gold
+  if(!el.firstChild)el.innerHTML='<canvas class="ribbon" width="600" height="126" aria-hidden="true"></canvas><div aria-live="polite"></div>'
+  const c=el.firstChild.getContext('2d')
+  c.clearRect(0,0,600,126);c.save();c.scale(2,2)
+  flags(c,7,7,286,red,gold,count,full,0,1)
+  c.restore()
+  el.lastChild.textContent=free<0?'Zu viele Wimpel: '+(-free)+' zu viel':red+' rot · '+(mode==='take'?'':gold+' gold · ')+free+(full?' türkis':' frei')
+  el.lastChild.style.color=free<0?'#a52916':''
+}
+let hungAt=-Infinity
+function hangRibbon(){
+  const hung=!!s.garland
+  show('Mila · Am Pavillon',hung?'Die Festkette hängt!':'Zwölf Wimpel, drei Farben',
+    portrait()+'<p>'+(hung?'„Die Farben passen genau! Zum Abschluss kommen fünf Aufgaben ohne Hilfe.“':'„Vier rote, drei goldene und fünf türkise Wimpel. Hängst du die Kette hier zwischen die Pfosten?“')+'</p>',
+    [[hung?'Check starten':'Kette aufhängen',()=>{
+      if(hung)return next()
+      s.garland=true;hungAt=performance.now();tone(659);save();caption();hangRibbon()
+    }]])
+  const unfolding=hung&&!stillAir.matches&&performance.now()-hungAt<1050
+  focusSite(!unfolding)
+  if(unfolding){
+    const button=box.querySelector('.go')
+    button.disabled=true;setTimeout(()=>button.disabled=false,1050)
+  }
+}
+// The same pixel rows appear in the workbench and under the pergola.
+const cloth=[
+  ['#642733','#a83a37','#e95845','#ff9970'],
+  ['#78361e','#cd711d','#ffbf30','#fff39b'],
+  ['#173d43','#16706d','#38b5a2','#97efd1'],
+  ['#876239','#ceaf77','#f7e5b7','#fff6db']
+]
+function flags(c,x,y,width,red,gold,count,filled,time,progress){
+  const pitch=width/count
+  const curve=f=>Math.round(y+Math.sin(Math.PI*f)*width*.057)
+  c.save()
+  for(let i=0;i<width*progress;i++){
+    const h=curve(i/width)
+    c.fillStyle='#542a19';c.fillRect(x+i,h,1,4)
+    c.fillStyle='#f7bf62';c.fillRect(x+i,h+1,1,1)
+  }
+  for(let i=0;i<count;i++){
+    const k=clamp(progress*(count+1)-i,0,1)
+    if(!k)continue
+    const f=(i+.5)/count,cx=Math.round(x+f*width),cy=curve(f)+2
+    const pal=cloth[i<red?0:i<red+gold?1:filled?2:3]
+    const wave=time?gust(time,cx,cy)*2.5+Math.sin(time*4-i*.64)*1.4:0
+    const len=Math.round(pitch*1.12*k)
+    for(let j=0;j<len;j++){
+      const r=j/len,w=Math.max(1,Math.floor((pitch-2)*(1-r)/2)),mid=cx+Math.round(wave*r*r)
+      c.fillStyle='#34201860';c.fillRect(mid-w+2,cy+j+2,2*w+1,1)
+      c.fillStyle=pal[0];c.fillRect(mid-w,cy+j,2*w+1,1)
+      if(w>1){
+        c.fillStyle=pal[j===1?3:j<4?1:2];c.fillRect(mid-w+1,cy+j,2*w-1,1)
+        c.fillStyle=pal[1];c.fillRect(mid+w-2,cy+j,2,1)
+        if(w>3){c.fillStyle=pal[3];c.fillRect(mid-w+2,cy+j,1,1)}
+        const gem=3-Math.abs(j-Math.round(len*.38))
+        if(gem>=0&&gem<w-1){c.fillStyle=pal[3];c.fillRect(mid-gem,cy+j,2*gem+1,1)}
+      }
+    }
+  }
+  c.restore()
+}
+function festoon(t){
+  if(!s.garland)return
+  const k=stillAir.matches?1:clamp((t*1000-hungAt)/950,0,1)
+  flags(ctx,120,697,277,4,3,12,true,windOn()?t:0,k)
+  for(const x of [120,397])if(x===120||k===1)
+    ctx.drawImage(inventory,314,641,309,284,x-16,683,32,29)
+}
+function splitRibbons(d){
+  const host=$('visual')
+  if(host.firstChild)return
+  host.innerHTML='<div class="fractionBands"></div><button class="quiet" type="button" aria-pressed="false"></button>'
+  const button=host.lastChild
+  function redraw(){
+    host.firstChild.innerHTML=[3,4].map(den=>{
+      const n=d.split?12:den
+      return '<div class="band" role="img" aria-label="Ein '+(den===3?'Drittel':'Viertel')+' markiert, insgesamt '+n+' Abschnitte" style="--parts:'+n+'">'+
+        Array.from({length:n},(_,i)=>'<i class="'+(i<n/den?(den===3?'roseBand':'goldBand'):'')+'"></i>').join('')+'</div>'
+    }).join('')
+    button.textContent=d.split?'Ursprüngliche Einteilung':'In Zwölftel teilen'
+    button.setAttribute('aria-pressed',!!d.split)
+  }
+  button.onclick=()=>{d.split=!d.split;redraw();save()}
+  redraw()
 }
 </script><script >const $=id=>document.getElementById(id),canvas=$('garden'),ctx=canvas.getContext('2d'),panel=$('panel'),box=$('body')
 const key='lindenhain-bruch-1',defaults={x:690,y:618,step:0,draft:{},chosen:[],attempts:[],music:0,sound:.35,wood:0,growth:0,marks:[],review:[]}
@@ -2240,12 +2435,12 @@ function windShadows(t){
  }
 }
 // Render the tree and pergola after their occlusion masks.
-function branches(t,front=false){
+function branches(t,front=false,camera={left,top:viewY,scale}){
  ctx.save()
  ctx.imageSmoothingEnabled=false
  for(const b of foliage){
    if(front !== ((b.x<350&&b.y<500&&b.y>180&&b.x<245+(b.y-180)*.45)||(b.x>96&&b.x<438&&b.y>639&&b.y<749)))continue
-   if(b.x<left-50||b.x>left+width/scale+50||b.y<viewY-50||b.y>viewY+height/scale+50)continue
+   if(b.x<camera.left-50||b.x>camera.left+width/camera.scale+50||b.y<camera.top-50||b.y>camera.top+height/camera.scale+50)continue
    const tip=clamp(Math.round(sway(t,b.x,b.y,b.kind,b.phase)),-16,16)
    const vine=b.kind==='vine', bush=b.kind==='bush'
    const rest=vine?Math.PI:b.angle*(bush?1:.32)
@@ -2304,6 +2499,7 @@ function draw(ms){
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
  branches(windTime,true)
+ festoon(t)
  if(air)breeze(windTime)
  if(!s.step&&chapter()===1){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)

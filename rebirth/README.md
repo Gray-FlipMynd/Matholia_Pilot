@@ -1,4 +1,4 @@
-# Lindenhain · Milas Naschgarten · Kapitel 1.1 bis 1.3
+# Lindenhain · Milas Naschgarten · Kapitel 1.1 bis 1.4
 
 Diese eigenständige Szene liegt getrennt vom bisherigen Pilotprojekt. Öffne die Datei Lindenhain.html aus dem Repository-Stamm im Browser. Sie enthält alle Grafiken und Töne und benötigt keine Verbindung. Die Quelldateien in diesem Unterordner lassen sich auch über einen lokalen Webserver mit index.html starten.
 
@@ -17,6 +17,7 @@ python rebirth/tests/routes.py
 python rebirth/tests/equivalence.py
 python rebirth/tests/site.py
 python rebirth/tests/comparison.py
+python rebirth/tests/garland.py
 python rebirth/tests/visual.py
 ```
 
@@ -39,3 +40,11 @@ Am Gewächshaus führt Mila vom Pflanzkasten zu den Jungpflanzen am Fenster. Die
 Nach der Wahl einer ausreichenden Wassermenge gießt der Spieler die Pflanzen selbst. Erst dann öffnen sich die Blüten. Sie bleiben beim Kapitelwechsel erhalten. Die fünf Checkaufgaben nach den 13 Lernaufgaben prüfen auch, wie sich unterschiedliche Gefäßgrößen auf den Vergleich auswirken. Fehler können im Anschluss mit Hilfe nachgearbeitet werden. Der Erstversuch bleibt gespeichert.
 
 Die Kapitel sind über den Lernweg auch einzeln erreichbar. Auf der Ergebnisseite und bei abgeschlossener Nacharbeit über die Gartenschaltfläche geht es direkt ins nächste Kapitel. Der Einstieg in 1.3 legt keinen zusätzlichen Kasten an.
+
+## Kapitel 1.4 · Brüche addieren und subtrahieren
+
+Nach der Gießszene und dem Kompetenzcheck lädt Mila zum Pavillon ein. Der Lernweg führt in 15 Aufgaben vom Ergänzen und Entfernen gleich breiter Wimpel über das Erweitern und Kürzen bis zur Planung einer eigenen Festkette. Die farbigen Streifen lassen sich in Zwölftel teilen, ohne dass sich ihre Länge ändert. Das Lernheft zeigt beide Rechenarten.
+
+Die Aufgaben mit freien Ergebnisbrüchen verlangen die vollständig gekürzte Form. Im Übungsteil unterscheidet die Rückmeldung einen wertgleichen, noch kürzbaren Bruch von einem Rechenfehler. Auch im Kompetenzcheck gilt die geforderte gekürzte Form. Die fünf Ergebnisse des ersten Versuchs bleiben nach der Korrektur erhalten.
+
+Erst die Aktion „Kette aufhängen“ befestigt die zwölf Wimpel am Pavillon. Der Zustand bleibt beim Neuladen und beim Wechsel zwischen den Kapiteln erhalten. Das Skript tests/garland.py prüft die Lösungen anhand separat vorgegebener Werte, Fehleingaben, Nacharbeit, Direkteinstieg und Kapitelwechsel.

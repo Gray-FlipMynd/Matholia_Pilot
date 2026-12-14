@@ -412,12 +412,12 @@ function windShadows(t){
  }
 }
 // Render the tree and pergola after their occlusion masks.
-function branches(t,front=false){
+function branches(t,front=false,camera={left,top:viewY,scale}){
  ctx.save()
  ctx.imageSmoothingEnabled=false
  for(const b of foliage){
    if(front !== ((b.x<350&&b.y<500&&b.y>180&&b.x<245+(b.y-180)*.45)||(b.x>96&&b.x<438&&b.y>639&&b.y<749)))continue
-   if(b.x<left-50||b.x>left+width/scale+50||b.y<viewY-50||b.y>viewY+height/scale+50)continue
+   if(b.x<camera.left-50||b.x>camera.left+width/camera.scale+50||b.y<camera.top-50||b.y>camera.top+height/camera.scale+50)continue
    const tip=clamp(Math.round(sway(t,b.x,b.y,b.kind,b.phase)),-16,16)
    const vine=b.kind==='vine', bush=b.kind==='bush'
    const rest=vine?Math.PI:b.angle*(bush?1:.32)
@@ -476,6 +476,7 @@ function draw(ms){
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
  branches(windTime,true)
+ festoon(t)
  if(air)breeze(windTime)
  if(!s.step&&chapter()===1){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
