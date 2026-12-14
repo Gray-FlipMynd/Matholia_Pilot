@@ -203,12 +203,83 @@ function drawScenery(){
  if(s.x>430||s.y>650)return
  foreground(lindenCrown)
 }
+// Restore the left stile and crossbar from intact door joinery.
+// These small patches live in world coordinates, like the handles.
+function doorFrames(){
+ for(const [x,y,bar] of [[430,247,13],[1134,224,12]]){
+   ctx.drawImage(bg,x,y+bar+2,9,10,x,y,9,bar)
+   ctx.drawImage(bg,x+15,y,6,bar,x+9,y,6,bar)
+   ctx.drawImage(bg,x+8,y+bar+2,5,3,x+8,y+bar-1,5,3)
+ }
+}
+
+const stillAir=matchMedia('(prefers-reduced-motion: reduce)')
+const foliage=[]
+const houseLight=new Path2D('M119 160L188 29H235V6H276V28H687L760 161H742V297H147V161Z')
+const shade=document.createElement('canvas')
+shade.width=384
+shade.height=176
+const ink=shade.getContext('2d')
+
+// Small stepped leaf silhouettes, shaded along the lower edge.
+function leaf(c,x,y,dir,light,dark){
+ c.fillStyle=dark
+ c.fillRect(x-3,y-2,7,5)
+ c.fillRect(x+dir*3-2,y-4,5,5)
+ c.fillRect(x+dir*5-1,y-5,3,3)
+ c.fillStyle=light
+ c.fillRect(x-2,y-2,5,2)
+ c.fillRect(x+dir*3-2,y-4,4,2)
+}
+function growBranches(){
+ let seed=315
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ // Branch origins, horizontal and vertical spread, number of shoots.
+ for(const [cx,cy,w,h,count] of [
+   [65,199,52,36,16],[93,266,82,42,27],[183,247,38,28,14],
+   [79,347,74,60,30],[176,361,61,52,31],[295,390,37,35,13],
+   [88,24,76,19,21],[842,37,105,30,31],[1260,29,79,24,14]
+ ]){
+  for(let i=0;i<count;i++){
+   let x=Math.round(cx+(rand()*2-1)*w),y=Math.round(cy+(rand()*2-1)*h)
+   let bright=(y<260||rand()>.65)&&rand()>.34
+   foliage.push({x,y,phase:rand()*6.28,dir:rand()<.5?-1:1,
+     light:bright?'#f0d844':'#97af2a',dark:bright?'#b0a321':'#507621'})
+  }
+ }
+}
+function breeze(time){
+ const t=stillAir.matches?0:Math.floor(time*12)/12
+ ink.clearRect(0,0,384,176)
+ for(const b of foliage){
+   // A slow gust crosses the tree from left to right. Smaller shoots flutter.
+   let u=t-b.x*.003-b.y*.001
+   let gust=Math.sin(u*1.6)+.45*Math.sin(u*2.7+.3)
+   let dx=gust*2.4+Math.sin(4*u+b.phase)*1.25
+   let dy=Math.sin(u*1.9+b.phase)*1.2+gust*.7
+   let x=b.x+Math.round(dx),y=b.y+Math.round(dy)
+   leaf(ctx,x,y,b.dir,b.light,b.dark)
+   leaf(ctx,x-b.dir*5,y+5,-b.dir,b.light,b.dark)
+   if(b.x>1000)continue
+   let sx=Math.round((b.x+(b.x>600?-202:181)+dx*3)/2)
+   let sy=Math.round((b.y+(b.y<100?54:-60)+dy*3)/2)
+   leaf(ink,sx,sy,b.dir,'#302341','#302341')
+   leaf(ink,sx-6*b.dir,sy+5,-b.dir,'#302341','#302341')
+ }
+ ctx.save()
+ ctx.clip(houseLight)
+ ctx.imageSmoothingEnabled=false
+ ctx.globalAlpha=.13
+ ctx.drawImage(shade,0,0,768,352)
+ ctx.restore()
+}
 function draw(ms){
  let t=ms/1000,dt=Math.min(.04,t-last);last=t;update(dt)
  let vw=width/scale,vh=height/scale
  cx+=((focusBed?Math.min(1015,s.x+vw*.41):s.x+Math.min(96,vw*.16))-cx)*Math.min(1,dt*5);cy+=(s.y-60-cy)*Math.min(1,dt*5)
  left=clamp(cx-vw/2,0,1585-vw);viewY=clamp(cy-vh/2,0,992-vh)
  ctx.save();ctx.scale(scale,scale);ctx.translate(-left,-viewY);ctx.drawImage(bg,0,0)
+ doorFrames()
  for(let i=0;i<64;i++){let y=(i*67+t*34)%930,x=1403+Math.sin(i*42)*40+Math.sin(t*2+i)*6;if(y<390||y>510)rect(x,y,6+5*Math.sin(i+t),2,'#edffff96')}
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
@@ -216,8 +287,9 @@ function draw(ms){
  if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
+ breeze(t)
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }
-Promise.all([beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))
+Promise.all([beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();growBranches();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))
 init()
