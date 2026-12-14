@@ -1,4 +1,4 @@
-# Lindenhain · Milas Naschgarten · Kapitel 1.1 und 1.2
+# Lindenhain · Milas Naschgarten · Kapitel 1.1 bis 1.3
 
 Diese eigenständige Szene liegt getrennt vom bisherigen Pilotprojekt. Öffne die Datei Lindenhain.html aus dem Repository-Stamm im Browser. Sie enthält alle Grafiken und Töne und benötigt keine Verbindung. Die Quelldateien in diesem Unterordner lassen sich auch über einen lokalen Webserver mit index.html starten.
 
@@ -14,9 +14,13 @@ Im Repository-Stamm mit Python 3 bauen und mit Playwright für Python und Chromi
 python rebirth/build.py
 python rebirth/tests/check.py
 python rebirth/tests/routes.py
+python rebirth/tests/equivalence.py
+python rebirth/tests/site.py
+python rebirth/tests/comparison.py
+python rebirth/tests/visual.py
 ```
 
-world.js enthält Bewegung, Wegsuche, Kamera, Ton und Speichern. lesson.js enthält die Lernsequenz sowie die Ortsdialoge. Der Build bettet beide Skripte und drei WebP-Grafiken ein. Die Tests schreiben temporäre Screenshots nach /tmp.
+world.js enthält Bewegung, Wegsuche, Kamera, Ton und Speichern. lesson.js enthält die Lernsequenz sowie die Ortsdialoge. Der Build bettet die Spiellogik, Schriften und WebP-Grafiken ein. Die Tests schreiben temporäre Screenshots nach /tmp.
 
 ## Kapitel 1.2 · Erweitern und Kürzen
 
@@ -27,3 +31,11 @@ Im Abschnitt „Selbst üben“ zählt jede reguläre Aufgabe einzeln. Zusatzüb
 Nach der ersten richtigen Antwort in 1.2 zeigt Mila den Standort vor dem Gewächshaus. Erst „Kasten hier aufstellen“ verändert den Garten. Wer die Szene schließt, kann über den Aufgabenknopf fortfahren. Bereits aufgestellte Kästen bleiben erhalten. Den Ablauf prüft `python rebirth/tests/site.py`.
 
 Die 19 Aufgaben in equivalence.js umfassen 14 Lernaufgaben und fünf unabhängige Checkaufgaben. „python rebirth/tests/equivalence.py“ prüft den Wechsel, die Speicherung, die Auswahl von Pflanzplätzen und die Nacharbeit. „python rebirth/tests/visual.py“ prüft beide Kapitel auf vier Bildschirmbreiten.
+
+## Kapitel 1.3 · Brüche vergleichen
+
+Am Gewächshaus führt Mila vom Pflanzkasten zu den Jungpflanzen am Fenster. Die Lernenden vergleichen Anteile in gleich großen Krügen, stellen einen Füllstand ein und setzen Vergleichszeichen. Bei gleichem Nenner vergleichen sie die Zähler, bei gleichem positivem Zähler die Stückgröße. Anschließend erweitern sie auf einen gemeinsamen Nenner und prüfen eine falsche Begründung.
+
+Nach der Wahl einer ausreichenden Wassermenge gießt der Spieler die Pflanzen selbst. Erst dann öffnen sich die Blüten. Sie bleiben beim Kapitelwechsel erhalten. Die fünf Checkaufgaben nach den 13 Lernaufgaben prüfen auch, wie sich unterschiedliche Gefäßgrößen auf den Vergleich auswirken. Fehler können im Anschluss mit Hilfe nachgearbeitet werden. Der Erstversuch bleibt gespeichert.
+
+Die Kapitel sind über den Lernweg auch einzeln erreichbar. Auf der Ergebnisseite und bei abgeschlossener Nacharbeit über die Gartenschaltfläche geht es direkt ins nächste Kapitel. Der Einstieg in 1.3 legt keinen zusätzlichen Kasten an.

@@ -1,7 +1,10 @@
 // Chapter records contain only learning progress. The garden and audio are shared.
 const equivalence = []
 const topics = ['Milas Pflanzplan','Gleiche Anteile','Erweitern','Kürzen','Selbst üben','Fehler finden','Pflanzplan','Kompetenzcheck']
-function activeTasks(){return s.chapter===2 ? equivalence : tasks}
+const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen']
+function chapter(){return s.chapter||1}
+function activeTasks(){return [null,tasks,equivalence,comparisons][chapter()]}
+function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
   const from=s.chapter||1
@@ -23,28 +26,31 @@ function changeChapter(number){
 }
 function chapters(){
   show('Lindenhain · Bruchrechnung','Dein Lernweg',
-    '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in beiden Kapiteln erhalten.</p>',
-    [1,2].map(n=>{
+    '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in jedem Kapitel erhalten.</p>',
+    [1,2,3].map(n=>{
       const record=n===(s.chapter||1)?s:s.records?.[n]
       const status=record?.marks.length===5?' · '+record.marks.filter(Boolean).length+'/5':record?.step?' · Fortsetzen':''
-      return [(n===1?'1.1 · Bruchteile bestimmen':'1.2 · Erweitern und Kürzen')+status,()=>changeChapter(n),n===(s.chapter||1)?'go':'quiet']
+      return ['1.'+n+' · '+chapterTitles[n]+status,()=>changeChapter(n),n===(s.chapter||1)?'go':'quiet']
     }))
 }
+function portrait(){return '<img class="portrait" src="'+sprites[12].toDataURL()+'">'}
+function greenhouse(animate=true){
+  if(animate)visitStart=performance.now()
+  panel.classList.add('placement','visit')
+  box.scrollTop=0
+}
 function nurseryIntro(){
-  const bridge=s.growth===8
-    ? '„Beim Frühstück hat die Nachbargruppe gefragt, ob sie auch Erdbeeren pflanzen kann.'
-    : '„Die Nachbargruppe möchte Erdbeeren und Blumen pflanzen.'
+  const bridge=s.growth===8?'„Die Erdbeeren beim Frühstück haben der Nachbargruppe geschmeckt!':'„Die Nachbargruppe möchte Erdbeeren pflanzen.'
   show('Mila · Kapitel 1.2','Ein Kasten für die Nachbargruppe',
-    '<img class="portrait" src="'+sprites[12].toDataURL()+'"><p>'+bridge+' Vor dem Gewächshaus ist noch Platz. Dort können wir die jungen Pflanzen gleich umtopfen.“</p>'+
-    '<p>„Zwei Drittel sollen Erdbeeren werden. Auf meinem Plan sind es acht von zwölf Plätzen. Passt das?“</p>'+
-    plan(3)+'<p>Prüfe Milas Plan. Danach stellst du den Kasten auf.</p>',
-    [['Plan untersuchen',next],['Lernweg',chapters,'quiet']])
+    portrait()+'<p>'+bridge+' Hier ist Platz für ihren Kasten. Zwei Drittel sollen Erdbeeren werden. Passen acht von zwölf Plätzen?“</p>',
+    [['Plan untersuchen',next]])
+  greenhouse()
 }
 
 // The first answer unlocks a site visit. Only the placement action commits
 // the garden change. A pending visit can be resumed from the chapter draft.
 let visitStart=0,placedAt=null
-function placing(){return panel.open && panel.classList.contains('placement')}
+function placing(){return panel.open && panel.classList.contains('placement') && !panel.classList.contains('visit')}
 function siteVisit(animate=true){
   const built=!!s.nursery
   if(animate){visitStart=performance.now();placedAt=null}
@@ -74,10 +80,11 @@ function siteView(ms){
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
   const area=Math.max(90,top-18)
-  const zoom=Math.max(scale,Math.min(width/463,area/375,1.9))
+  const near=chapter()===3
+  const zoom=Math.max(scale,near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
   const z=scale+(zoom-scale)*blend
-  const x=clamp(1050-width/(2*zoom),0,1585-width/zoom)
-  const y=clamp(329-area*.77/zoom,0,992-height/zoom)
+  const x=clamp((near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
+  const y=clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
   ctx.scale(z,z);ctx.translate(-leftEdge,-topEdge)
@@ -87,7 +94,11 @@ function siteView(ms){
   branches(windOn()?t:0)
   bed(t)
   if(s.growth===8)picnic(ctx,t)
-  if(!s.nursery){
+  if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
+  if(panel.classList.contains('visit')){
+    planter(ctx,t)
+    windowFlowers(ctx,t,(ms-waterStart)/1000)
+  }else if(!s.nursery){
     ctx.save()
     ctx.globalAlpha=blend
     ctx.beginPath()

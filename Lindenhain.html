@@ -351,6 +351,11 @@ body:has(#panel.placement[open]) :is(header,footer,#note){visibility:hidden}
  #panel.placement #body .actions{margin-top:8px;padding-top:6px;background:none}
  #panel.placement #body .actions:before{display:none}
 }
+#panel .choices.signs{flex-direction:row;gap:8px}
+#panel .choices.signs button{flex:1;font-size:26px;line-height:1;padding:10px 0}
+#panel .fractionView{margin-top:12px}
+#panel .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px 12px;font-size:.94em}
+#panel .results p{margin:0}
 </style>
 <canvas id="garden" aria-label="Garten in Lindenhain. Klicke auf einen Ort oder nutze die Pfeiltasten."></canvas>
 <header><button class="place" id="map" aria-label="Lindenhain erkunden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#255942"/><path fill="#d2df75" d="M19 32Q20 19 9 11Q16 20 17 24Q4 23 6 8Q21 8 20 21Q22 6 35 6Q36 24 23 24L31 11Q20 23 22 32Z"/><circle cx="29" cy="28" r="4" fill="#ffb237"/></svg>Lindenhain</button><button id="options" class="round" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#fffae6"/><circle cx="16" cy="17" r="3" fill="#fffae6"/></svg></button></header>
@@ -789,14 +794,14 @@ function token(label) {
   return icon
 }
 function show(tag, title, html, actions = []) {
-  panel.classList.remove('placement')
+  panel.classList.remove('placement','visit')
   keys.clear()
   goal = null
   path = []
   walking = false
   box.innerHTML =
     '<canvas class="scene" aria-hidden="true"></canvas><small>' +
-    tag +
+    tag.replace(/(\d+ von \d+)$/, '<span style="white-space:nowrap">$1</span>') +
     '</small><h2>' +
     title +
     '</h2>' +
@@ -841,7 +846,7 @@ function success(label, detail) {
   )
 }
 function visit(i) {
-  if (i === 3 && s.chapter===2)return lesson()
+  if (i === 3 && chapter()>1)return lesson()
   if (i === 5 && s.growth === 8) return album()
   if (i < 2) return lesson()
   let [name, text] = [
@@ -879,9 +884,9 @@ function init() {
   panel.onclose = save
   $('quest').onclick = () => {
     if (!ready) return
-    if (continueToPlan()) return changeChapter(2)
-    if (s.draft.ok && !s.draft.more && current()?.nursery!==1) return next()
-    if (s.step || s.chapter===2) lesson()
+    if (canContinue()) return changeChapter(following())
+    if (s.draft.ok && !s.draft.more && current()?.nursery!==1 && !current()?.irrigate) return next()
+    if (s.step || chapter()>1) lesson()
     else go(0)
   }
   $('map').onclick = () => {
@@ -967,12 +972,12 @@ function init() {
 function current() {
   return s.extra || activeTasks()[s.step - 1] || activeTasks()[s.review[0]]
 }
-function continueToPlan() {
-  return s.chapter!==2 && s.step>tasks.length && !s.review.length
+function canContinue() {
+  return following() && s.step>activeTasks().length && !s.review.length
 }
 function stationLabel() {
   const list=activeTasks(), phase=list[s.step-1].phase
-  const name=(s.chapter===2?topics:phases)[phase]
+  const name=[null,phases,topics,compareTopics][chapter()][phase]
   const count=list.filter(t=>t.phase===phase).length
   const index=s.step-list.findIndex(t=>t.phase===phase)
   return count>1 ? name+' · '+index+' von '+count : name
@@ -983,15 +988,17 @@ function onward() {
   const upcoming=activeTasks()[s.step]
   if(!upcoming || upcoming.phase===current().phase) return 'Weiter'
   if(upcoming.phase===7) return 'Check starten'
-  if(s.chapter===2) return 'Weiter'
+  if(chapter()===3)return ['','','Gleiche Nenner','Gleiche Zähler','Gleichnamig machen','Selbst üben','Zum Gießen'][upcoming.phase]||'Weiter'
+  if(chapter()===2) return 'Weiter'
   return ['','','Brüche lesen','Bruchteile berechnen','Selbst üben','Zur Ernte','Zum Kita-Frühstück'][upcoming.phase] || 'Weiter'
 }
 function caption() {
   const second=s.chapter===2
   let label
-  if(!s.step) label=second?'Milas Pflanzplan':'Milas Naschgarten'
-  else if(continueToPlan()) label='Weiter zu 1.2'
-  else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':second?'Ergebnis · 1.2':'Ergebnis · 1.1'
+  if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen'][chapter()]
+  else if(current()?.irrigate && s.draft.ok) label=s.watered?'Check starten':'Jetzt gießen'
+  else if(canContinue()) label='Weiter zu 1.'+following()
+  else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':'Ergebnis · 1.'+chapter()
   else if(second && s.step===1 && s.draft.ok && !s.nursery) label='Kasten aufstellen'
   else if(s.extra || s.draft.more) label='Zusatzübung'
   else if(s.draft.ok) label=onward()
@@ -1008,6 +1015,7 @@ function next() {
   lesson()
 }
 function notebook(back) {
+  if(chapter()===3)return compareBook(back)
   if(s.chapter===2)return equivalentBook(back)
   show(
     'Lernheft · 1.1',
@@ -1036,14 +1044,18 @@ function photoDraw(table) {
   else bed(0, c)
 }
 function summary() {
-  const second=s.chapter===2
+  const second=chapter()===2, dest=following()
+  const invitation=!dest?'Die Jungpflanzen am Fenster blühen. Du hast alle Aufgaben in 1.3 bearbeitet.':
+    s.records?.[dest]?.step?'In Kapitel 1.'+dest+' kannst du direkt weitermachen.':
+    second?'„Der Pflanzkasten ist fertig. Hilfst du mir noch, die Jungpflanzen am Fenster zu gießen?“ – Mila':
+    '„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila'
   let score = s.marks.filter(Boolean).length
   const entries = s.marks
     .map(
       (ok, i) =>
         '<p>' +
         (ok ? '✓ ' : '↻ ') +
-        (second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
+        (chapter()===3?['Gleiche Nenner','Gleiche Zähler','Gleichwertigkeit','Gemeinsamer Nenner','Bezugsgröße']:second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
           'Begriffe',
           'Flächen',
           'Anteil mit Siebteln',
@@ -1058,7 +1070,7 @@ function summary() {
     )
     .join('')
   show(
-    second?'Kapitel 1.2 · Erstversuch':'Kapitel 1.1 · Erstversuch',
+    'Kapitel 1.'+chapter()+' · Erstversuch',
     score +
       ' / 5 · ' +
       (score === 5
@@ -1066,9 +1078,9 @@ function summary() {
         : score === 4
           ? 'Lernziel erreicht'
           : 'Weiter festigen'),
-    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':(s.records?.[2]?.step?'<p>Dein Pflanzplan in Kapitel 1.2 ist gespeichert. Dort kannst du weitermachen.</p>':'<p>„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila</p>')),
+    '<div class="results">'+entries+'</div><p>'+invitation+'</p>',
     [
-      ...(!second ? [['Weiter zu 1.2',()=>changeChapter(2)]] : []),
+      ...(dest ? [['Weiter zu 1.'+dest,()=>changeChapter(dest)]] : []),
       ...(s.review.length
         ? [
             [
@@ -1079,11 +1091,11 @@ function summary() {
                 save()
                 lesson()
               },
-              second?'go':'quiet',
+              dest?'quiet':'go',
             ],
           ]
         : []),
-      ...(second ? [['Lernweg',chapters,'quiet']] : []),
+      ...(chapter()>1 ? [['Lernweg',chapters,!dest&&!s.review.length?'go':'quiet']] : []),
       ['Lernheft', () => notebook(summary), 'quiet'],
       ['Zum Garten', done, 'quiet'],
     ],
@@ -1107,6 +1119,7 @@ function chart(a, b, circle = false) {
         '</div>'
 }
 function lesson() {
+  if(chapter()===3&&!s.step)return compareIntro()
   if(s.chapter===2&&!s.step)return nurseryIntro()
   if (!s.step)
     return show(
@@ -1135,8 +1148,9 @@ function lesson() {
       ? 'Check ohne Hilfe · ' + (s.step - checkStart()) + ' / 5'
       : s.extra
         ? 'Noch ein Versuch mit neuen Zahlen'
-        : (s.chapter===2?'1.2':'1.1')+' · '+stationLabel()
+        : '1.'+chapter()+' · '+stationLabel()
   if (d.ok) {
+    if(t.irrigate)return watering()
     if(t.nursery===1)return siteVisit()
     const table = t.growth === 8
     show(
@@ -1208,7 +1222,7 @@ function lesson() {
     if (f.tiles || f.pots || f.choices) {
       html +=
         '<div class="' +
-        (f.choices ? 'choices' : 'plate') +
+        (t.relation?'choices signs':f.choices ? 'choices' : 'plate') +
         '" style="grid-template-columns:repeat(' +
         (f.tiles || 4) +
         ',1fr)">' +
@@ -1291,6 +1305,7 @@ function lesson() {
   function render() {
     const [a, b] = vals
     const factor=t.divider ? [1,2,4][a-1] : null
+    if(t.water)waterView(t,a)
     if(t.divider){
       $('visual').innerHTML=plan(3*factor)+'<div class="fractionView">'+frac(2,3)+' = '+frac(2*factor,3*factor)+'</div>'
       $('in0').setAttribute('aria-valuetext',factor+' Teile je Drittel')
@@ -1317,6 +1332,8 @@ function lesson() {
         f = t.fields[i],
         yes = f.choices ? vals[i] === j : picked.includes(j)
       el.setAttribute('aria-pressed', yes)
+      if(t.relation)el.setAttribute('aria-label',['kleiner als','gleich','größer als'][j])
+      else if(f.choices)el.setAttribute('aria-label',f.choices[j])
       if(t.nursery===3){
         el.setAttribute('aria-label','Gruppe '+(j+1)+(yes?' · 2 Erdbeerpflanzen':' · 2 Blütenpflanzen'))
         el.innerHTML='<span class="pair">'+('<i class="'+(yes?'fruitSlot':'bloomSlot')+'"></i>').repeat(2)+'</span>'
@@ -1422,7 +1439,9 @@ function lesson() {
         msg = 'Dein Anteil muss kleiner als das Ganze sein.'
       else if (t.rest && v === (t.g / t.b) * t.a)
         msg = 'Das ist der Anteil. Ziehe ihn noch vom Ganzen ab.'
-      else if (t.mix && vals[0] + vals[1] !== 2000)
+      else if(t.relation && v!==1 && t.solution[0]!==1 && d.errors===1)
+        msg+=' Die Spitze zeigt zur kleineren Zahl.'
+      if (t.mix && vals[0] + vals[1] !== 2000)
         msg = 'Die beiden Mengen müssen zusammen 2 000 ml ergeben.'
       else if (t.growth === 8 && vals[0] + vals[1] !== 24)
         msg = 'Prüfe, ob jedes der 24 Kinder eine Portion bekommt.'
@@ -1446,7 +1465,7 @@ function lesson() {
           : t.picture
             ? vals[0] + ' von ' + vals[1] + ' Teilen sind grün.'
             : t.hints[2]
-    if(s.chapter===2)d.explain=t.hints[2]
+    if(chapter()>1)d.explain=t.hints[2]
     if(t.source){
       const [x,y]=t.source,[u,v]=t.solution
       d.explain='<div class="fractionView">'+frac(x,y)+' = '+frac(u,v)+'</div>'+t.hints[2]
@@ -1469,7 +1488,10 @@ function lesson() {
 </script><script >// Chapter records contain only learning progress. The garden and audio are shared.
 const equivalence = []
 const topics = ['Milas Pflanzplan','Gleiche Anteile','Erweitern','Kürzen','Selbst üben','Fehler finden','Pflanzplan','Kompetenzcheck']
-function activeTasks(){return s.chapter===2 ? equivalence : tasks}
+const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen']
+function chapter(){return s.chapter||1}
+function activeTasks(){return [null,tasks,equivalence,comparisons][chapter()]}
+function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
   const from=s.chapter||1
@@ -1491,28 +1513,31 @@ function changeChapter(number){
 }
 function chapters(){
   show('Lindenhain · Bruchrechnung','Dein Lernweg',
-    '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in beiden Kapiteln erhalten.</p>',
-    [1,2].map(n=>{
+    '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in jedem Kapitel erhalten.</p>',
+    [1,2,3].map(n=>{
       const record=n===(s.chapter||1)?s:s.records?.[n]
       const status=record?.marks.length===5?' · '+record.marks.filter(Boolean).length+'/5':record?.step?' · Fortsetzen':''
-      return [(n===1?'1.1 · Bruchteile bestimmen':'1.2 · Erweitern und Kürzen')+status,()=>changeChapter(n),n===(s.chapter||1)?'go':'quiet']
+      return ['1.'+n+' · '+chapterTitles[n]+status,()=>changeChapter(n),n===(s.chapter||1)?'go':'quiet']
     }))
 }
+function portrait(){return '<img class="portrait" src="'+sprites[12].toDataURL()+'">'}
+function greenhouse(animate=true){
+  if(animate)visitStart=performance.now()
+  panel.classList.add('placement','visit')
+  box.scrollTop=0
+}
 function nurseryIntro(){
-  const bridge=s.growth===8
-    ? '„Beim Frühstück hat die Nachbargruppe gefragt, ob sie auch Erdbeeren pflanzen kann.'
-    : '„Die Nachbargruppe möchte Erdbeeren und Blumen pflanzen.'
+  const bridge=s.growth===8?'„Die Erdbeeren beim Frühstück haben der Nachbargruppe geschmeckt!':'„Die Nachbargruppe möchte Erdbeeren pflanzen.'
   show('Mila · Kapitel 1.2','Ein Kasten für die Nachbargruppe',
-    '<img class="portrait" src="'+sprites[12].toDataURL()+'"><p>'+bridge+' Vor dem Gewächshaus ist noch Platz. Dort können wir die jungen Pflanzen gleich umtopfen.“</p>'+
-    '<p>„Zwei Drittel sollen Erdbeeren werden. Auf meinem Plan sind es acht von zwölf Plätzen. Passt das?“</p>'+
-    plan(3)+'<p>Prüfe Milas Plan. Danach stellst du den Kasten auf.</p>',
-    [['Plan untersuchen',next],['Lernweg',chapters,'quiet']])
+    portrait()+'<p>'+bridge+' Hier ist Platz für ihren Kasten. Zwei Drittel sollen Erdbeeren werden. Passen acht von zwölf Plätzen?“</p>',
+    [['Plan untersuchen',next]])
+  greenhouse()
 }
 
 // The first answer unlocks a site visit. Only the placement action commits
 // the garden change. A pending visit can be resumed from the chapter draft.
 let visitStart=0,placedAt=null
-function placing(){return panel.open && panel.classList.contains('placement')}
+function placing(){return panel.open && panel.classList.contains('placement') && !panel.classList.contains('visit')}
 function siteVisit(animate=true){
   const built=!!s.nursery
   if(animate){visitStart=performance.now();placedAt=null}
@@ -1542,10 +1567,11 @@ function siteView(ms){
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
   const area=Math.max(90,top-18)
-  const zoom=Math.max(scale,Math.min(width/463,area/375,1.9))
+  const near=chapter()===3
+  const zoom=Math.max(scale,near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
   const z=scale+(zoom-scale)*blend
-  const x=clamp(1050-width/(2*zoom),0,1585-width/zoom)
-  const y=clamp(329-area*.77/zoom,0,992-height/zoom)
+  const x=clamp((near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
+  const y=clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
   ctx.scale(z,z);ctx.translate(-leftEdge,-topEdge)
@@ -1555,7 +1581,11 @@ function siteView(ms){
   branches(windOn()?t:0)
   bed(t)
   if(s.growth===8)picnic(ctx,t)
-  if(!s.nursery){
+  if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
+  if(panel.classList.contains('visit')){
+    planter(ctx,t)
+    windowFlowers(ctx,t,(ms-waterStart)/1000)
+  }else if(!s.nursery){
     ctx.save()
     ctx.globalAlpha=blend
     ctx.beginPath()
@@ -1678,6 +1708,123 @@ function planterPhoto(){
   c.drawImage(bg,835,238,340,140,0,0,510,210)
   c.scale(1.5,1.5);c.translate(-835,-238)
   planter(c,0)
+}
+</script><script >// Chapter 1.3. All water amounts are fractions of a one-litre jug.
+const comparisons=[]
+const compareTopics=['Am Gewächshaus','Wasserstände','Gleiche Nenner','Gleiche Zähler','Gleicher Nenner','Selbst üben','Gießzeit','Kompetenzcheck']
+let waterStart=-Infinity
+function compare(phase,title,text,fields,solution,hints,extra={}){
+  comparisons.push({phase,title,text,fields,solution,hints,...extra})
+}
+function relation(phase,x,y,u,v,reason,tip,extra={}){
+  const answer=1+Math.sign(x*v-u*y)
+  const pair=frac(x,y)+' &nbsp; ? &nbsp; '+frac(u,v)
+  compare(phase,extra.title||'Setze das passende Zeichen',
+    (extra.lead||'')+'<div class="fractionView">'+pair+'</div>',
+    [{choices:['&lt;','=','&gt;']}],[answer],
+    [tip,reason,frac(x,y)+' '+['&lt;','=','&gt;'][answer]+' '+frac(u,v)+'<br>'+reason],
+    {relation:true,...extra})
+}
+function compareIntro(){
+  show('Mila · Kapitel 1.3','Welcher Krug reicht?',
+    portrait()+'<p>„Die Jungpflanzen am Fenster brauchen Wasser. Beide Krüge fassen einen Liter. In welchem ist mehr?“</p>',
+    [['Krüge vergleichen',next]])
+  greenhouse()
+}
+function compareBook(back){
+  show('Lernheft · 1.3','Brüche vergleichen',
+    '<p>Die offene Seite des Zeichens zeigt zur größeren Zahl. Die Spitze zeigt zur kleineren.</p>'+
+    '<p><b>Gleiche Nenner</b> · Je mehr gleich große Teile, desto größer der Anteil.</p><div class="fractionView">'+frac(3,8)+' &gt; '+frac(1,8)+'</div>'+
+    '<p><b>Gleiche positive Zähler</b> · Je mehr Teile ein Ganzes hat, desto kleiner ist jedes Teil.</p><div class="fractionView">'+frac(2,5)+' &lt; '+frac(2,3)+'</div>'+
+    '<p><b>Beides verschieden</b> · Erweitere auf denselben Nenner. Vergleiche dann die Zähler.</p><div class="fractionView">'+frac(2,3)+' = '+frac(8,12)+' &gt; '+frac(6,12)+' = '+frac(1,2)+'</div>'+
+    '<p>Vergleichst du Wassermengen, achte auch auf die Größe der Gefäße.</p>',[['Zurück',back]])
+}
+compare(1,'Zwei gleich große Krüge','Welcher Krug enthält mehr Wasser?',
+  [{choices:['Der linke Krug','Beide gleich viel','Der rechte Krug']}],[2],
+  ['Vergleiche die Wasserlinien.','Beide Krüge fassen gleich viel. Rechts steht das Wasser höher.','Rechts sind ¾ Liter, links ½ Liter. Drei Viertel sind mehr als zwei Viertel.'],{water:[1,2,3,4]})
+compare(1,'Auf gleicher Höhe','Links ist ein halber Liter. Stelle rechts genauso viel Wasser in Achteln ein.',
+  [{name:'Achtel rechts',range:8,start:1}],[4],
+  ['Vergleiche die Höhe des Wassers.','Erweitere ½ mit 4.','Vier Achtel sind genauso viel wie ein Halb.'],{water:[1,2,1,8],adjust:true})
+relation(2,5,8,3,8,'Fünf Achtel sind mehr als drei Achtel.','Die Teile sind gleich groß. Vergleiche die Zähler.',{lead:'Die offene Seite zeigt zur größeren Zahl. Die Spitze zeigt zur kleineren.',water:[5,8,3,8]})
+relation(2,2,7,6,7,'Zwei Siebtel sind weniger als sechs Siebtel.','Wie viele gleich große Teile nimmst du jeweils?')
+relation(3,1,4,1,2,'Ein Viertel ist halb so groß wie ein Halb.','Je mehr gleich große Teile, desto kleiner jedes Stück.',{water:[1,4,1,2],lead:'Beide Zähler sind gleich. Was passiert mit der Größe der Teile?'})
+relation(3,3,5,3,8,'Drei Fünftel sind mehr als drei Achtel, weil jedes Fünftel größer ist.','Du nimmst jeweils drei Stücke. Welche Stücke sind größer?')
+compare(4,'Dieselbe Einteilung','Erweitere beide Brüche auf Zwölftel.<div class="fractionView">'+frac(2,3)+' = '+frac('?',12)+' &nbsp; '+frac(3,4)+' = '+frac('?',12)+'</div>',
+  ['Zähler links','Zähler rechts'],[8,9],
+  ['Mit welchem Faktor wird jeder Nenner zu 12?','Erweitere links mit 4 und rechts mit 3.','⅔ = 8/12 und ¾ = 9/12. Jetzt sind die Teile gleich groß.'])
+relation(4,2,3,3,4,'8/12 ist kleiner als 9/12.','Nutze die Zwölftel aus der letzten Aufgabe.')
+relation(4,4,6,2,3,'Kürze 4/6 mit 2. Beide Brüche haben denselben Wert.','Auch ein Gleichheitszeichen ist möglich.')
+relation(5,5,6,7,9,'5/6 = 15/18 und 7/9 = 14/18.','18 ist ein gemeinsamer Nenner.')
+relation(5,3,10,2,5,'2/5 = 4/10. Drei Zehntel sind weniger.','Schreibe beide Brüche in Zehnteln.')
+compare(5,'Stimmt Milas Begründung?','„⅜ ist größer als ⅗, weil 8 größer ist als 5.“',
+  [{choices:['Ja, der größere Nenner entscheidet.','Nein, Achtel sind kleiner als Fünftel.','Nein, gleiche Zähler bedeuten Gleichheit.']}],[1],
+  ['Stelle dir zwei gleich große Beete vor.','Du wählst jeweils drei Teile. Welche sind kleiner?','Drei kleinere Stücke ergeben hier den kleineren Anteil. ⅜ < ⅗.'])
+compare(6,'Wasser für die Jungpflanzen','Wir brauchen mindestens ⅔ Liter. Nur ein Krug reicht. Welchen nimmst du?',
+  [{choices:['Links · ⅝ Liter','Rechts · ¾ Liter']}],[1],
+  ['Mindestens bedeutet genauso viel oder mehr.','Vergleiche in Vierundzwanzigsteln. Du brauchst 16/24 Liter.','⅝ = 15/24 reicht nicht. ¾ = 18/24 reicht für die Pflanzen.'],{irrigate:true})
+relation(7,4,9,7,9,'Vier Neuntel sind weniger als sieben Neuntel.','Vergleiche die Zähler.')
+relation(7,5,7,5,11,'Bei gleicher Anzahl sind Siebtel größer als Elftel.','Beide Zähler sind gleich.')
+relation(7,6,10,9,15,'Beide Brüche lassen sich zu ⅗ kürzen.','Kürze beide Brüche.')
+relation(7,7,12,3,5,'35/60 ist kleiner als 36/60.','Erweitere auf Sechzigstel.')
+compare(7,'Zwei Gießkannen','Eine 2-Liter-Kanne ist halb voll. Eine 1-Liter-Kanne ist zu ¾ gefüllt. Welche enthält mehr Wasser?',
+  [{choices:['Die 2-Liter-Kanne','Beide gleich viel','Die 1-Liter-Kanne']}],[0],
+  ['Die Kannen sind unterschiedlich groß.','Berechne zuerst die Menge in Litern.','Die halbe 2-Liter-Kanne enthält 1 Liter. Das ist mehr als ¾ Liter.'])
+function waterView(t,a){
+  const target=$('visual')
+  if(!target.firstChild)target.innerHTML='<div class="jugs">'+
+    '<div><canvas aria-hidden="true"></canvas><span></span></div>'.repeat(2)+'</div>'
+  const [x,y,u,v]=t.water
+  target.querySelectorAll('canvas').forEach((canvas,i)=>{
+    const [n,d]=i?[t.adjust?a:u,v]:[x,y]
+    pour(canvas,n,197,d)
+    canvas.nextSibling.innerHTML=frac(n,d)+' Liter'
+  })
+}
+function watering(){
+  const doneWater=!!s.watered
+  show('Mila · Gießzeit',doneWater?'Die Blüten öffnen sich':'Der rechte Krug reicht!',
+    portrait()+'<p>'+(doneWater?'„Schau ans Fenster! Jetzt blühen die Jungpflanzen. Zum Abschluss warten fünf Aufgaben ohne Hilfe.“':current().hints[2]+' Gieße die Töpfe am Fenster.')+'</p>',
+    [[doneWater?'Check starten':'Jetzt gießen',()=>{
+      if(doneWater)return next()
+      s.watered=true
+      waterStart=performance.now()
+      save();caption();tone(784);watering()
+    }]])
+  const pouring=doneWater && !stillAir.matches && performance.now()-waterStart<1600
+  greenhouse(!pouring)
+  if(pouring){
+    const button=box.querySelector('.go')
+    button.disabled=true
+    setTimeout(()=>{button.disabled=false},1600)
+  }
+}
+function windowFlowers(c,t,elapsed=3){
+  if(!s.watered)return
+  const time=stillAir.matches?3:elapsed
+  c.save()
+  const spots=[[1036,192],[1061,191],[1086,190],[1106,194],[1041,228],[1061,229],[1084,226],[1106,230]]
+  if(time<1.35){
+    c.save()
+    c.globalAlpha=Math.min(1,(1.35-time)*4)
+    c.translate(1121-65*time,133);c.rotate(-.53)
+    c.drawImage(inventory,635,941,300,305,-32,-32,64,64)
+    c.restore()
+    for(let i=0;i<32;i++){
+      const p=(time*2+i/32)%1
+      if(time<p*.5||time-p*.5>1)continue
+      const x=Math.round(1101-65*(time-p*.5)+Math.sin(i)*10), y=Math.round(146+78*p)
+      c.fillStyle='#267795';c.fillRect(x-1,y,5,7)
+      c.fillStyle='#cfffff';c.fillRect(x,y,3,5)
+    }
+  }
+  spots.forEach(([x,y],i)=>{
+    const k=clamp((time-.35-(7-i)*.112)*2.8,0,1)
+    if(!k)return
+    c.save();c.translate(x,y)
+    if(windOn())c.rotate(sway(t,x,y,'berry',i)*.028)
+    c.scale(k,k);c.drawImage(inventory,314,641,309,284,-12,-15,24,22);c.restore()
+  })
+  c.restore()
 }
 </script><script >const $=id=>document.getElementById(id),canvas=$('garden'),ctx=canvas.getContext('2d'),panel=$('panel'),box=$('body')
 const key='lindenhain-bruch-1',defaults={x:690,y:618,step:0,draft:{},chosen:[],attempts:[],music:0,sound:.35,wood:0,growth:0,marks:[],review:[]}
@@ -2131,7 +2278,7 @@ function breeze(t){
 }
 let lastBackdrop=-Infinity
 function draw(ms){
- if(placing()){
+ if(panel.open && panel.classList.contains('placement')){
    last=ms/1000;lastBackdrop=-Infinity
    siteView(ms);requestAnimationFrame(draw);return
  }
@@ -2151,13 +2298,14 @@ function draw(ms){
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
+ windowFlowers(ctx,t)
  if(s.nursery)layers.push([360,()=>planter(ctx,t)])
  if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
  branches(windTime,true)
  if(air)breeze(windTime)
- if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
+ if(!s.step&&chapter()===1){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }
 Promise.all([inventory.decode(),beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();growBranches();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))

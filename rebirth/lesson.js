@@ -430,14 +430,14 @@ function token(label) {
   return icon
 }
 function show(tag, title, html, actions = []) {
-  panel.classList.remove('placement')
+  panel.classList.remove('placement','visit')
   keys.clear()
   goal = null
   path = []
   walking = false
   box.innerHTML =
     '<canvas class="scene" aria-hidden="true"></canvas><small>' +
-    tag +
+    tag.replace(/(\d+ von \d+)$/, '<span style="white-space:nowrap">$1</span>') +
     '</small><h2>' +
     title +
     '</h2>' +
@@ -482,7 +482,7 @@ function success(label, detail) {
   )
 }
 function visit(i) {
-  if (i === 3 && s.chapter===2)return lesson()
+  if (i === 3 && chapter()>1)return lesson()
   if (i === 5 && s.growth === 8) return album()
   if (i < 2) return lesson()
   let [name, text] = [
@@ -520,9 +520,9 @@ function init() {
   panel.onclose = save
   $('quest').onclick = () => {
     if (!ready) return
-    if (continueToPlan()) return changeChapter(2)
-    if (s.draft.ok && !s.draft.more && current()?.nursery!==1) return next()
-    if (s.step || s.chapter===2) lesson()
+    if (canContinue()) return changeChapter(following())
+    if (s.draft.ok && !s.draft.more && current()?.nursery!==1 && !current()?.irrigate) return next()
+    if (s.step || chapter()>1) lesson()
     else go(0)
   }
   $('map').onclick = () => {
@@ -608,12 +608,12 @@ function init() {
 function current() {
   return s.extra || activeTasks()[s.step - 1] || activeTasks()[s.review[0]]
 }
-function continueToPlan() {
-  return s.chapter!==2 && s.step>tasks.length && !s.review.length
+function canContinue() {
+  return following() && s.step>activeTasks().length && !s.review.length
 }
 function stationLabel() {
   const list=activeTasks(), phase=list[s.step-1].phase
-  const name=(s.chapter===2?topics:phases)[phase]
+  const name=[null,phases,topics,compareTopics][chapter()][phase]
   const count=list.filter(t=>t.phase===phase).length
   const index=s.step-list.findIndex(t=>t.phase===phase)
   return count>1 ? name+' · '+index+' von '+count : name
@@ -624,15 +624,17 @@ function onward() {
   const upcoming=activeTasks()[s.step]
   if(!upcoming || upcoming.phase===current().phase) return 'Weiter'
   if(upcoming.phase===7) return 'Check starten'
-  if(s.chapter===2) return 'Weiter'
+  if(chapter()===3)return ['','','Gleiche Nenner','Gleiche Zähler','Gleichnamig machen','Selbst üben','Zum Gießen'][upcoming.phase]||'Weiter'
+  if(chapter()===2) return 'Weiter'
   return ['','','Brüche lesen','Bruchteile berechnen','Selbst üben','Zur Ernte','Zum Kita-Frühstück'][upcoming.phase] || 'Weiter'
 }
 function caption() {
   const second=s.chapter===2
   let label
-  if(!s.step) label=second?'Milas Pflanzplan':'Milas Naschgarten'
-  else if(continueToPlan()) label='Weiter zu 1.2'
-  else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':second?'Ergebnis · 1.2':'Ergebnis · 1.1'
+  if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen'][chapter()]
+  else if(current()?.irrigate && s.draft.ok) label=s.watered?'Check starten':'Jetzt gießen'
+  else if(canContinue()) label='Weiter zu 1.'+following()
+  else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':'Ergebnis · 1.'+chapter()
   else if(second && s.step===1 && s.draft.ok && !s.nursery) label='Kasten aufstellen'
   else if(s.extra || s.draft.more) label='Zusatzübung'
   else if(s.draft.ok) label=onward()
@@ -649,6 +651,7 @@ function next() {
   lesson()
 }
 function notebook(back) {
+  if(chapter()===3)return compareBook(back)
   if(s.chapter===2)return equivalentBook(back)
   show(
     'Lernheft · 1.1',
@@ -677,14 +680,18 @@ function photoDraw(table) {
   else bed(0, c)
 }
 function summary() {
-  const second=s.chapter===2
+  const second=chapter()===2, dest=following()
+  const invitation=!dest?'Die Jungpflanzen am Fenster blühen. Du hast alle Aufgaben in 1.3 bearbeitet.':
+    s.records?.[dest]?.step?'In Kapitel 1.'+dest+' kannst du direkt weitermachen.':
+    second?'„Der Pflanzkasten ist fertig. Hilfst du mir noch, die Jungpflanzen am Fenster zu gießen?“ – Mila':
+    '„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila'
   let score = s.marks.filter(Boolean).length
   const entries = s.marks
     .map(
       (ok, i) =>
         '<p>' +
         (ok ? '✓ ' : '↻ ') +
-        (second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
+        (chapter()===3?['Gleiche Nenner','Gleiche Zähler','Gleichwertigkeit','Gemeinsamer Nenner','Bezugsgröße']:second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
           'Begriffe',
           'Flächen',
           'Anteil mit Siebteln',
@@ -699,7 +706,7 @@ function summary() {
     )
     .join('')
   show(
-    second?'Kapitel 1.2 · Erstversuch':'Kapitel 1.1 · Erstversuch',
+    'Kapitel 1.'+chapter()+' · Erstversuch',
     score +
       ' / 5 · ' +
       (score === 5
@@ -707,9 +714,9 @@ function summary() {
         : score === 4
           ? 'Lernziel erreicht'
           : 'Weiter festigen'),
-    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':(s.records?.[2]?.step?'<p>Dein Pflanzplan in Kapitel 1.2 ist gespeichert. Dort kannst du weitermachen.</p>':'<p>„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila</p>')),
+    '<div class="results">'+entries+'</div><p>'+invitation+'</p>',
     [
-      ...(!second ? [['Weiter zu 1.2',()=>changeChapter(2)]] : []),
+      ...(dest ? [['Weiter zu 1.'+dest,()=>changeChapter(dest)]] : []),
       ...(s.review.length
         ? [
             [
@@ -720,11 +727,11 @@ function summary() {
                 save()
                 lesson()
               },
-              second?'go':'quiet',
+              dest?'quiet':'go',
             ],
           ]
         : []),
-      ...(second ? [['Lernweg',chapters,'quiet']] : []),
+      ...(chapter()>1 ? [['Lernweg',chapters,!dest&&!s.review.length?'go':'quiet']] : []),
       ['Lernheft', () => notebook(summary), 'quiet'],
       ['Zum Garten', done, 'quiet'],
     ],
@@ -748,6 +755,7 @@ function chart(a, b, circle = false) {
         '</div>'
 }
 function lesson() {
+  if(chapter()===3&&!s.step)return compareIntro()
   if(s.chapter===2&&!s.step)return nurseryIntro()
   if (!s.step)
     return show(
@@ -776,8 +784,9 @@ function lesson() {
       ? 'Check ohne Hilfe · ' + (s.step - checkStart()) + ' / 5'
       : s.extra
         ? 'Noch ein Versuch mit neuen Zahlen'
-        : (s.chapter===2?'1.2':'1.1')+' · '+stationLabel()
+        : '1.'+chapter()+' · '+stationLabel()
   if (d.ok) {
+    if(t.irrigate)return watering()
     if(t.nursery===1)return siteVisit()
     const table = t.growth === 8
     show(
@@ -849,7 +858,7 @@ function lesson() {
     if (f.tiles || f.pots || f.choices) {
       html +=
         '<div class="' +
-        (f.choices ? 'choices' : 'plate') +
+        (t.relation?'choices signs':f.choices ? 'choices' : 'plate') +
         '" style="grid-template-columns:repeat(' +
         (f.tiles || 4) +
         ',1fr)">' +
@@ -932,6 +941,7 @@ function lesson() {
   function render() {
     const [a, b] = vals
     const factor=t.divider ? [1,2,4][a-1] : null
+    if(t.water)waterView(t,a)
     if(t.divider){
       $('visual').innerHTML=plan(3*factor)+'<div class="fractionView">'+frac(2,3)+' = '+frac(2*factor,3*factor)+'</div>'
       $('in0').setAttribute('aria-valuetext',factor+' Teile je Drittel')
@@ -958,6 +968,8 @@ function lesson() {
         f = t.fields[i],
         yes = f.choices ? vals[i] === j : picked.includes(j)
       el.setAttribute('aria-pressed', yes)
+      if(t.relation)el.setAttribute('aria-label',['kleiner als','gleich','größer als'][j])
+      else if(f.choices)el.setAttribute('aria-label',f.choices[j])
       if(t.nursery===3){
         el.setAttribute('aria-label','Gruppe '+(j+1)+(yes?' · 2 Erdbeerpflanzen':' · 2 Blütenpflanzen'))
         el.innerHTML='<span class="pair">'+('<i class="'+(yes?'fruitSlot':'bloomSlot')+'"></i>').repeat(2)+'</span>'
@@ -1063,7 +1075,9 @@ function lesson() {
         msg = 'Dein Anteil muss kleiner als das Ganze sein.'
       else if (t.rest && v === (t.g / t.b) * t.a)
         msg = 'Das ist der Anteil. Ziehe ihn noch vom Ganzen ab.'
-      else if (t.mix && vals[0] + vals[1] !== 2000)
+      else if(t.relation && v!==1 && t.solution[0]!==1 && d.errors===1)
+        msg+=' Die Spitze zeigt zur kleineren Zahl.'
+      if (t.mix && vals[0] + vals[1] !== 2000)
         msg = 'Die beiden Mengen müssen zusammen 2 000 ml ergeben.'
       else if (t.growth === 8 && vals[0] + vals[1] !== 24)
         msg = 'Prüfe, ob jedes der 24 Kinder eine Portion bekommt.'
@@ -1087,7 +1101,7 @@ function lesson() {
           : t.picture
             ? vals[0] + ' von ' + vals[1] + ' Teilen sind grün.'
             : t.hints[2]
-    if(s.chapter===2)d.explain=t.hints[2]
+    if(chapter()>1)d.explain=t.hints[2]
     if(t.source){
       const [x,y]=t.source,[u,v]=t.solution
       d.explain='<div class="fractionView">'+frac(x,y)+' = '+frac(u,v)+'</div>'+t.hints[2]
