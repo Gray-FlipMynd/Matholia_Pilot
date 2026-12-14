@@ -87,7 +87,7 @@ function go(i){
 canvas.onpointerdown=e=>{
  if(!ready||panel.open)return
  let x=left+e.clientX/scale,y=viewY+e.clientY/scale
- let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
+ let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(y-Y+(name==='Mila'?55:0))<h)
  if((s.dispenser||gathering())&&x>208&&x<322&&y>770&&y<824){visit(5);return}
  if(s.nursery&&x>890&&x<1120&&y>285&&y<363)i=3
  if(x>236&&x<294&&y>748&&y<792)i=5
@@ -217,6 +217,8 @@ const shade=document.createElement('canvas')
 shade.width=793
 shade.height=496
 const ink=shade.getContext('2d')
+// The user's explicit choice applies only to actors, never camera or wind.
+function actorsOn(){return s.actorMotion ?? !stillAir.matches}
 function windOn(){return s.wind ?? !stillAir.matches}
 function gust(t,x,y){
  // A broad front follows the path, with a second, oblique ripple.

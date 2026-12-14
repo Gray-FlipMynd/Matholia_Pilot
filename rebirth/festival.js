@@ -83,7 +83,7 @@ function pulse(time,duration){
   return time>0&&time<duration?Math.sin(Math.PI*time/duration)**2:0
 }
 function act(c,art,pose,t,id,{nod=0,wave=0,tilt=0}={}){
-  if(stillAir.matches){c.drawImage(art,0,0);return}
+  if(!actorsOn()){c.drawImage(art,0,0);return}
   const {body,head,closed,arm}=actorParts(art,pose)
   const [x,y]=pose.neck,phase=t+id*1.73
   const blink=(phase%(3.7+id%5*.41))<.145
@@ -107,14 +107,14 @@ let milaNear=false,milaGreeting=-Infinity
 function gardenActor(frame,x,y,size,reverse,t){
   const mila=frame===12
   if(mila){
-    const near=!stillAir.matches&&Math.hypot(s.x-x,s.y-y)<130
+    const near=actorsOn()&&Math.hypot(s.x-x,s.y-y)<130
     if(near&&!milaNear&&!panel.open)milaGreeting=t
     milaNear=near&&!panel.open
     if(near)reverse=s.x<x
   }
   const elapsed=t-milaGreeting
   const beat=elapsed<2?elapsed:t%13
-  const wave=mila&&!stillAir.matches&&beat<1.25
+  const wave=mila&&actorsOn()&&beat<1.25
   const pose=mila?(wave?actorPoses.wave:actorPoses.child):[actorPoses.front,actorPoses.side,actorPoses.back][frame/4]
   ctx.save();ctx.translate(x,y);ctx.scale((reverse?-1:1)*size/156,size/156);ctx.translate(-78,-156)
   act(ctx,sprites[wave?13:frame],pose,t,mila?15:16,{
@@ -128,7 +128,7 @@ function celebrating(){return s.served && (chapter()===6?s.marks:s.records?.[6]?
 // The feet stay planted. Look at the partner, then answer their wave.
 // A toast starts with the group receiving the drink and travels down the row.
 function guest(c,id,x,y,size,t,served=false,delay=0){
-  const moving=!stillAir.matches, elapsed=Math.floor(id/4)===lastTable?t-toastStart-delay:Infinity
+  const moving=actorsOn(), elapsed=Math.floor(id/4)===lastTable?t-toastStart-delay:Infinity
   const received=served&&(!moving||elapsed>=.45)
   const period=12.4+Math.floor(id/2)%3*.83
   const beat=moving?(t+Math.floor(id/2)*3.91)%period:0
@@ -240,7 +240,7 @@ function pavilionGuests(c,t,layers){
   stack.push([828,()=>foreground(furniture)])
   for(const {x,y,id,group,served,delay} of queue){
     stack.push([y,()=>guest(c,id,x,y,group?62+id%3*3:66,t,served,delay)])
-    if(!stillAir.matches&&served&&group===lastTable){
+    if(actorsOn()&&served&&group===lastTable){
       const p=(t-toastStart-delay)/.45
       if(p>=0&&p<1){
         const end=x+(x>265?-12:12)
@@ -292,7 +292,7 @@ function pourRound(){
       save();caption()
       for(let j=0;j<4;j++)setTimeout(()=>tone(440+65*j),j*150)
       serveGroup()
-      if(!stillAir.matches){
+      if(actorsOn()){
         for(const button of box.querySelectorAll('.actions button')){
           button.disabled=true
           setTimeout(()=>button.disabled=false,950)
@@ -315,4 +315,36 @@ function gardenParty(){
     [['Zum Ergebnis',()=>{s.partySeen=true;save();caption();summary()}]])
   focusSite()
   ;[392,494,587,784,659,784].forEach((n,i)=>setTimeout(()=>{if(panel.open&&panel.classList.contains('visit'))tone(n,.14,.58)},180*i))
+}
+
+// A conversation can cover the garden before Mila finishes waving.
+// Use the same joints in her portrait and in the settings preview.
+function animatePortrait(image,preview=false){
+  const view=document.createElement('canvas')
+  view.width=view.height=156
+  view.className='portrait'
+  view.setAttribute('aria-hidden','true')
+  view.style.cssText='pointer-events:none;cursor:default'
+  if(preview)view.style.cssText+=';width:70px;height:80px;margin:0'
+  image.replaceWith(view)
+  const c=view.getContext('2d')
+  let start=performance.now(),last=-Infinity,previous
+  function frame(now){
+    if(!view.isConnected||!panel.open)return
+    const enabled=actorsOn()
+    if(enabled!==previous){
+      previous=enabled;start=now;last=-Infinity
+      if(preview)$('motionState').textContent=(s.actorMotion==null?'System · ':'')+(enabled?'Aktiv':'Aus')
+    }
+    if(last===-Infinity||(enabled&&now-last>=40)){
+      last=now
+      const t=(now-start)/1000,beat=preview?t%3.6:t
+      const wave=enabled&&beat<1.25
+      c.clearRect(0,0,156,156)
+      act(c,sprites[wave?13:12],wave?actorPoses.wave:actorPoses.child,t,15,
+        {wave:wave?beat/1.25:0,nod:pulse(beat-1.3,.55)})
+    }
+    requestAnimationFrame(frame)
+  }
+  frame(start)
 }

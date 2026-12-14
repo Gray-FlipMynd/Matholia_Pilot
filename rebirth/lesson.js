@@ -456,6 +456,8 @@ function show(tag, title, html, actions = []) {
     box.lastChild.append(b)
   }
   if (!panel.open) panel.showModal()
+  const mila=box.querySelector('img.portrait')
+  if(mila)animatePortrait(mila)
   box.scrollTop = 0
 }
 function done() {
@@ -551,6 +553,10 @@ function init() {
     show(
       'Project Bloom',
       'Einstellungen',
+      '<div style="display:flex;align-items:center;gap:6px"><span id="motionPreview"></span>'+
+      '<div style="flex:1;min-width:0"><label for="actorMotion" style="display:block;margin:0">Figurenanimationen</label>'+
+      '<select id="actorMotion" style="width:100%;font-size:16px"><option value="auto">Automatisch</option><option value="on">Immer an</option><option value="off">Aus</option></select>'+
+      '<div style="font-size:15px" role="status" id="motionState"></div></div></div>'+
       '<label>Wind und Blattschatten<input type="checkbox" id="wind" style="width:24px;height:24px;accent-color:#22604e"></label>' +
       ['Musik', 'Effekte']
         .map(
@@ -595,6 +601,16 @@ function init() {
         ['Fertig', done],
       ],
     )
+    const motion=$('actorMotion')
+    motion.value=s.actorMotion==null?'auto':s.actorMotion?'on':'off'
+    motion.onchange=()=>{
+      for(const state of [s,s.original].filter(Boolean)){
+        if(motion.value==='auto')delete state.actorMotion
+        else state.actorMotion=motion.value==='on'
+      }
+      save()
+    }
+    animatePortrait($('motionPreview'),true)
     $('wind').checked = windOn()
     $('wind').onchange = e => {
       s.wind = e.target.checked
