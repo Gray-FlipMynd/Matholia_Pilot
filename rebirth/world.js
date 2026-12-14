@@ -87,6 +87,7 @@ canvas.onpointerdown=e=>{
  if(!ready||panel.open)return
  let x=left+e.clientX/scale,y=viewY+e.clientY/scale
  let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
+ if(s.nursery&&x>890&&x<1120&&y>285&&y<363)i=3
  if(x>236&&x<294&&y>748&&y<792)i=5
  if(Math.hypot(x-842,y-500)<34)i=0
  if(i>=0)go(i);else route(x,y)
@@ -465,6 +466,7 @@ function draw(ms){
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
+ if(s.nursery)layers.push([360,()=>planter(ctx,t)])
  if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()

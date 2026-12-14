@@ -1,4 +1,4 @@
-# Lindenhain · Milas Naschgarten · Kapitel 1.1
+# Lindenhain · Milas Naschgarten · Kapitel 1.1 und 1.2
 
 Diese eigenständige Szene liegt getrennt vom bisherigen Pilotprojekt. Öffne die Datei Lindenhain.html aus dem Repository-Stamm im Browser. Sie enthält alle Grafiken und Töne und benötigt keine Verbindung. Die Quelldateien in diesem Unterordner lassen sich auch über einen lokalen Webserver mit index.html starten.
 
@@ -17,3 +17,9 @@ python rebirth/tests/routes.py
 ```
 
 world.js enthält Bewegung, Wegsuche, Kamera, Ton und Speichern. lesson.js enthält die Lernsequenz sowie die Ortsdialoge. Der Build bettet beide Skripte und drei WebP-Grafiken ein. Die Tests schreiben temporäre Screenshots nach /tmp.
+
+## Kapitel 1.2 · Erweitern und Kürzen
+
+Nach dem ersten Kompetenzcheck führt „Weiter zu 1.2“ zum Pflanzkasten am Gewächshaus. Über „Lindenhain“ und „Lernweg“ sind beide Kapitel auch direkt erreichbar. Die Lernstände bleiben beim Wechsel getrennt erhalten, die Gartenwelt ist gemeinsam. Der vorhandene Spielstand aus 1.1 wird beim ersten Wechsel übernommen. Der Neustart in den Einstellungen setzt beide Kapitel zurück.
+
+Die 19 Aufgaben in equivalence.js umfassen 14 Lernaufgaben und fünf unabhängige Checkaufgaben. „python rebirth/tests/equivalence.py“ prüft den Wechsel, die Speicherung, die Auswahl von Pflanzplätzen und die Nacharbeit. „python rebirth/tests/visual.py“ prüft beide Kapitel auf vier Bildschirmbreiten.

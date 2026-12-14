@@ -47,14 +47,17 @@ with sync_playwright() as p:
         page.set_viewport_size(dict(width=w,height=h))
         overflow = page.evaluate('''() => {
           const errors=[]
-          for(s.step=0;s.step<=tasks.length;s.step++){
+          for(const chapter of [1,2]){
+          s.chapter=chapter
+          for(s.step=0;s.step<=activeTasks().length;s.step++){
             s.draft={};lesson()
             const r=panel.getBoundingClientRect()
             const u=Math.min(.48,innerWidth*.00072,innerHeight*.0006)
             if(r.left<105*u || r.right+144*u>innerWidth ||
                r.top<96*u || r.bottom+116*u>innerHeight)errors.push('frame '+s.step)
             if(box.scrollWidth>box.clientWidth+1)errors.push(s.step)
-            if([13,26,28].includes(s.step) && box.scrollHeight>box.clientHeight+1)errors.push("height "+s.step)
+            if(chapter===1 && [13,26,28].includes(s.step) && box.scrollHeight>box.clientHeight+1)errors.push("height "+s.step)
+          }
           }
           return errors
         }''')

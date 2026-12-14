@@ -481,6 +481,7 @@ function success(label, detail) {
   )
 }
 function visit(i) {
+  if (i === 3 && s.chapter===2)return lesson()
   if (i === 5 && s.growth === 8) return album()
   if (i < 2) return lesson()
   let [name, text] = [
@@ -517,7 +518,7 @@ function init() {
   $('close').onclick = done
   panel.onclose = save
   $('quest').onclick = () => {
-    if (ready) s.step ? lesson() : go(0)
+    if (ready) (s.step||s.chapter===2) ? lesson() : go(0)
   }
   $('map').onclick = () => {
     if (!ready) return
@@ -525,14 +526,14 @@ function init() {
       'Lindenhain',
       'Wohin möchtest du?',
       '<p>Tippe auf einen Ort oder laufe mit WASD oder den Pfeiltasten. Mit E untersuchst du den nächsten Ort.</p>',
-      zones.map(([n], i) => [
+      [['Lernweg',chapters],...zones.map(([n], i) => [
         n,
         () => {
           done()
           go(i)
         },
-        i ? 'quiet' : 'go',
-      ]),
+        'quiet',
+      ])],
     )
   }
   $('options').onclick = () => {
@@ -600,18 +601,22 @@ function init() {
   }
 }
 function current() {
-  return s.extra || tasks[s.step - 1] || tasks[s.review[0]]
+  return s.extra || activeTasks()[s.step - 1] || activeTasks()[s.review[0]]
 }
 function caption() {
+  if(s.chapter===2){
+    $('title').textContent=!s.step?'Milas Pflanzplan':s.step>equivalence.length?'Ergebnis · 1.2':topics[current().phase]
+    return
+  }
   $('title').textContent = !s.step
     ? 'Milas Naschgarten'
-    : s.step > tasks.length
-      ? 'Mein Lernheft'
+    : s.step > activeTasks().length
+      ? 'Ergebnis · 1.1'
       : phases[current().phase]
 }
 function next() {
   if (s.extra) delete s.extra
-  if (s.step > tasks.length) s.review.shift()
+  if (s.step > activeTasks().length) s.review.shift()
   else s.step++
   s.draft = {}
   save()
@@ -619,6 +624,7 @@ function next() {
   lesson()
 }
 function notebook(back) {
+  if(s.chapter===2)return equivalentBook(back)
   show(
     'Lernheft · 1.1',
     'Einen Bruchteil bestimmen',
@@ -646,28 +652,29 @@ function photoDraw(table) {
   else bed(0, c)
 }
 function summary() {
+  const second=s.chapter===2
   let score = s.marks.filter(Boolean).length
   const entries = s.marks
     .map(
       (ok, i) =>
         '<p>' +
         (ok ? '✓ ' : '↻ ') +
-        [
+        (second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
           'Begriffe',
           'Flächen',
           'Anteil mit Siebteln',
           'Anteil mit Achteln',
           'Restmenge',
-        ][i] +
+        ])[i] +
         (ok
           ? ''
           : ' · ' +
-            (s.review.includes(i + checkpoint) ? 'üben' : 'nachgeholt')) +
+            (s.review.includes(i + checkStart()) ? 'üben' : 'nachgeholt')) +
         '</p>',
     )
     .join('')
   show(
-    'Kapitel 1.1 · Erstversuch',
+    second?'Kapitel 1.2 · Erstversuch':'Kapitel 1.1 · Erstversuch',
     score +
       ' / 5 · ' +
       (score === 5
@@ -675,7 +682,7 @@ function summary() {
         : score === 4
           ? 'Lernziel erreicht'
           : 'Weiter festigen'),
-    entries + '<p>Dein Naschgarten bleibt erhalten.</p>',
+    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':'<p>Als Nächstes lernt Mila, Brüche zu erweitern und zu kürzen.</p>'),
     [
       ...(s.review.length
         ? [
@@ -689,6 +696,7 @@ function summary() {
             ],
           ]
         : []),
+      ...(!second ? [['Weiter zu 1.2',()=>changeChapter(2),s.review.length?'quiet':'go']] : [['Lernweg',chapters,'quiet']]),
       ['Lernheft', () => notebook(summary), 'quiet'],
       ['Zum Garten', done, 'quiet'],
     ],
@@ -712,6 +720,7 @@ function chart(a, b, circle = false) {
         '</div>'
 }
 function lesson() {
+  if(s.chapter===2&&!s.step)return nurseryIntro()
   if (!s.step)
     return show(
       'Mila · Kapitel 1.1',
@@ -728,7 +737,7 @@ function lesson() {
         },
       ]),
     )
-  const review = s.step > tasks.length
+  const review = s.step > activeTasks().length
   if (review && (!s.review.length || !s.revising)) return summary()
   const t = current(),
     d = s.draft,
@@ -736,16 +745,16 @@ function lesson() {
   const tag = review
     ? 'Nacharbeiten'
     : exam
-      ? 'Check ohne Hilfe · ' + (s.step - checkpoint) + ' / 5'
+      ? 'Check ohne Hilfe · ' + (s.step - checkStart()) + ' / 5'
       : s.extra
         ? 'Noch ein Versuch mit neuen Zahlen'
-        : t.phase + 1 + ' / 8 · ' + phases[t.phase]
+        : s.chapter===2 ? '1.2 · '+topics[t.phase] : t.phase + 1 + ' / 8 · ' + phases[t.phase]
   if (d.ok) {
     const table = t.growth === 8
     show(
       tag,
-      t.growth ? stages[t.growth] : 'Richtig gelöst!',
-      (t.growth
+      t.nursery ? ['','Der Kasten steht bereit','Acht Erdbeerpflanzen','Zwölf Plätze belegt','Der Pflanzplan stimmt!'][t.nursery] : t.growth ? stages[t.growth] : 'Richtig gelöst!',
+      (t.growth || t.nursery
         ? '<canvas id="photo" width="510" height="210"></canvas>'
         : '') +
         success(
@@ -757,7 +766,7 @@ function lesson() {
           : ''),
       [
         [
-          table ? 'Check starten' : d.more ? 'Noch einmal selbst' : 'Weiter',
+          table || t.nursery===4 ? 'Check starten' : d.more ? 'Noch einmal selbst' : 'Weiter',
           () => {
             if (d.more) {
               s.extra = d.more
@@ -767,11 +776,12 @@ function lesson() {
             } else next()
           },
         ],
-        ...(t.growth
+        ...(t.growth || t.nursery
           ? [
               [
                 'Garten ansehen',
                 () => {
+                  if(t.nursery){done();route(1100,398);return}
                   focusBed = true
                   done()
                 },
@@ -782,6 +792,7 @@ function lesson() {
       ],
     )
     if(t.mix||t.growth===7)box.querySelector('.success').classList.add(t.mix?'drink':'harvest')
+    if(t.nursery)planterPhoto()
     if (t.growth) photoDraw(table)
     return
   }
@@ -792,10 +803,10 @@ function lesson() {
     pots = (d.pots ??= [0, 0, 0, 0])
   const plant = 'var(--pot)'
   let html =
-    '<div class="track" style="--pos:'+Math.min(100,100*s.step/tasks.length)+'%"><progress aria-label="Lernfortschritt" max="' +
-    tasks.length +
+    '<div class="track" style="--pos:'+Math.min(100,100*s.step/activeTasks().length)+'%"><progress aria-label="Lernfortschritt" max="' +
+    activeTasks().length +
     '" value="' +
-    Math.min(tasks.length, s.step) +
+    Math.min(activeTasks().length, s.step) +
     '"></progress></div><section>' +
     t.text +
     '</section>'
@@ -889,6 +900,11 @@ function lesson() {
   }
   function render() {
     const [a, b] = vals
+    const factor=t.divider ? [1,2,4][a-1] : null
+    if(t.divider){
+      $('visual').innerHTML=plan(3*factor)+'<div class="fractionView">'+frac(2,3)+' = '+frac(2*factor,3*factor)+'</div>'
+      $('in0').setAttribute('aria-valuetext',factor+' Teile je Drittel')
+    }
     if (t.lab)
       $('visual').innerHTML =
         frac(a, b) + (a <= b ? chart(a, b) : ' Mehr als ein ganzes Beet.')
@@ -904,14 +920,18 @@ function lesson() {
     }
     box
       .querySelectorAll('output')
-      .forEach((el, i) => (el.textContent = vals[i] + (t.mix ? ' ml' : '')))
+      .forEach((el, i) => (el.textContent = t.divider ? factor : vals[i] + (t.mix ? ' ml' : '')))
     box.querySelectorAll('[data-j]').forEach((el) => {
       let j = +el.dataset.j,
         i = +el.dataset.field,
         f = t.fields[i],
         yes = f.choices ? vals[i] === j : picked.includes(j)
       el.setAttribute('aria-pressed', yes)
-      if (!f.choices)
+      if(t.nursery===3){
+        el.setAttribute('aria-label','Gruppe '+(j+1)+(yes?' · 2 Erdbeerpflanzen':' · 2 Blütenpflanzen'))
+        el.innerHTML='<span class="pair">'+('<i class="'+(yes?'fruitSlot':'bloomSlot')+'"></i>').repeat(2)+'</span>'
+        $('count').textContent=2*a+' Erdbeeren · '+(12-2*a)+' Blütenpflanzen'
+      }else if (!f.choices)
         el.innerHTML = f.berries
           ? '<span class="berries">' + '<i></i>'.repeat(12) + '</span>'
           : f.pots || f.potsImage
@@ -986,8 +1006,9 @@ function lesson() {
     const k = vals.findIndex((v, i) => t.solution[i] !== v),
       ok = k === -1
     s.attempts.push({
+      chapter:s.chapter||1,
       step: s.step,
-      values: [...vals],
+      values: t.divider ? [[1,2,4][vals[0]-1]] : [...vals],
       help: d.h || 0,
       book: !!d.book,
       correct: ok,
@@ -1015,6 +1036,13 @@ function lesson() {
         msg = 'Die beiden Mengen müssen zusammen 2 000 ml ergeben.'
       else if (t.growth === 8 && vals[0] + vals[1] !== 24)
         msg = 'Prüfe, ob jedes der 24 Kinder eine Portion bekommt.'
+      if(t.source){
+        const [x,y]=t.source,[u,v]=vals
+        if(!Number.isInteger(u)||!Number.isInteger(v)||u<1||v<1)msg='Verwende positive ganze Zahlen.'
+        else if(u*y===v*x)msg=t.reduce?'Der Anteil stimmt. Zähler und Nenner haben noch einen gemeinsamen Teiler.':'Der Wert stimmt. Prüfe, mit welchem Faktor du erweitern sollst.'
+        else if(u-x===v-y)msg='Du hast oben und unten dieselbe Zahl addiert oder abgezogen. So ändert sich der Anteil.'
+        else msg='Der Anteil hat sich geändert. '+(t.reduce?'Teile beide Zahlen durch denselben Teiler.':'Verwende oben und unten denselben Faktor.')
+      }
       if ($('in' + k)) $('in' + k).focus()
       return failMsg(msg)
     }
@@ -1028,11 +1056,18 @@ function lesson() {
           : t.picture
             ? vals[0] + ' von ' + vals[1] + ' Teilen sind grün.'
             : t.hints[2]
+    if(s.chapter===2)d.explain=t.hints[2]
+    if(t.source){
+      const [x,y]=t.source,[u,v]=t.solution
+      d.explain='<div class="fractionView">'+frac(x,y)+' = '+frac(u,v)+'</div>'+t.hints[2]
+    }
+    if(t.nursery)s.nursery=t.nursery
+    if(t.nursery===3)s.berryPairs=picked.slice()
     if (t.growth) s.growth = t.growth
     if (t.g && !review && !s.extra && (d.errors || d.h || d.book))
       d.more = calc(t.g + 2 * t.b, t.a, t.b, t.rest, { phase: t.phase })
     tone(659)
-    if (t.growth)
+    if (t.growth||t.nursery)
       [784, 988, 1175].forEach((f, i) =>
         setTimeout(() => tone(f), 160 * (i + 1)),
       )
