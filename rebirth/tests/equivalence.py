@@ -11,7 +11,7 @@ with sync_playwright() as pw:
   t.on('pageerror',lambda e: errors.append(str(e)))
   t.goto(Path('Lindenhain.html').resolve().as_uri())
   t.wait_for_function('ready')
-  def click(label):t.get_by_text(label,exact=True).click()
+  def click(label):t.locator('#panel').get_by_text(label,exact=True).click()
   if w==390:
    t.evaluate('()=>{s.step=34;s.growth=8;s.marks=[true,true,true,true,true];lesson()}')
    click('Weiter zu 1.2')

@@ -519,7 +519,11 @@ function init() {
   $('close').onclick = done
   panel.onclose = save
   $('quest').onclick = () => {
-    if (ready) (s.step||s.chapter===2) ? lesson() : go(0)
+    if (!ready) return
+    if (continueToPlan()) return changeChapter(2)
+    if (s.draft.ok && !s.draft.more && current()?.nursery!==1) return next()
+    if (s.step || s.chapter===2) lesson()
+    else go(0)
   }
   $('map').onclick = () => {
     if (!ready) return
@@ -604,20 +608,36 @@ function init() {
 function current() {
   return s.extra || activeTasks()[s.step - 1] || activeTasks()[s.review[0]]
 }
+function continueToPlan() {
+  return s.chapter!==2 && s.step>tasks.length && !s.review.length
+}
+function stationLabel() {
+  const list=activeTasks(), phase=list[s.step-1].phase
+  const name=(s.chapter===2?topics:phases)[phase]
+  const count=list.filter(t=>t.phase===phase).length
+  const index=s.step-list.findIndex(t=>t.phase===phase)
+  return count>1 ? name+' · '+index+' von '+count : name
+}
+function onward() {
+  if(s.step>activeTasks().length) return 'Weiter'
+  if(s.draft.more) return 'Noch einmal selbst'
+  const upcoming=activeTasks()[s.step]
+  if(!upcoming || upcoming.phase===current().phase) return 'Weiter'
+  if(upcoming.phase===7) return 'Check starten'
+  if(s.chapter===2) return 'Weiter'
+  return ['','','Brüche lesen','Bruchteile berechnen','Selbst üben','Zur Ernte','Zum Kita-Frühstück'][upcoming.phase] || 'Weiter'
+}
 function caption() {
-  if(s.chapter===2){
-    if(s.step===1&&s.draft.ok&&!s.nursery){
-      $('title').textContent='Kasten aufstellen'
-      return
-    }
-    $('title').textContent=!s.step?'Milas Pflanzplan':s.step>equivalence.length?'Ergebnis · 1.2':topics[current().phase]
-    return
-  }
-  $('title').textContent = !s.step
-    ? 'Milas Naschgarten'
-    : s.step > activeTasks().length
-      ? 'Ergebnis · 1.1'
-      : phases[current().phase]
+  const second=s.chapter===2
+  let label
+  if(!s.step) label=second?'Milas Pflanzplan':'Milas Naschgarten'
+  else if(continueToPlan()) label='Weiter zu 1.2'
+  else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':second?'Ergebnis · 1.2':'Ergebnis · 1.1'
+  else if(second && s.step===1 && s.draft.ok && !s.nursery) label='Kasten aufstellen'
+  else if(s.extra || s.draft.more) label='Zusatzübung'
+  else if(s.draft.ok) label=onward()
+  else label=stationLabel()
+  $('title').textContent=label
 }
 function next() {
   if (s.extra) delete s.extra
@@ -687,21 +707,24 @@ function summary() {
         : score === 4
           ? 'Lernziel erreicht'
           : 'Weiter festigen'),
-    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':'<p>Die Nachbargruppe möchte selbst pflanzen. Prüfe mit Mila den Plan für ihren Kasten am Gewächshaus.</p>'),
+    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':(s.records?.[2]?.step?'<p>Dein Pflanzplan in Kapitel 1.2 ist gespeichert. Dort kannst du weitermachen.</p>':'<p>„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila</p>')),
     [
+      ...(!second ? [['Weiter zu 1.2',()=>changeChapter(2)]] : []),
       ...(s.review.length
         ? [
             [
               'Fehler nacharbeiten',
               () => {
                 s.revising = true
+                caption()
                 save()
                 lesson()
               },
+              second?'go':'quiet',
             ],
           ]
         : []),
-      ...(!second ? [['Weiter zu 1.2',()=>changeChapter(2),s.review.length?'quiet':'go']] : [['Lernweg',chapters,'quiet']]),
+      ...(second ? [['Lernweg',chapters,'quiet']] : []),
       ['Lernheft', () => notebook(summary), 'quiet'],
       ['Zum Garten', done, 'quiet'],
     ],
@@ -753,7 +776,7 @@ function lesson() {
       ? 'Check ohne Hilfe · ' + (s.step - checkStart()) + ' / 5'
       : s.extra
         ? 'Noch ein Versuch mit neuen Zahlen'
-        : s.chapter===2 ? '1.2 · '+topics[t.phase] : t.phase + 1 + ' / 8 · ' + phases[t.phase]
+        : (s.chapter===2?'1.2':'1.1')+' · '+stationLabel()
   if (d.ok) {
     if(t.nursery===1)return siteVisit()
     const table = t.growth === 8
@@ -768,11 +791,13 @@ function lesson() {
           d.explain,
         ) +
         (table
-          ? '<p>„Die Erdbeeren aus unserem eigenen Garten!“ – Mila</p><p>Dein Frühstück ist im Album am Gartentisch. Zum Abschluss folgen fünf Aufgaben ohne Hilfe.</p>'
-          : ''),
+          ? '<p>„Die Erdbeeren aus unserem eigenen Garten!“ – Mila</p><p>Noch fünf Aufgaben ohne Hilfe, dann geht es mit Mila zum Gewächshaus in Kapitel 1.2.</p>'
+          : t.growth===6
+            ? '<p>„Die Erdbeeren sind reif! Teilen wir die Ernte fürs Frühstück und für die Nachbargruppe auf.“ – Mila</p>'
+            : ''),
       [
         [
-          table || t.nursery===4 ? 'Check starten' : d.more ? 'Noch einmal selbst' : 'Weiter',
+          onward(),
           () => {
             if (d.more) {
               s.extra = d.more
@@ -877,7 +902,7 @@ function lesson() {
   })
   html += '<div id="count"></div><div id="hint"></div>'
   show(tag, t.title, html, [
-    [exam ? 'Abgeben' : t.nursery===1?'Plan prüfen':'Prüfen', check],
+    [exam ? (s.step===activeTasks().length?'Zum Ergebnis':'Abgeben') : t.nursery===1?'Plan prüfen':'Prüfen', check],
     ...(!exam
       ? [
           [
@@ -1068,11 +1093,11 @@ function lesson() {
       d.explain='<div class="fractionView">'+frac(x,y)+' = '+frac(u,v)+'</div>'+t.hints[2]
     }
     if(t.nursery>1)s.nursery=t.nursery
-    if(t.nursery===1)caption()
     if(t.nursery===3)s.berryPairs=picked.slice()
     if (t.growth) s.growth = t.growth
     if (t.g && !review && !s.extra && (d.errors || d.h || d.book))
       d.more = calc(t.g + 2 * t.b, t.a, t.b, t.rest, { phase: t.phase })
+    caption()
     tone(659)
     if (t.growth||t.nursery>1)
       [784, 988, 1175].forEach((f, i) =>
