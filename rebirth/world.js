@@ -464,7 +464,7 @@ function draw(ms){
  for(let i=0;i<64;i++){let y=(i*67+t*34)%930,x=1403+Math.sin(i*42)*40+Math.sin(t*2+i)*6;if(y<390||y>510)rect(x,y,6+5*Math.sin(i+t),2,'#edffff96')}
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
- let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
+ let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');gardenActor(12,842,631,96,true,t)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;if(walking)sprite(face*4+frame,s.x,s.y+3,129,flip);else gardenActor(face*4,s.x,s.y+3,129,flip,t)}]]
  windowFlowers(ctx,t)
  pavilionGuests(ctx,t,layers)
  if(s.dispenser||gathering())layers.push([829,()=>drinksInWorld(t)])

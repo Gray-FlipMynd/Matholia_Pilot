@@ -35,19 +35,108 @@ function guestArt(id,cheer){
   c.putImageData(data,0,0);guests.set(key,art)
   return art
 }
+// Named joints in the original 156 px frames. New actors supply their own
+// silhouette, neck pivot and eye positions. Motion never changes world state.
+const actorPoses={
+ child:{neck:[85,60],head:'M0 0H156V61H103L91 62H78L68 62L59 70L50 80H0Z',eyes:[[78,44,6],[96,39,4]]},
+ wave:{neck:[85,60],head:'M0 0H116V39L108 45L99 54L92 61H72L63 65L51 80H0Z',arm:'M100 58L113 42L116 28H145V57L104 69Z',elbow:[104,61]},
+ front:{neck:[79,61],head:'M0 0H156V65L94 65L87 60L77 62L68 60L62 66H0Z',eyes:[[72,47,5],[88,47,5]]},
+ side:{neck:[81,57],head:'M0 0H156V60L88 60L80 57L71 57L57 65H0Z',eyes:[[95,40,4]]},
+ back:{neck:[79,60],head:'M0 0H156V62L96 64L87 60H70L59 66H0Z'}
+}
+const joints=new WeakMap()
+function actorParts(art,pose){
+  if(joints.has(art))return joints.get(art)
+  function layer(){
+    const a=document.createElement('canvas')
+    a.width=a.height=156
+    return a.getContext('2d')
+  }
+  const body=layer()
+  body.drawImage(art,0,0)
+  if(pose===actorPoses.wave&&art===sprites[13]){
+    body.clearRect(0,119,156,37)
+    body.drawImage(sprites[12],0,119,156,37,0,119,156,37)
+  }
+  function separate(path){
+    const c=layer(),mask=new Path2D(path)
+    c.save();c.clip(mask);c.drawImage(body.canvas,0,0);c.restore()
+    body.save();body.clip(mask);body.clearRect(0,0,156,156);body.restore()
+    return c.canvas
+  }
+  const head=separate(pose.head),arm=pose.arm&&separate(pose.arm)
+  const closed=layer()
+  closed.drawImage(head,0,0)
+  for(const [x,y,r] of pose.eyes||[]){
+    closed.save();closed.translate(x,y)
+    if(pose===actorPoses.child)closed.rotate(-.23)
+    closed.fillStyle='#ffcb9f';closed.beginPath();closed.ellipse(0,0,r+1,6,0,0,7);closed.fill()
+    closed.strokeStyle='#5e3028';closed.lineWidth=2
+    closed.beginPath();closed.moveTo(-r,0);closed.quadraticCurveTo(0,3,r,0);closed.stroke()
+    closed.restore()
+  }
+  const parts={body:body.canvas,head,arm,closed:closed.canvas}
+  joints.set(art,parts)
+  return parts
+}
+function pulse(time,duration){
+  return time>0&&time<duration?Math.sin(Math.PI*time/duration)**2:0
+}
+function act(c,art,pose,t,id,{nod=0,wave=0,tilt=0}={}){
+  if(stillAir.matches){c.drawImage(art,0,0);return}
+  const {body,head,closed,arm}=actorParts(art,pose)
+  const [x,y]=pose.neck,phase=t+id*1.73
+  const blink=(phase%(3.7+id%5*.41))<.145
+  const breath=Math.sin(phase*(1.85+id%4*.11))
+  const glance=pulse((phase%9.7)-3,2.4)
+  // Paint a small overlap behind the chin, then rotate around the collar.
+  c.drawImage(body,0,0)
+  c.fillStyle=pose===actorPoses.back?'#593522':'#cc8059'
+  c.fillRect(x-5,y-5,10,8)
+  if(arm){
+    const [ex,ey]=pose.elbow
+    c.save();c.translate(ex,ey);c.rotate(.19*Math.sin(wave*4*Math.PI)*Math.sin(Math.PI*wave))
+    c.drawImage(arm,-ex,-ey);c.restore()
+  }
+  c.save();c.translate(x+glance*1.4,y+breath*.85+nod*2.7)
+  c.rotate(tilt+glance*.075+nod*.085+.015*breath)
+  c.drawImage(blink?closed:head,-x,-y)
+  c.restore()
+}
+let milaNear=false,milaGreeting=-Infinity
+function gardenActor(frame,x,y,size,reverse,t){
+  const mila=frame===12
+  if(mila){
+    const near=!stillAir.matches&&Math.hypot(s.x-x,s.y-y)<130
+    if(near&&!milaNear&&!panel.open)milaGreeting=t
+    milaNear=near&&!panel.open
+    if(near)reverse=s.x<x
+  }
+  const elapsed=t-milaGreeting
+  const beat=elapsed<2?elapsed:t%13
+  const wave=mila&&!stillAir.matches&&beat<1.25
+  const pose=mila?(wave?actorPoses.wave:actorPoses.child):[actorPoses.front,actorPoses.side,actorPoses.back][frame/4]
+  ctx.save();ctx.translate(x,y);ctx.scale((reverse?-1:1)*size/156,size/156);ctx.translate(-78,-156)
+  act(ctx,sprites[wave?13:frame],pose,t,mila?15:16,{
+    wave:wave?beat/1.25:0,nod:mila?pulse(beat-1.3,.55):pulse(t%14-8,.7)
+  })
+  ctx.restore()
+}
 let toastStart=-Infinity, lastTable=-1
 function cupsGiven(){return s.served?12:(s.tables||[]).length*4}
 function celebrating(){return s.served && (chapter()===6?s.marks:s.records?.[6]?.marks)?.length===5}
 // The feet stay planted. Look at the partner, then answer their wave.
 // A toast starts with the group receiving the drink and travels down the row.
 function guest(c,id,x,y,size,t,served=false,delay=0){
-  const moving=!stillAir.matches, elapsed=t-toastStart-delay
+  const moving=!stillAir.matches, elapsed=Math.floor(id/4)===lastTable?t-toastStart-delay:Infinity
   const received=served&&(!moving||elapsed>=.45)
-  const period=8.6+(id%3)*.65
-  const beat=moving?(t+Math.floor(id/2)*2.46+(id%2)*1.13)%period:0
-  const near=c===ctx&&!panel.open&&Math.hypot(s.x-x,s.y-y)<108
-  const hello=moving&&(beat>1&&beat<2.1||near&&beat>5.9&&beat<7.4)
-  const facingFriend=beat>.55&&beat<3.05
+  const period=12.4+Math.floor(id/2)%3*.83
+  const beat=moving?(t+Math.floor(id/2)*3.91)%period:0
+  const near=moving&&c===ctx&&!panel.open&&Math.hypot(s.x-x,s.y-y)<108
+  const greeting=beat-(near?5.9:1)-(id%2)*1.18
+  const hello=moving&&greeting>0&&greeting<1.1
+  const nod=pulse(beat-(id%2?1.52:2.86),.62)
+  const facingFriend=beat>.55&&beat<3.85
   const left=near?s.x<x:facingFriend?id%2===1:x>265
   const respond=received&&moving&&elapsed<2
   const happy=respond||hello||(!moving&&received)
@@ -60,9 +149,14 @@ function guest(c,id,x,y,size,t,served=false,delay=0){
   c.scale(size/156,size/156)
   const art=guestArt(id,happy?(received?2:1):0)
   // Soles end at source row 152. Keep the legs still below the hem.
-  c.drawImage(art,0,118,156,38,-78,-34,156,38)
+  c.drawImage(guestArt(id,0),0,118,156,38,-78,-34,156,38)
   c.save();c.translate(0,-33);c.rotate(lean);c.scale(1,1+breath)
-  c.drawImage(art,0,0,156,120,-78,-119,156,120)
+  c.save();c.translate(-78,-119)
+  c.beginPath();c.rect(0,0,156,120);c.clip()
+  act(c,art,happy&&!received?actorPoses.wave:actorPoses.child,t,id,{
+    nod, wave:hello?greeting/1.1:0,tilt:respond?-.09:0
+  })
+  c.restore()
   if(received){
     const lift=respond?Math.sin((elapsed-.45)/1.55*Math.PI):hello?.85:0
     const sip=moving&&beat>4&&beat<5.9?Math.sin((beat-4)/1.9*Math.PI)**2:0
