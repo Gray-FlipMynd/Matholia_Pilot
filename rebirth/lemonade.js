@@ -208,7 +208,7 @@ function stationStep(mode){
     c.clearRect(0,0,600,226)
     c.drawImage(bg,91,743,294,111,0,0,600,226)
 
-    c.save();c.translate(433,153);c.scale(2.04,2.04)
+    c.save();c.translate(418,147);c.scale(2.04,2.04)
     const flow=clamp((part-.32)/.52,0,1)
     placeJug(c,i,flow);c.restore()
     const move=clamp(part/.32,0,1)
@@ -224,7 +224,7 @@ function stationStep(mode){
     if(flow>0&&flow<1){
       for(let j=0;j<35;j++){
         const f=j/34
-        const x=375+Math.round(57*f),y=56-Math.round(54*f*(1-f))+Math.round(22*f*f)
+        const x=375+Math.round(41*f),y=56-Math.round(54*f*(1-f))+Math.round(34*f*f)
         if(i===3){if((j+Math.floor(flow*35))%11===0)c.drawImage(inventory,0,0,305,315,x,y,20,20)}
         else{c.fillStyle=['#e03350','#58c5dd','#f8c938'][i];c.fillRect(x,y,7,9);c.fillStyle='#fffb';c.fillRect(x,y,4,2)}
       }
@@ -232,39 +232,70 @@ function stationStep(mode){
   }
   slider.oninput=()=>refresh();refresh()
 }
-// The original pavilion table is part of garden.webp. Use only inventory art here.
-function placeJug(c,n,flow=0){
-  c.save()
-  c.fillStyle='#54271166'
-  c.beginPath();c.ellipse(-2,-3,17,4,0,0,Math.PI*2);c.fill()
-  if(n>=4)c.drawImage(inventory,628,942,313,312,-26,-51,53,53)
-  else {
-    const volume=[0,375,1875,2000,2000]
-    const jug=document.createElement('canvas')
-    pour(jug,volume[n]+flow*(volume[n+1]-volume[n]),350,2000)
-    c.drawImage(jug,-25,-47,50,49)
+// One 34 × 32 sprite from the first ingredient to the final half-litre.
+// The outline, ceramic foot and handle use the shaded timber colours of the pavilion.
+const jugFrames=new Map()
+function jugSprite(amount,berries){
+  const level=Math.round(20*amount/2000),key=level+(berries?32:0)
+  if(jugFrames.has(key))return jugFrames.get(key)
+  const a=document.createElement('canvas')
+  a.width=34;a.height=32
+  const p=a.getContext('2d')
+  function line(x,y,w,color,h=1){p.fillStyle=color;p.fillRect(x,y,w,h)}
+  const dark='#542d21',glint='#fff5c3',gold='#e5ae58'
+  // Loop handle with a transparent centre.
+  for(const [x,y,w,h] of [[19,6,11,4],[28,7,4,4],[30,9,3,9],[28,17,4,4],[23,20,7,3]])line(x,y,w,dark,h)
+  line(21,7,9,gold,2);line(29,8,2,gold,2);line(31,10,1,gold,7)
+  line(29,17,2,'#bf7943',3);line(24,20,5,gold,2);line(25,7,4,glint)
+  // Scan lines describe the taper from lip to neck, belly and foot.
+  const sides=[6,3,1,1,3,5,7,7,7,6,5,4,3,3,2,2,2,2,2,2,2,2,2,3,3,4,5,6,6,6,7]
+  for(let y=1;y<29;y++){
+    const l=sides[y],r=28-Math.max(2,y<7?6:l),liquid=level>0&&y>=28-level
+    const colors=liquid?['#842630','#d03b32','#f16542','#eb4934','#b13029']:['#956442','#e3b477','#fff0bc','#e9c793','#b98655']
+    line(l,y,r-l+1,dark)
+    for(let x=l+1;x<r;x++){
+      const d=(x-l)/(r-l)
+      const k=d<.11?0:d<.22?1:d<.53?2:d<.79?3:4
+      line(x,y,1,colors[k])
+    }
+    if(y===28-level&&liquid)line(l+2,y,r-l-3,'#ffb25d')
+    if(y>11&&y<24)line(r-1,y,1,'#c37440')
   }
+  line(4,1,17,dark);line(2,2,20,glint);line(6,3,14,'#88502c')
+  line(8,3,10,'#4e3026');line(6,5,16,gold);line(8,6,13,dark)
+  line(7,7,15,'#af6631');line(9,7,7,'#ffd978')
+  line(6,28,16,dark,3);line(7,29,14,gold);line(9,29,7,glint)
+  if(berries&&level>0){
+    const y=28-level
+    line(15,y,6,'#a81f26',2);line(16,y+2,4,'#bc272b')
+    line(16,y-2,2,'#3f6226',2);line(18,y-1,4,'#66832a');line(17,y,1,'#ffe9a1')
+    if(level>8){
+      line(11,y+4,6,'#ffb73a',2);line(12,y+6,4,'#ffd35a',2)
+      line(11,y+4,6,glint);line(14,y+5,1,glint,2)
+    }
+  }
+  line(6,13,2,glint,3);line(5,16,2,glint,5);line(6,22,1,glint,2)
+  line(9,12,1,glint,3);line(20,24,2,'#ffc079');line(18,25,2,'#ffc079')
+  jugFrames.set(key,a)
+  return a
+}
+function placeJug(c,n,flow=0,given=0){
+  const volume=[0,375,1875,2000,2000,2000]
+  const amount=volume[n]+flow*(volume[n+1]-volume[n])-given*125
+  c.save()
+  c.imageSmoothingEnabled=false
+  c.fillStyle='#622c1c66';c.beginPath();c.ellipse(2,-1,15,3,0,0,7);c.fill()
+  c.fillStyle='#512d20aa';c.fillRect(-8,-2,18,2)
+  c.drawImage(jugSprite(amount,n===4||n===3&&flow>.6),-15,-31)
   c.restore()
 }
-let jugCache
 function drinksInWorld(){
   if(!s.dispenser&&!gathering())return
-  const n=gathering()?4:s.poured||0
-  const given=cupsGiven()
-  if(jugCache?.n!==n||jugCache.given!==given){
-    const art=document.createElement('canvas')
-    art.width=120;art.height=120
-    const c=art.getContext('2d')
-    c.translate(60,106);c.scale(2,2);if(given){
-      const measure=document.createElement('canvas')
-      pour(measure,2000-125*given,350,2000)
-      c.drawImage(measure,-25,-47,50,49)
-    }else placeJug(c,n)
-    jugCache={n,art,given}
-  }
-  ctx.drawImage(jugCache.art,273,765,60,60)
+  ctx.save();ctx.translate(296,815)
+  placeJug(ctx,gathering()?4:s.poured||0,0,cupsGiven())
+  ctx.restore()
   if(s.served){
-    ctx.drawImage(inventory,940,50,308,249,210,784,44,36)
-    for(let i=0;i<3;i++)ctx.drawImage(inventory,0,0,305,315,212+i*11,784-(i%2)*5,18,19)
+    ctx.drawImage(inventory,940,50,308,249,216,788,35,28)
+    for(let i=0;i<3;i++)ctx.drawImage(inventory,0,0,305,315,218+i*8,786-(i%2)*4,15,15)
   }
 }

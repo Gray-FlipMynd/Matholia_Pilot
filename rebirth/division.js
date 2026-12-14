@@ -93,7 +93,7 @@ function portionView(t,d){
 function serveGroup(){
   if(s.served){
     show('Mila · Am Pavillon','Alle zwölf sind versorgt!',portrait()+'<p>„Zwölfmal ⅛ l sind 1½ l. Für die Helfer bleibt ½ l. Die Kinder warten mit dem Anstoßen auf dich. Schaffst du die letzten fünf Aufgaben?“</p>',[['Check starten',next]])
-    focusSite();return
+    focusSite(performance.now()/1000-toastStart>1);return
   }
   if(s.tables)return pourRound()
   show('Gartenfest · Ausschenken','Zwölf Becher zu je ⅛ l',

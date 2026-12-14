@@ -136,8 +136,8 @@ function bed(t,c=ctx){
  c.restore();if(n) c.drawImage(sprites[15],1154,637,72,72)
 }
 function picnic(c,t){
+ for(let i=0;i<3;i++)guest(c,i,193+i*73,812,78,t)
  c.save();c.translate(266,824)
- for(let i=0;i<3;i++)guest(c,i,(i-1)*73,-12,78,t)
  c.fillStyle='#fff0cc';c.fillRect(-112,-32,224,59)
  for(let i=0;i<14;i++){c.fillStyle='#d5484944';c.fillRect(-112+i*16,-32,8,59);if(i<4)c.fillRect(-112,-32+i*16,224,8)}
  for(let i=0;i<24;i++){
@@ -193,7 +193,7 @@ function foreground(mask){
 function drawScenery(){
  if(s.x<510&&s.y>620){
    if(s.y<806)foreground(rearPosts)
-   if(s.y<870){foreground(furniture);foreground(pillars)}
+   if(s.y<870){if(!s.dispenser&&!gathering()&&s.growth!==8)foreground(furniture);foreground(pillars)}
    foreground(vines)
  }
  if(s.x>1250&&s.y<520)foreground(handrail)
@@ -466,7 +466,8 @@ function draw(ms){
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
  windowFlowers(ctx,t)
- layers.push([819,()=>pavilionGuests(ctx,t)],[820,()=>drinksInWorld(t)])
+ pavilionGuests(ctx,t,layers)
+ if(s.dispenser||gathering())layers.push([829,()=>drinksInWorld(t)])
  if(s.nursery)layers.push([360,()=>planter(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
