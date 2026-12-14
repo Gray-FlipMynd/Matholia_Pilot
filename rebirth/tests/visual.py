@@ -8,8 +8,11 @@ with sync_playwright() as p:
     page = browser.new_page(viewport=dict(width=1585, height=992))
     page.goto(Path('Lindenhain.html').resolve().as_uri())
     page.wait_for_function('ready')
-    page.evaluate('document.fonts.load("600 20px Pixelify")')
-    assert page.evaluate('document.fonts.check("600 20px Pixelify")')
+    for font in ['700 26px Lora','450 17px "Source Sans 3"','670 18px "Source Sans 3"']:
+        assert page.evaluate('async f => (await document.fonts.load(f)).length > 0', font)
+    page.evaluate('s.step=13; lesson()')
+    for selector, family in [('h2','Lora'),('section','Source Sans 3'),('input','Source Sans 3'),('.go','Source Sans 3'),('small','Source Sans 3')]:
+        assert family in page.locator('#panel '+selector).first.evaluate('el => getComputedStyle(el).fontFamily')
     result = page.evaluate('''() => {
       requestAnimationFrame=()=>{}
       scale=1;left=0;viewY=0
