@@ -1,0 +1,130 @@
+const $=id=>document.getElementById(id),canvas=$('garden'),ctx=canvas.getContext('2d'),panel=$('panel'),box=$('body')
+const key='lindenhain-v1',defaults={x:690,y:618,step:0,draft:{},chosen:[],attempts:[],music:0,sound:.35,wood:0}
+let s=structuredClone(defaults),fail=false
+try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{fail=true}
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{if(!fail)toast('Speichern ist in diesem Browser gesperrt.');fail=true}}
+let timer
+function toast(t){clearTimeout(timer);$('note').textContent=t;$('note').hidden=false;timer=setTimeout(()=>$('note').hidden=true,3600)}
+const beds=new Image; beds.src="beds.webp"
+const bg=new Image,atlas=new Image
+bg.src='garden.webp';atlas.src='actors.webp'
+const sprites=[]
+function extract(){
+ for(let i=0;i<16;i++){
+ let a=document.createElement('canvas');a.width=a.height=156
+ let g=a.getContext('2d');g.drawImage(atlas,i%4*156.75,Math.floor(i/4)*156.75,156.75,156.75,0,0,156,156)
+ let d=g.getImageData(0,0,156,156)
+ for(let j=3;j<d.data.length;j+=4)if(d.data[j]<105)d.data[j]=0
+ g.putImageData(d,0,0);sprites.push(a)
+ }
+}
+let ac,melody=0,last=0
+function tone(f,v=.2,d=.3,music=false){
+ if(!ac)return
+ let o=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime
+ o.type='sine';o.frequency.value=f;o.connect(gain);gain.connect(ac.destination)
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(v*(music?s.music:s.sound),t+.035);gain.gain.exponentialRampToValueAtTime(.0001,t+d);o.start();o.stop(t+d+.02)
+}
+function audio(){if(!window.AudioContext)return;ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}
+for(let e of ['pointerdown','keydown'])window.addEventListener(e,audio,{passive:true})
+setInterval(()=>{
+ if(!ac||!s.music||document.hidden)return
+ let i=melody++%32,base=[196,146.83,164.81,130.81][i>>3],vol=panel.open?.035:.09
+ if(i%8===0)tone(base,vol,3,true)
+ let n=[2,3,3.75,0,3,2.5,0,0,3,4,5,0,4,3,0,2,2,3,4,4.76,0,3,0,0,4,5,6,0,4,0,3,0][i]
+ if(n)tone(base*n,vol*.65,1.8,true)
+},510)
+let focusBed=false,width,height,scale,cx=770,cy=530,left,viewY,face=1,flip=false,travel=0,walking=false,path=[],goal=null,keys=new Set,ready=false
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+function resize(){width=canvas.clientWidth;height=canvas.clientHeight;let dpr=Math.min(devicePixelRatio,2);canvas.width=width*dpr;canvas.height=height*dpr;scale=Math.max(width/1585,height/992,Math.min(width/1220,height/730));ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize()
+const zones=[
+ ['Mila',842,631,40,58,774,631],
+ ['Beet',1055,613,124,80,900,650],
+ ['Haus',462,209,285,140,455,372],
+ ['Gewächshaus',1140,188,153,115,1170,326],
+ ['Bank',164,517,130,100,320,593],
+ ['Tisch',266,789,190,110,525,755],
+ ['Bach',1425,463,110,108,1410,461]]
+function free(x,y){
+ if(x>=1300)return y>=449&&y<=482&&x<=1550
+ if(x<286||y<363&&!(x>=1140&&x<=1230&&y>=311)||y>904||x>1270&&y>500)return false
+ if(y<399&&x<392||y<430&&x<360||y>650&&x<491||y>800&&x<553||y>850&&x>976||y>772&&x>1120)return false
+ if(x>925&&x<1185&&y>553&&y<691||Math.hypot(x-842,y-631)<34)return false
+ return true
+}
+// Search the walkable grid. Snap unreachable clicks to the nearest accessible point.
+function route(x,y,action){
+ focusBed=false;keys.clear();goal=action;path=[]
+ let startX=Math.round(s.x/10)*10,startY=Math.round(s.y/10)*10
+ let q=[{x:startX,y:startY}],seen=new Set(),best=q[0],dist=Infinity
+ for(let k=0;k<q.length;k++){
+  let a=q[k],d=(a.x-x)**2+(a.y-y)**2
+  if(d<dist){best=a;dist=d}if(d<=50)break
+  for(let [u,v] of [[10,0],[-10,0],[0,10],[0,-10],[10,10],[10,-10],[-10,10],[-10,-10]]){
+   let X=a.x+u,Y=a.y+v,id=X*2000+Y
+   if(!seen.has(id)&&free(X,Y)&&(!a.prev||free(a.x,Y)&&free(X,a.y))){seen.add(id);q.push({x:X,y:Y,prev:a})}
+  }
+ }
+ for(let a=best;a.prev;a=a.prev)path.push(a)
+ if(!path.length)arrive()
+}
+function arrive(){save();let f=goal;goal=null;if(f)f()}
+function go(i){
+ let [name,x,y,w,h,X,Y]=zones[i]
+ route(X,Y,()=>{face=i===0||i===1||i===4||i===5?1:2;flip=i===4||i===5;visit(i)})
+}
+canvas.onpointerdown=e=>{
+ if(!ready||panel.open)return
+ let x=left+e.clientX/scale,y=viewY+e.clientY/scale
+ let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
+ if(Math.hypot(x-842,y-500)<34)i=0
+ if(i>=0)go(i);else route(x,y)
+}
+const moves={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}
+onkeydown=e=>{if(panel.open||!ready||e.ctrlKey||e.metaKey)return;let k=e.key.toLowerCase();if(moves[k]){e.preventDefault();path=[];goal=null;focusBed=false;keys.add(k)}
+ if(k==='e'&&!e.repeat){let distances=zones.map(z=>Math.hypot(s.x-z[5],s.y-z[6]));go(distances.indexOf(Math.min(...distances)))}}
+onkeyup=e=>{keys.delete(e.key.toLowerCase());if(!keys.size)save()}
+onblur=()=>{keys.clear();save()};onpagehide=save
+function update(dt){
+ walking=false;if(panel.open)return
+ let dx=0,dy=0
+ if(keys.size)for(let k of keys){dx+=moves[k][0];dy+=moves[k][1]}
+ else if(path.length){dx=path.at(-1).x-s.x;dy=path.at(-1).y-s.y}
+ else return
+ let len=Math.hypot(dx,dy),step=Math.min(keys.size?Infinity:len,dt*247)
+ if(len){let X=s.x+dx/len*step,Y=s.y+dy/len*step
+ if(free(X,Y)||path.length&&free(path.at(-1).x,path.at(-1).y)){s.x=X;s.y=Y;travel+=step;walking=true}
+ else if(path.length){path=[];goal=null;return}
+ face=Math.abs(dx)>=Math.abs(dy)-.01?1:dy>0?0:2;flip=face===1&&dx<0}
+ if(path.length&&len<=step){path.pop();if(!path.length)arrive()}
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function oval(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);ctx.fill()}
+function sprite(i,x,y,size,reverse=false){ctx.save();ctx.translate(x,y);if(reverse)ctx.scale(-1,1);ctx.drawImage(sprites[i],-size/2,-size,size,size);ctx.restore()}
+function bed(t){
+ ctx.save();ctx.translate(944,562)
+ oval(117,114,139,23,'#37351b59')
+ ctx.drawImage(beds,0,s.wood?275:0,550,275,-12,-6,247,139)
+ if(s.step>=5)for(let j=0;j<18;j++){
+   let x=30+j%6*32,y=36+Math.floor(j/6)*23
+   oval(x,y,15,5,'#301913');sprite(14,x,y+4,36+Math.sin(t+j),j%2)
+ }
+ ctx.restore();sprite(15,1190,709,72)
+}
+function draw(ms){
+ let t=ms/1000,dt=Math.min(.04,t-last);last=t;update(dt)
+ let vw=width/scale,vh=height/scale
+ cx+=((focusBed?Math.min(1015,s.x+vw*.41):s.x+Math.min(96,vw*.16))-cx)*Math.min(1,dt*5);cy+=(s.y-60-cy)*Math.min(1,dt*5)
+ left=clamp(cx-vw/2,0,1585-vw);viewY=clamp(cy-vh/2,0,992-vh)
+ ctx.save();ctx.scale(scale,scale);ctx.translate(-left,-viewY);ctx.drawImage(bg,0,0)
+ for(let i=0;i<64;i++){let y=(i*67+t*34)%930,x=1403+Math.sin(i*42)*40+Math.sin(t*2+i)*6;if(y<390||y>510)rect(x,y,6+5*Math.sin(i+t),2,'#edffff96')}
+ for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
+ if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
+ let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
+ layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
+ if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
+ ctx.restore();requestAnimationFrame(draw)
+}
+Promise.all([beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))
+init()
