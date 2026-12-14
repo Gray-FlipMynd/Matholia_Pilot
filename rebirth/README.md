@@ -1,4 +1,4 @@
-# Lindenhain · Milas Naschgarten · Kapitel 1.1 bis 1.4
+# Lindenhain · Milas Naschgarten · Kapitel 1.1 bis 1.5
 
 Diese eigenständige Szene liegt getrennt vom bisherigen Pilotprojekt. Öffne die Datei Lindenhain.html aus dem Repository-Stamm im Browser. Sie enthält alle Grafiken und Töne und benötigt keine Verbindung. Die Quelldateien in diesem Unterordner lassen sich auch über einen lokalen Webserver mit index.html starten.
 
@@ -18,6 +18,8 @@ python rebirth/tests/equivalence.py
 python rebirth/tests/site.py
 python rebirth/tests/comparison.py
 python rebirth/tests/garland.py
+python rebirth/tests/lemonade.py
+python rebirth/tests/print_lemonade.py
 python rebirth/tests/visual.py
 ```
 
@@ -48,3 +50,11 @@ Nach der Gießszene und dem Kompetenzcheck lädt Mila zum Pavillon ein. Der Lern
 Die Aufgaben mit freien Ergebnisbrüchen verlangen die vollständig gekürzte Form. Im Übungsteil unterscheidet die Rückmeldung einen wertgleichen, noch kürzbaren Bruch von einem Rechenfehler. Auch im Kompetenzcheck gilt die geforderte gekürzte Form. Die fünf Ergebnisse des ersten Versuchs bleiben nach der Korrektur erhalten.
 
 Erst die Aktion „Kette aufhängen“ befestigt die zwölf Wimpel am Pavillon. Der Zustand bleibt beim Neuladen und beim Wechsel zwischen den Kapiteln erhalten. Das Skript tests/garland.py prüft die Lösungen anhand separat vorgegebener Werte, Fehleingaben, Nacharbeit, Direkteinstieg und Kapitelwechsel.
+
+## Kapitel 1.5 · Brüche multiplizieren
+
+Mila halbiert mit der Lerngruppe ein Rezept für 24 Kinder. Die 22 Lernaufgaben führen von wiederholter Addition zum Anteil eines Anteils und zur Multiplikationsregel. Im Flächenmodell wählt man zuerst Spalten und dann Zeilen. Nur die schraffierte Schnittfläche zählt. Beim Kürzen können Zähler und Nenner direkt ausgewählt werden. Die direkte Rechnung mit anschließendem Kürzen bleibt möglich.
+
+Nach dem Üben stellt der Spieler den Getränketisch am Pavillon auf. Aus den eigenen Ergebnissen ergibt sich eine Liste mit 375 ml Erdbeersaft, 1 500 ml Mineralwasser, 125 ml Zitronensaft und 250 g Beeren. Jede Zutat wird separat abgemessen. Der Spielstand enthält sowohl die laufende Dosis als auch die bereits hinzugefügten Zutaten.
+
+Der Check verlangt fünf vollständig gekürzte Ergebnisse. Die drei Hilfen stehen für Prüfungsaufgaben erst während der Nacharbeit zur Verfügung. Die Unterrichtsfassung Lernpfad-1.5.pdf enthält Aufgaben, Gesprächsimpulse, Hilfen und Lösungen. Abschlusspruefung-1.5.pdf ist die separate Kopiervorlage ohne Lösungen. Nach einer Änderung der Aufgaben zuerst die HTML neu bauen und dann tests/print_lemonade.py vom Repository-Stamm wie oben angegeben ausführen.

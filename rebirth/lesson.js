@@ -521,7 +521,7 @@ function init() {
   $('quest').onclick = () => {
     if (!ready) return
     if (canContinue()) return changeChapter(following())
-    if (s.draft.ok && !s.draft.more && current()?.nursery!==1 && !current()?.irrigate && !current()?.hang) return next()
+    if (s.draft.ok && !s.draft.more && current()?.nursery!==1 && !current()?.irrigate && !current()?.hang && !current()?.station) return next()
     if (s.step || chapter()>1) lesson()
     else go(0)
   }
@@ -613,7 +613,7 @@ function canContinue() {
 }
 function stationLabel() {
   const list=activeTasks(), phase=list[s.step-1].phase
-  const name=[null,phases,topics,compareTopics,garlandTopics][chapter()][phase]
+  const name=[null,phases,topics,compareTopics,garlandTopics,drinkTopics][chapter()][phase]
   const count=list.filter(t=>t.phase===phase).length
   const index=s.step-list.findIndex(t=>t.phase===phase)
   return count>1 ? name+' · '+index+' von '+count : name
@@ -624,6 +624,7 @@ function onward() {
   const upcoming=activeTasks()[s.step]
   if(!upcoming || upcoming.phase===current().phase) return 'Weiter'
   if(upcoming.phase===7) return 'Check starten'
+  if(chapter()===5)return ['','Becher füllen','Anteile untersuchen','Regel entdecken','Kürzen','Selbst üben','Zum Getränketisch'][upcoming.phase]||'Weiter'
   if(chapter()===4)return ['','','Teile abziehen','Gleichnamig machen','Kürzen','Selbst üben','Zur Festkette'][upcoming.phase]||'Weiter'
   if(chapter()===3)return ['','','Gleiche Nenner','Gleiche Zähler','Gleichnamig machen','Selbst üben','Zum Gießen'][upcoming.phase]||'Weiter'
   if(chapter()===2) return 'Weiter'
@@ -632,7 +633,8 @@ function onward() {
 function caption() {
   const second=s.chapter===2
   let label
-  if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen','Zum Pavillon'][chapter()]
+  if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen','Zum Pavillon','Rezept öffnen'][chapter()]
+  else if(current()?.station && s.draft.ok)label=!s.dispenser?'Tisch aufstellen':current().station==='set'?'Zutaten berechnen':s.poured===4?'Check starten':'Limonade mischen'
   else if(current()?.hang && s.draft.ok) label=s.garland?'Check starten':'Kette aufhängen'
   else if(current()?.irrigate && s.draft.ok) label=s.watered?'Check starten':'Jetzt gießen'
   else if(canContinue()) label='Weiter zu 1.'+following()
@@ -653,6 +655,7 @@ function next() {
   lesson()
 }
 function notebook(back) {
+  if(chapter()===5)return drinkBook(back)
   if(chapter()===4)return ribbonBook(back)
   if(chapter()===3)return compareBook(back)
   if(s.chapter===2)return equivalentBook(back)
@@ -684,8 +687,9 @@ function photoDraw(table) {
 }
 function summary() {
   const second=chapter()===2, dest=following()
-  const invitation=!dest?'Deine Wimpelkette schmückt den Pavillon. Du hast alle Aufgaben in 1.4 bearbeitet.':
+  const invitation=!dest?'Die Limonade steht am Pavillon bereit. Du hast alle Aufgaben in 1.5 bearbeitet.':
     s.records?.[dest]?.step?'In Kapitel 1.'+dest+' kannst du direkt weitermachen.':
+    chapter()===4?'„Die Wimpel hängen! Komm, wir machen Erdbeerlimonade für die erste Gruppe.“ – Mila':
     chapter()===3?'„Jetzt blühen die Pflanzen! Hilfst du mir, den Pavillon fürs Gartenfest zu schmücken?“ – Mila':
     second?'„Der Pflanzkasten ist fertig. Hilfst du mir noch, die Jungpflanzen am Fenster zu gießen?“ – Mila':
     '„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila'
@@ -695,7 +699,7 @@ function summary() {
       (ok, i) =>
         '<p>' +
         (ok ? '✓ ' : '↻ ') +
-        (chapter()===4?['Addition','Subtraktion und Kürzen','Addition mit Erweitern','Subtraktion mit Erweitern','Sachaufgabe']:chapter()===3?['Gleiche Nenner','Gleiche Zähler','Gleichwertigkeit','Gemeinsamer Nenner','Bezugsgröße']:second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
+        (chapter()===5?['Ganze Zahl','Zwei Brüche','Kürzen','Große Faktoren','Transfer']:chapter()===4?['Addition','Subtraktion und Kürzen','Addition mit Erweitern','Subtraktion mit Erweitern','Sachaufgabe']:chapter()===3?['Gleiche Nenner','Gleiche Zähler','Gleichwertigkeit','Gemeinsamer Nenner','Bezugsgröße']:second?['Erweitern','Kürzen','Zähler ergänzen','Gleichwertigkeit','Übertragen']:[
           'Begriffe',
           'Flächen',
           'Anteil mit Siebteln',
@@ -759,6 +763,7 @@ function chart(a, b, circle = false) {
         '</div>'
 }
 function lesson() {
+  if(chapter()===5&&!s.step)return drinkIntro()
   if(chapter()===4&&!s.step)return garlandIntro()
   if(chapter()===3&&!s.step)return compareIntro()
   if(s.chapter===2&&!s.step)return nurseryIntro()
@@ -791,6 +796,7 @@ function lesson() {
         ? 'Noch ein Versuch mit neuen Zahlen'
         : '1.'+chapter()+' · '+stationLabel()
   if (d.ok) {
+    if(t.station)return stationStep(t.station)
     if(t.hang)return hangRibbon()
     if(t.irrigate)return watering()
     if(t.nursery===1)return siteVisit()
@@ -854,7 +860,8 @@ function lesson() {
     '" value="' +
     Math.min(activeTasks().length, s.step) +
     '"></progress></div><section>' +
-    t.text +
+    (t.voice&&t.phase>0&&t.phase<7?'<p>„'+t.voice+'“ – Mila</p>':'')+
+    (t.guide?'<p>'+t.guide+'</p>':'')+t.text +
     '</section>'
   if (t.picture) html += chart(...t.picture, t.picture[1] === 8)
   if (t.groups) html += group(4, 5, 3)
@@ -947,6 +954,7 @@ function lesson() {
   function render() {
     const [a, b] = vals
     const factor=t.divider ? [1,2,4][a-1] : null
+    if(chapter()===5)drinkVisual(t,d,vals,exam)
     if(t.subdivide)splitRibbons(d)
     if(t.ribbon)ribbonView(t.ribbon,vals)
     if(t.water)waterView(t,a)
@@ -1052,6 +1060,10 @@ function lesson() {
       $('feedback').textContent = msg
       reveal('feedback')
     }
+    if(chapter()===5&&!exam){
+      const gate=drinkGate(t,d)
+      if(gate)return failMsg(gate)
+    }
     if (vals.includes('') || (t.fields[0].tiles && !vals[0]))
       return failMsg('Ergänze deine Antwort vor dem Prüfen.')
     const k = vals.findIndex((v, i) => t.solution[i] !== v),
@@ -1096,11 +1108,17 @@ function lesson() {
         else if(u-x===v-y)msg='Du hast oben und unten dieselbe Zahl addiert oder abgezogen. So ändert sich der Anteil.'
         else msg='Der Anteil hat sich geändert. '+(t.reduce?'Teile beide Zahlen durch denselben Teiler.':'Verwende oben und unten denselben Faktor.')
       }
+      if(t.factors){msg=productError(t,vals,msg);if(d.errors===2)drinkVisual(t,d,vals,false)}
       if(t.arithmetic)msg=arithmeticHint(t,vals,msg)
       if(t.ribbon && !t.hang && vals[0]===2)msg=vals[2]!==8?'Die Kette hat weiter acht Plätze. Der Nenner bleibt 8.':'Zähle die farbigen Wimpel. Freie Plätze zählen nur beim Nenner mit.'
       if(t.hang && vals[0]+vals[1]>12)msg='Es gibt nur zwölf Plätze. Nimm Wimpel zurück.'
       if ($('in' + k)) $('in' + k).focus()
       return failMsg(msg)
+    }
+    if(chapter()===5&&t.phase===6){
+      s.batch??=[]
+      if(t.station==='mix')s.batch.push(...vals)
+      else s.batch.push(1000*vals[0]/vals[1])
     }
     d.ok = true
     d.explain = t.g

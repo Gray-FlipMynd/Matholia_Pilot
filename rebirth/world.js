@@ -47,6 +47,7 @@ const zones=[
  ['Tisch',266,824,96,44,370,825],
  ['Bach',1425,463,110,108,1410,461]]
 function free(x,y){
+ if(s.dispenser&&x>629&&x<787&&y>780&&y<829)return false
  if(x>=1300)return y>=449&&y<=482&&x<=1550
  // Enter from the grass behind the pergola. Posts and furniture have
  // ground footprints, independent of the height of the roof.
@@ -87,6 +88,7 @@ canvas.onpointerdown=e=>{
  if(!ready||panel.open)return
  let x=left+e.clientX/scale,y=viewY+e.clientY/scale
  let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
+ if(s.dispenser&&x>623&&x<793&&y>705&&y<829){changeChapter(5);return}
  if(s.nursery&&x>890&&x<1120&&y>285&&y<363)i=3
  if(x>236&&x<294&&y>748&&y<792)i=5
  if(Math.hypot(x-842,y-500)<34)i=0
@@ -471,6 +473,7 @@ function draw(ms){
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
  windowFlowers(ctx,t)
+ if(s.dispenser)layers.push([820,()=>drinksInWorld(t)])
  if(s.nursery)layers.push([360,()=>planter(ctx,t)])
  if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())

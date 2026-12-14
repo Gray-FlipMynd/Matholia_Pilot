@@ -1,9 +1,9 @@
 // Chapter records contain only learning progress. The garden and audio are shared.
 const equivalence = []
 const topics = ['Milas Pflanzplan','Gleiche Anteile','Erweitern','Kürzen','Selbst üben','Fehler finden','Pflanzplan','Kompetenzcheck']
-const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen','Addieren und Subtrahieren']
+const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen','Addieren und Subtrahieren','Brüche multiplizieren']
 function chapter(){return s.chapter||1}
-function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks][chapter()]}
+function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks,drinks][chapter()]}
 function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
@@ -81,11 +81,11 @@ function siteView(ms){
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
   const area=Math.max(90,top-18)
-  const pavilion=chapter()===4, near=chapter()===3
-  const zoom=Math.max(scale,pavilion ? Math.min(width/377,area/188,3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  const pavilion=chapter()>=4, near=chapter()===3
+  const zoom=Math.max(scale,pavilion ? Math.min(width/(chapter()===5&&!s.dispenser?550:377),area/188,3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
   const z=scale+(zoom-scale)*blend
-  const x=clamp((pavilion?260:near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
-  const y=pavilion?clamp(733-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
+  const x=clamp((chapter()===5?(s.dispenser?675:565):pavilion?260:near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
+  const y=pavilion?clamp((chapter()===5?770:733)-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
   if(pavilion){ctx.fillStyle='#233f23';ctx.fillRect(0,0,width,height)}
@@ -105,6 +105,8 @@ function siteView(ms){
   if(s.growth===8)picnic(ctx,t)
   branches(windOn()?t:0,true,camera)
   festoon(t)
+  drinksInWorld(t)
+  if(chapter()===5&&!s.dispenser){ctx.save();ctx.globalAlpha=blend;ctx.drawImage(inventory,944,943,300,301,683,764+Math.sin(stillAir.matches?0:t*3)*3,48,48);ctx.restore()}
   if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
   if(panel.classList.contains('visit')){
     planter(ctx,t)
