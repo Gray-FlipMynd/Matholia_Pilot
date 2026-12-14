@@ -47,7 +47,7 @@ with sync_playwright() as p:
         page.set_viewport_size(dict(width=w,height=h))
         overflow = page.evaluate('''() => {
           const errors=[]
-          for(const chapter of [1,2,3,4,5]){
+          for(const chapter of [1,2,3,4,5,6]){
           s.chapter=chapter
           for(s.step=0;s.step<=activeTasks().length;s.step++){
             s.draft={};lesson()

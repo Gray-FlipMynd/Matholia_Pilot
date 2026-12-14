@@ -72,7 +72,7 @@ function waterView(t,a){
 function watering(){
   const doneWater=!!s.watered
   show('Mila · Gießzeit',doneWater?'Die Blüten öffnen sich':'Der rechte Krug reicht!',
-    portrait()+'<p>'+(doneWater?'„Schau ans Fenster! Jetzt blühen die Jungpflanzen. Zum Abschluss warten fünf Aufgaben ohne Hilfe.“':current().hints[2]+' Gieße die Töpfe am Fenster.')+'</p>',
+    portrait()+'<p>'+(doneWater?'„Schau, die erste Blüte! Die Kinder wollen ihre Farben für die Wimpel am Pavillon übernehmen. Noch fünf Vergleiche, dann gehen wir hin.“':current().hints[2]+' Gieße die Töpfe am Fenster.')+'</p>',
     [[doneWater?'Check starten':'Jetzt gießen',()=>{
       if(doneWater)return next()
       s.watered=true
@@ -96,7 +96,7 @@ function windowFlowers(c,t,elapsed=3){
     c.save()
     c.globalAlpha=Math.min(1,(1.35-time)*4)
     c.translate(1121-65*time,133);c.rotate(-.53)
-    c.drawImage(inventory,635,941,300,305,-32,-32,64,64)
+    c.drawImage(sprites[15],-39,-38,76,76)
     c.restore()
     for(let i=0;i<32;i++){
       const p=(time*2+i/32)%1

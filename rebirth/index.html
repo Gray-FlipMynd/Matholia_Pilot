@@ -391,10 +391,18 @@ body:has(#panel.placement[open]) :is(header,footer,#note){visibility:hidden}
 #panel #body:has(.areaLab,.cross) #visual{padding:5px 9px}
 #panel #body:has(.areaLab,.cross) .actions{margin-top:14px;padding-top:12px}
 #panel .areaLab.mini{grid-auto-rows:1fr;height:102px;background:#915537}
+#portionJug{width:100%;height:auto;cursor:default;touch-action:pan-y;display:block;border-radius:8px}#visual:has(#portionJug),#balance{text-align:center}#visual:has(#portionJug) button{margin-top:5px;padding:5px 12px}
+#panel #body:has(#round) .actions{display:flex;flex-wrap:nowrap;gap:4px}
+#panel #body:has(#round) .actions button{flex:1 1 0;min-width:0;flex-direction:column;padding:6px 1px;gap:2px;font-size:16px}
+#panel #body:has(#round) .actions .token{display:block;width:25px;height:25px}
+#panel.placement.beside{left:auto;right:5vw;bottom:50%;transform:translateY(50%);width:40vw}
+#panel.placement.beside #body{max-height:76dvh}
+#panel.placement.beside #body h2{display:block;font-size:18px}
+@media(max-width:360px){#panel #body:has(#round) .actions button{font-size:14px}}
 </style>
 <canvas id="garden" aria-label="Garten in Lindenhain. Klicke auf einen Ort oder nutze die Pfeiltasten."></canvas>
 <header><button class="place" id="map" aria-label="Lindenhain erkunden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#255942"/><path fill="#d2df75" d="M19 32Q20 19 9 11Q16 20 17 24Q4 23 6 8Q21 8 20 21Q22 6 35 6Q36 24 23 24L31 11Q20 23 22 32Z"/><circle cx="29" cy="28" r="4" fill="#ffb237"/></svg>Lindenhain</button><button id="options" class="round" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#fffae6"/><circle cx="16" cy="17" r="3" fill="#fffae6"/></svg></button></header>
 <footer><button id="quest"><svg viewBox="0 0 40 40"><path fill="#dd4939" stroke="#812f21" stroke-width="2" d="M6 17Q6 6 20 10Q35 6 35 18Q34 28 22 36Q18 38 11 29Z"/><path fill="#47723a" d="M18 10L11 3L19 5L25 1L24 8L35 11L24 13L20 19L16 13L5 12Z"/><path stroke="#ffe498" stroke-width="2.5" stroke-linecap="round" d="M13 18v1m13-1v1m-6 4v1m-6 0v1m11 1v1m-5 3v1"/></svg><span id="title">Milas Erdbeerbeet</span><b>›</b></button></footer>
 <div id="note" role="status" hidden></div>
 <dialog id="panel"><button class="round" id="close" aria-label="Schließen">×</button><div id="body"></div></dialog>
-<script src="lesson.js"></script><script src="equivalence.js"></script><script src="comparison.js"></script><script src="garland.js"></script><script src="lemonade.js"></script><script src="world.js"></script></html>
+<script src="lesson.js"></script><script src="equivalence.js"></script><script src="comparison.js"></script><script src="garland.js"></script><script src="lemonade.js"></script><script src="division.js"></script><script src="festival.js"></script><script src="world.js"></script></html>

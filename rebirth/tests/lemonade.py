@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     if i==19:
      assert t.evaluate('!s.dispenser')
      if w==390:resume()
-     capture('place',800);click('Tisch aufstellen');capture('empty',810)
+     capture('place',800);click('Krug bereitstellen');capture('empty',810)
     if i==22:
      assert t.evaluate('s.batch.join()')=='375,1500,125,250'
      t.click('.go');assert t.evaluate('s.poured')==0

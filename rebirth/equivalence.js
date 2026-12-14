@@ -1,12 +1,13 @@
 // Chapter records contain only learning progress. The garden and audio are shared.
 const equivalence = []
 const topics = ['Milas Pflanzplan','Gleiche Anteile','Erweitern','Kürzen','Selbst üben','Fehler finden','Pflanzplan','Kompetenzcheck']
-const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen','Addieren und Subtrahieren','Brüche multiplizieren']
+const chapterTitles=['','Bruchteile bestimmen','Erweitern und Kürzen','Brüche vergleichen','Addieren und Subtrahieren','Brüche multiplizieren','Brüche dividieren']
 function chapter(){return s.chapter||1}
-function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks,drinks][chapter()]}
+function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks,drinks,divisionTasks][chapter()]}
 function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
+  restoreFirst()
   const from=s.chapter||1
   if(from!==number){
     const fields=['step','draft','extra','marks','review','revising']
@@ -25,6 +26,9 @@ function changeChapter(number){
   lesson()
 }
 function chapters(){
+  if(s.original)return show('Lindenhain · Wiederholung','Wiederholung beenden?',
+    '<p>Dein erster Check und dein Garten bleiben erhalten. Die laufende Übungsrunde endet beim Verlassen.</p>',
+    [['Weiter üben',lesson],['Zurück zum Lernweg',()=>{restoreFirst();chapters()},'quiet']])
   show('Lindenhain · Bruchrechnung','Dein Lernweg',
     '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in jedem Kapitel erhalten.</p>',
     chapterTitles.slice(1).map((_,i)=>{
@@ -80,12 +84,14 @@ function siteView(ms){
   const p=stillAir.matches?1:Math.min(1,elapsed/620)
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
-  const area=Math.max(90,top-18)
+  const side=chapter()>=4&&width>=680&&width>height*1.55&&height<=520
+  const area=side?height:Math.max(90,top-18)
   const pavilion=chapter()>=4, near=chapter()===3
-  const zoom=Math.max(scale,pavilion ? Math.min(width/(chapter()===5&&!s.dispenser?550:377),area/188,3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  const zoom=Math.max(scale,pavilion ? Math.min((side?width*.49:width)/(gathering()?435:377),area/(gathering()?305:220),3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  panel.classList.toggle('beside',side)
   const z=scale+(zoom-scale)*blend
-  const x=clamp((chapter()===5?(s.dispenser?675:565):pavilion?260:near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
-  const y=pavilion?clamp((chapter()===5?770:733)-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
+  const x=clamp((pavilion?260:near?1079:1050)-width*(side?.25:.5)/zoom,0,1585-width/zoom)
+  const y=pavilion?clamp((gathering()?791:757)-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
   if(pavilion){ctx.fillStyle='#233f23';ctx.fillRect(0,0,width,height)}
@@ -102,11 +108,12 @@ function siteView(ms){
   const camera={left:leftEdge,top:topEdge,scale:z}
   branches(windOn()?t:0,false,camera)
   bed(t)
-  if(s.growth===8)picnic(ctx,t)
+  pavilionGuests(ctx,t)
   branches(windOn()?t:0,true,camera)
   festoon(t)
   drinksInWorld(t)
-  if(chapter()===5&&!s.dispenser){ctx.save();ctx.globalAlpha=blend;ctx.drawImage(inventory,944,943,300,301,683,764+Math.sin(stillAir.matches?0:t*3)*3,48,48);ctx.restore()}
+  groupBadges(ctx,t)
+  if(chapter()===5&&current()?.station==='set'&&!s.dispenser&&!gathering()){ctx.save();ctx.globalAlpha=blend;ctx.drawImage(inventory,944,943,300,301,275,758+Math.sin(stillAir.matches?0:t*3)*3,48,48);ctx.restore()}
   if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
   if(panel.classList.contains('visit')){
     planter(ctx,t)
@@ -234,4 +241,31 @@ function planterPhoto(){
   c.drawImage(bg,835,238,340,140,0,0,510,210)
   c.scale(1.5,1.5);c.translate(-835,-238)
   planter(c,0)
+}
+
+// A replay is an isolated rehearsal. Retain the completed record, checks,
+// open corrections and garden together, including across reloads.
+function repeatChapter(){
+  const n=chapter(),original=s
+  const scene=['', ['growth','nursery','watered','garland','berryPairs'],
+    ['nursery','watered','berryPairs'],['watered'],['garland'],[],[]]
+  const practice=structuredClone(original)
+  for(const field of [...scene[n],'tables','served','partySeen','extra'])delete practice[field]
+  if(n<=5)for(const field of ['dispenser','poured','batch'])delete practice[field]
+  if(n===1)practice.growth=0
+  s={...practice,original,step:0,draft:{},marks:[],review:[],revising:false,attempts:[],records:{}}
+  save();caption();lesson()
+}
+function restoreFirst(){
+  if(!s.original)return
+  const {music,sound,wind}=s
+  s=s.original
+  Object.assign(s,{music,sound,wind})
+  focusBed=false
+  lastTable=-1
+  save();caption()
+}
+function finishRepeat(){
+  restoreFirst()
+  summary()
 }

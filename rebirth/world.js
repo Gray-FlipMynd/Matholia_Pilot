@@ -47,7 +47,7 @@ const zones=[
  ['Tisch',266,824,96,44,370,825],
  ['Bach',1425,463,110,108,1410,461]]
 function free(x,y){
- if(s.dispenser&&x>629&&x<787&&y>780&&y<829)return false
+
  if(x>=1300)return y>=449&&y<=482&&x<=1550
  // Enter from the grass behind the pergola. Posts and furniture have
  // ground footprints, independent of the height of the roof.
@@ -88,7 +88,7 @@ canvas.onpointerdown=e=>{
  if(!ready||panel.open)return
  let x=left+e.clientX/scale,y=viewY+e.clientY/scale
  let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
- if(s.dispenser&&x>623&&x<793&&y>705&&y<829){changeChapter(5);return}
+ if((s.dispenser||gathering())&&x>208&&x<322&&y>770&&y<824){visit(5);return}
  if(s.nursery&&x>890&&x<1120&&y>285&&y<363)i=3
  if(x>236&&x<294&&y>748&&y<792)i=5
  if(Math.hypot(x-842,y-500)<34)i=0
@@ -137,14 +137,7 @@ function bed(t,c=ctx){
 }
 function picnic(c,t){
  c.save();c.translate(266,824)
- for(let i=0;i<3;i++){
- c.save();c.translate((i-1)*73,-12+Math.sin(t*3+i)*2)
- const guest=sprites[i===0?13:12]
- if(i===2)c.scale(-1,1)
- c.drawImage(guest,-39,-78,78,78)
- c.beginPath();c.rect(-39,-38,78,38);c.clip()
- c.filter='hue-rotate('+i*75+'deg)';c.drawImage(guest,-39,-78,78,78);c.restore()
- }
+ for(let i=0;i<3;i++)guest(c,i,(i-1)*73,-12,78,t)
  c.fillStyle='#fff0cc';c.fillRect(-112,-32,224,59)
  for(let i=0;i<14;i++){c.fillStyle='#d5484944';c.fillRect(-112+i*16,-32,8,59);if(i<4)c.fillRect(-112,-32+i*16,224,8)}
  for(let i=0;i<24;i++){
@@ -473,9 +466,8 @@ function draw(ms){
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
  windowFlowers(ctx,t)
- if(s.dispenser)layers.push([820,()=>drinksInWorld(t)])
+ layers.push([819,()=>pavilionGuests(ctx,t)],[820,()=>drinksInWorld(t)])
  if(s.nursery)layers.push([360,()=>planter(ctx,t)])
- if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
  branches(windTime,true)

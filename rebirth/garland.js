@@ -63,7 +63,7 @@ operation(7,1,3,1,1,6,{title:'Für das nächste Fest',story:'Ein Drittel einer K
 
 function garlandIntro(){
   show('Mila · Kapitel 1.4','Eine Kette fürs Gartenfest',portrait()+
-    '<p>„Hier zwischen die Pfosten passt eine Wimpelkette. Lass uns ausprobieren, wie wir die Farben aufteilen. Jeder Wimpel ist gleich breit.“</p>',
+    '<p>„Die Kinder haben Stoff in drei Farben gesammelt. Wie teilen wir die Kette auf, damit jede Farbe ihren Platz bekommt? Alle Wimpel sind gleich breit.“</p>',
     [['Wimpel verteilen',next]])
   focusSite()
 }
@@ -90,7 +90,7 @@ let hungAt=-Infinity
 function hangRibbon(){
   const hung=!!s.garland
   show('Mila · Am Pavillon',hung?'Die Festkette hängt!':'Zwölf Wimpel, drei Farben',
-    portrait()+'<p>'+(hung?'„Die Farben passen genau! Zum Abschluss kommen fünf Aufgaben ohne Hilfe.“':'„Vier rote, drei goldene und fünf türkise Wimpel. Hängst du die Kette hier zwischen die Pfosten?“')+'</p>',
+    portrait()+'<p>'+(hung?'„Da flattert sie! Die Kinder würden am liebsten gleich anstoßen. Nach fünf Aufgaben holen wir das Rezept.“':'„Vier rote, drei goldene und fünf türkise Wimpel. Hängst du die Kette hier zwischen die Pfosten?“')+'</p>',
     [[hung?'Check starten':'Kette aufhängen',()=>{
       if(hung)return next()
       s.garland=true;hungAt=performance.now();tone(659);save();caption();hangRibbon()

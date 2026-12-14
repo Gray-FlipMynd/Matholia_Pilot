@@ -2,7 +2,7 @@
 const drinks=[],drinkTopics=['Rezeptbuch','Mehrere Becher','Anteil vom Anteil','Die Regel','Vorher kürzen','Selbst üben','Limonadenstation','Kompetenzcheck']
 const recipe=[['Erdbeersaft','¾ l',375],['Mineralwasser','3 l',1500],['Zitronensaft','¼ l',125],['Erdbeeren','½ kg',250]]
 const voices=[
- 'Im Buch steht das Rezept für 24 Kinder. Heute kommt erst eine Gruppe mit zwölf. Wie viel Saft brauchen wir für sie?',
+ 'Die ersten zwölf Kinder haben Durst. Oje, unser Rezept reicht für 24! Wie viel Saft brauchen wir für die erste Runde?',
  'Stell dir vor, du leerst drei gleich volle Becher in einen Krug. Wie kannst du die lange Plusrechnung abkürzen?',
  'Bisher haben wir ganze Becher genommen. Jetzt brauchen wir nur die Hälfte von dem, was im Krug ist.',
  'Schau auf die Anzahl der Felder. Kannst du die beiden Zahlen im Ergebnis schon vor dem Abzählen vorhersagen?',
@@ -168,17 +168,16 @@ function drinkGate(t,d){
 function stationStep(mode){
   if(mode==='set'){
     if(s.dispenser){
-      show('Mila · Rezept für zwölf','Der Tisch steht!',portrait()+'<p>„Jetzt passen wir die Mengen an. Jede richtige Rechnung kommt auf unsere Zutatenliste.“</p>',[['Zutaten berechnen',next]])
+      show('Mila · Rezept für zwölf','Der Krug steht bereit!',portrait()+'<p>„Jetzt passen wir die Mengen an. Jede richtige Rechnung kommt auf unsere Zutatenliste.“</p>',[['Zutaten berechnen',next]])
       focusSite();return
     }
-    show('Mila · Am Pavillon','Platz für die Limonade',portrait()+'<p>„Hier rechts neben dem Pavillon steht unser Getränketisch gut. Stell ihn auf, dann passen wir das Rezept an.“</p>',[['Tisch aufstellen',()=>{s.dispenser=true;s.poured=0
-      if(!free(s.x,s.y)){s.x=607;s.y=808}
+    show('Mila · Am Pavillon','Platz für die Limonade',portrait()+'<p>„Die Kinder räumen die Frühstücksteller ab. Stell du den Krug zu den Sonnenblumen. Dann mischen wir gemeinsam.“</p>',[['Krug bereitstellen',()=>{s.dispenser=true;s.poured=0
       tone(659);save();caption();stationStep('set')}]])
     focusSite();return
   }
   const i=s.poured||0
   if(i===4){
-    show('Mila · Gartenfest','Die Limonade ist fertig!',portrait()+'<p>„Zwei Liter Flüssigkeit und 250 g Erdbeeren! '+voices[7]+'“</p>',[['Check starten',next]])
+    show('Mila · Gartenfest','Die Limonade ist fertig!',portrait()+'<p>„Mmmh, das duftet! Zwei Liter Limonade und 250 g Beeren. Nach den fünf Aufgaben schauen wir, wie viel jedes Kind bekommt.“</p>',[['Check starten',next]])
     focusSite();return
   }
   const [name,,target]=recipe[i],unit=i===3?' g':' ml',step=i===3?50:125
@@ -207,11 +206,11 @@ function stationStep(mode){
     box.querySelector('output').textContent=slider.value+unit
     $('feedback').textContent=''
     c.clearRect(0,0,600,226)
-    c.drawImage(bg,136,704,294,112,0,0,600,226)
-    c.fillStyle='#39200a66';c.fillRect(0,0,600,226)
-    c.save();c.translate(438,201);c.scale(1.55,1.55)
+    c.drawImage(bg,91,743,294,111,0,0,600,226)
+
+    c.save();c.translate(433,153);c.scale(2.04,2.04)
     const flow=clamp((part-.32)/.52,0,1)
-    drinkStand(c,part,i,flow);c.restore()
+    placeJug(c,i,flow);c.restore()
     const move=clamp(part/.32,0,1)
     c.save();c.translate(134+192*move,110-59*move);c.rotate(move*1.03);c.scale(1-.48*move,1-.48*move);c.translate(-134,-110)
     if(i===3){
@@ -225,7 +224,7 @@ function stationStep(mode){
     if(flow>0&&flow<1){
       for(let j=0;j<35;j++){
         const f=j/34
-        const x=375+Math.round(57*f),y=56-Math.round(54*f*(1-f))+Math.round(30*f*f)
+        const x=375+Math.round(57*f),y=56-Math.round(54*f*(1-f))+Math.round(22*f*f)
         if(i===3){if((j+Math.floor(flow*35))%11===0)c.drawImage(inventory,0,0,305,315,x,y,20,20)}
         else{c.fillStyle=['#e03350','#58c5dd','#f8c938'][i];c.fillRect(x,y,7,9);c.fillStyle='#fffb';c.fillRect(x,y,4,2)}
       }
@@ -233,34 +232,39 @@ function stationStep(mode){
   }
   slider.oninput=()=>refresh();refresh()
 }
-function drinkStand(c,t,n=s.poured||0,flow=0){
+// The original pavilion table is part of garden.webp. Use only inventory art here.
+function placeJug(c,n,flow=0){
   c.save()
-  c.fillStyle='#25190660';c.beginPath();c.ellipse(0,0,81,12,0,0,Math.PI*2);c.fill()
-  for(const x of [-65,53]){
-    c.fillStyle='#482019';c.fillRect(x,-45,15,46);c.fillStyle='#af622e';c.fillRect(x+3,-43,7,40)
+  c.fillStyle='#54271166'
+  c.beginPath();c.ellipse(-2,-3,17,4,0,0,Math.PI*2);c.fill()
+  if(n>=4)c.drawImage(inventory,628,942,313,312,-26,-51,53,53)
+  else {
+    const volume=[0,375,1875,2000,2000]
+    const jug=document.createElement('canvas')
+    pour(jug,volume[n]+flow*(volume[n+1]-volume[n]),350,2000)
+    c.drawImage(jug,-25,-47,50,49)
   }
-  c.drawImage(beds,0,0,550,275,-84,-65,168,39)
-  c.fillStyle='#f9dfa1';c.fillRect(-68,-54,136,24)
-  for(let j=0;j<17;j++){c.fillStyle='#c9544f88';c.fillRect(-68+8*j,-54,4,24)}
-  c.fillStyle='#c9544f88';for(let j=0;j<3;j++)c.fillRect(-68,-54+8*j,136,4)
-  c.drawImage(inventory,13,952,300,292,-42,-116,81,79)
-  if(n||flow){
-    const levels=[0,9,44,47,47,47]
-    const h=Math.round(levels[n]+flow*(levels[n+1]-levels[n]))
-    c.fillStyle=n+flow<=1?'#ae2136':'#f55a57';c.fillRect(-26,-47-h,39,h)
-    c.fillStyle='#ffae95';c.fillRect(-26,-47-h,39,3)
-    c.fillStyle='#fffbda99';c.fillRect(-23,-43-h,3,Math.max(1,h-6))
-    if(n>=2)for(let k=0;k<11;k++)c.fillRect(-20+k*13%30,-49-((k*17+t*11)%38),2,2)
-    if(n+flow>3)for(let k=0;k<3;k++)c.drawImage(inventory,2,2,300,308,-25+k*11,-99+Math.sin(k+t)*2,13,14)
-  }
-  c.fillStyle='#632c14';c.fillRect(-33,-105,52,7);c.fillStyle='#edb954';c.fillRect(-31,-104,48,3)
-  c.fillStyle='#542710';c.fillRect(-10,-56,9,17);c.fillStyle='#ffc057';c.fillRect(-8,-55,5,14)
-  c.drawImage(inventory,940,50,308,249,-76,-76,45,38)
-  for(let k=0;k<3;k++)c.drawImage(inventory,0,0,305,315,-74+10*k,-74,19,19)
-  for(let k=0;k<2;k++)c.drawImage(inventory,13,952,300,292,22+k*19,-66,26,26)
   c.restore()
 }
-function drinksInWorld(t){
-  if(!s.dispenser)return
-  ctx.save();ctx.translate(708,820);drinkStand(ctx,stillAir.matches?0:t);ctx.restore()
+let jugCache
+function drinksInWorld(){
+  if(!s.dispenser&&!gathering())return
+  const n=gathering()?4:s.poured||0
+  const given=cupsGiven()
+  if(jugCache?.n!==n||jugCache.given!==given){
+    const art=document.createElement('canvas')
+    art.width=120;art.height=120
+    const c=art.getContext('2d')
+    c.translate(60,106);c.scale(2,2);if(given){
+      const measure=document.createElement('canvas')
+      pour(measure,2000-125*given,350,2000)
+      c.drawImage(measure,-25,-47,50,49)
+    }else placeJug(c,n)
+    jugCache={n,art,given}
+  }
+  ctx.drawImage(jugCache.art,273,765,60,60)
+  if(s.served){
+    ctx.drawImage(inventory,940,50,308,249,210,784,44,36)
+    for(let i=0;i<3;i++)ctx.drawImage(inventory,0,0,305,315,212+i*11,784-(i%2)*5,18,19)
+  }
 }

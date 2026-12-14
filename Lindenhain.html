@@ -391,6 +391,13 @@ body:has(#panel.placement[open]) :is(header,footer,#note){visibility:hidden}
 #panel #body:has(.areaLab,.cross) .actions{margin-top:14px;padding-top:12px}
 #panel .areaLab.mini{grid-auto-rows:1fr;height:102px;background:#915537}
 #portionJug{width:100%;height:auto;cursor:default;touch-action:pan-y;display:block;border-radius:8px}#visual:has(#portionJug),#balance{text-align:center}#visual:has(#portionJug) button{margin-top:5px;padding:5px 12px}
+#panel #body:has(#round) .actions{display:flex;flex-wrap:nowrap;gap:4px}
+#panel #body:has(#round) .actions button{flex:1 1 0;min-width:0;flex-direction:column;padding:6px 1px;gap:2px;font-size:16px}
+#panel #body:has(#round) .actions .token{display:block;width:25px;height:25px}
+#panel.placement.beside{left:auto;right:5vw;bottom:50%;transform:translateY(50%);width:40vw}
+#panel.placement.beside #body{max-height:76dvh}
+#panel.placement.beside #body h2{display:block;font-size:18px}
+@media(max-width:360px){#panel #body:has(#round) .actions button{font-size:14px}}
 </style>
 <canvas id="garden" aria-label="Garten in Lindenhain. Klicke auf einen Ort oder nutze die Pfeiltasten."></canvas>
 <header><button class="place" id="map" aria-label="Lindenhain erkunden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#255942"/><path fill="#d2df75" d="M19 32Q20 19 9 11Q16 20 17 24Q4 23 6 8Q21 8 20 21Q22 6 35 6Q36 24 23 24L31 11Q20 23 22 32Z"/><circle cx="29" cy="28" r="4" fill="#ffb237"/></svg>Lindenhain</button><button id="options" class="round" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#fffae6"/><circle cx="16" cy="17" r="3" fill="#fffae6"/></svg></button></header>
@@ -818,7 +825,7 @@ function drawScene(canvas, tag) {
   c.fillRect(0,0,480,100)
 }
 function token(label) {
-  const sprite = {Tipp:'hint',Lernheft:'book',Prüfen:'check',Weiter:'arrow',
+  const sprite = {Sterne:'star',Beeren:'berry',Blüten:'flower',Tipp:'hint',Lernheft:'book',Prüfen:'check',Weiter:'arrow',
     Abgeben:'check','Garten ansehen':'plant','Zum Garten':'plant','Check starten':'star',
     'Fehler nacharbeiten':'book','Noch einmal selbst':'arrow','Zurück':'clasp'}[label]
   if(!sprite)return
@@ -829,7 +836,8 @@ function token(label) {
   return icon
 }
 function show(tag, title, html, actions = []) {
-  panel.classList.remove('placement','visit')
+  panel.onclick=null
+  panel.classList.remove('placement','visit','beside')
   keys.clear()
   goal = null
   path = []
@@ -882,6 +890,11 @@ function success(label, detail) {
 }
 function visit(i) {
   if (i === 3 && chapter()>1)return lesson()
+  if(i===5 && (s.dispenser||gathering())){
+    if(chapter()===6&&celebrating())return gardenParty()
+    if(chapter()>=5)return lesson()
+    if(!s.original)return changeChapter(s.served||s.tables?6:5)
+  }
   if (i === 5 && s.growth === 8) return album()
   if (i < 2) return lesson()
   let [name, text] = [
@@ -930,7 +943,7 @@ function init() {
       'Lindenhain',
       'Wohin möchtest du?',
       '<p>Tippe auf einen Ort oder laufe mit WASD oder den Pfeiltasten. Mit E untersuchst du den nächsten Ort.</p>',
-      [['Lernweg',chapters],...zones.map(([n], i) => [
+      [...(s.original?[['Wiederholung beenden',finishRepeat]]:[]),['Lernweg',chapters],...zones.map(([n], i) => [
         n,
         () => {
           done()
@@ -1008,7 +1021,16 @@ function current() {
   return s.extra || activeTasks()[s.step - 1] || activeTasks()[s.review[0]]
 }
 function canContinue() {
-  return following() && s.step>activeTasks().length && !s.review.length
+  return !s.original && following() && s.step>activeTasks().length && !s.review.length
+}
+function practiceTitle(t){
+  if(t.phase!==(chapter()<3?4:5)||s.extra)return t.title
+  const index=s.step-1-activeTasks().findIndex(a=>a.phase===t.phase)
+  if(chapter()===1&&t.g)return t.rest?'Rest von '+t.g+' Pflanzen':t.a+' von '+t.b+' Teilen bestimmen'
+  const labels=[null,null,null,['Sechstel und Neuntel','Zehntel und Fünftel'],
+    [null,'Zehntel und Viertel addieren','Sechstel abziehen','Drittel ergänzen'],
+    ['Zwei Brüche multiplizieren','Über Kreuz kürzen','Den Bruch vereinfachen','Vier gleiche Portionen']]
+  return labels[chapter()]?.[index]||t.title
 }
 function stationLabel() {
   const list=activeTasks(), phase=list[s.step-1].phase
@@ -1034,17 +1056,18 @@ function caption() {
   const second=s.chapter===2
   let label
   if(!s.step) label=['','Milas Naschgarten','Milas Pflanzplan','Krüge vergleichen','Zum Pavillon','Rezept öffnen','Portionen planen'][chapter()]
-  else if(current()?.serve && s.draft.ok)label=s.served?'Check starten':'Ausschenken'
+  else if(current()?.serve && s.draft.ok)label=s.served?'Check starten':s.tables?cupsGiven()+' von 12 versorgt':'Ausschenken'
   else if(current()?.station && s.draft.ok)label=!s.dispenser?'Krug bereitstellen':current().station==='set'?'Zutaten berechnen':s.poured===4?'Check starten':'Limonade mischen'
   else if(current()?.hang && s.draft.ok) label=s.garland?'Check starten':'Kette aufhängen'
   else if(current()?.irrigate && s.draft.ok) label=s.watered?'Check starten':'Jetzt gießen'
+  else if(chapter()===6&&celebrating()&&!s.partySeen)label='Zum Gartenfest'
   else if(canContinue()) label='Weiter zu 1.'+following()
   else if(s.step>activeTasks().length) label=s.revising && s.review.length?'Nacharbeiten':'Ergebnis · 1.'+chapter()
   else if(second && s.step===1 && s.draft.ok && !s.nursery) label='Kasten aufstellen'
   else if(s.extra || s.draft.more) label='Zusatzübung'
   else if(s.draft.ok) label=onward()
   else label=stationLabel()
-  $('title').textContent=label
+  $('title').textContent=(s.original?'Übung · ':'')+label
 }
 function next() {
   if (s.extra) delete s.extra
@@ -1088,12 +1111,13 @@ function photoDraw(table) {
   else bed(0, c)
 }
 function summary() {
-  const second=chapter()===2, dest=following()
-  const invitation=!dest?'Alle zwölf Kinder haben ihren Anteil. Im Lernweg kannst du jedes Kapitel wiederholen.':
+  const second=chapter()===2, dest=s.original?0:following()
+  const invitation=s.original?'Das ist dein Übungsergebnis. Dein erster Check bleibt erhalten.':
+    !dest?'Alle zwölf Kinder haben ihren Anteil. Wähle im Lernweg ein abgeschlossenes Kapitel und dann „Kapitel wiederholen“.':
     s.records?.[dest]?.step?'In Kapitel 1.'+dest+' kannst du direkt weitermachen.':
     chapter()===5?'„Wie viele Becher bekommen wir aus einem Krug? Lass uns das beim Ausschenken herausfinden.“ – Mila':
     chapter()===4?'„Die Wimpel hängen! Komm, wir machen Erdbeerlimonade für die erste Gruppe.“ – Mila':
-    chapter()===3?'„Jetzt blühen die Pflanzen! Hilfst du mir, den Pavillon fürs Gartenfest zu schmücken?“ – Mila':
+    chapter()===3?'„Die Kinder haben die Blüten entdeckt! Jetzt möchten sie den Pavillon genauso bunt schmücken. Hilfst du ihnen?“ – Mila':
     second?'„Der Pflanzkasten ist fertig. Hilfst du mir noch, die Jungpflanzen am Fenster zu gießen?“ – Mila':
     '„Die Nachbargruppe möchte auch Erdbeeren pflanzen. Komm mit zum Gewächshaus!“ – Mila'
   let score = s.marks.filter(Boolean).length
@@ -1117,7 +1141,7 @@ function summary() {
     )
     .join('')
   show(
-    'Kapitel 1.'+chapter()+' · Erstversuch',
+    'Kapitel 1.'+chapter()+(s.original?' · Wiederholung':' · Erstversuch'),
     score +
       ' / 5 · ' +
       (score === 5
@@ -1142,7 +1166,11 @@ function summary() {
             ],
           ]
         : []),
-      ...(chapter()>1 ? [['Lernweg',chapters,!dest&&!s.review.length?'go':'quiet']] : []),
+      ...(s.original?[['Zurück zum Erstversuch',finishRepeat,s.review.length?'quiet':'go']]:[
+        ...(chapter()===6&&s.served?[['Zum Gartenfest',gardenParty,s.review.length?'quiet':'go']]:[]),
+        ['Kapitel wiederholen',repeatChapter,'quiet'],
+        ['Lernweg',chapters,'quiet']
+      ]),
       ['Lernheft', () => notebook(summary), 'quiet'],
       ['Zum Garten', done, 'quiet'],
     ],
@@ -1187,6 +1215,7 @@ function lesson() {
         },
       ]),
     )
+  if(chapter()===6&&celebrating()&&!s.partySeen&&!s.revising)return gardenParty()
   const review = s.step > activeTasks().length
   if (review && (!s.review.length || !s.revising)) return summary()
   const t = current(),
@@ -1328,7 +1357,7 @@ function lesson() {
         ' type="number" inputmode="numeric" min="0"></label>'
   })
   html += '<div id="count"></div><div id="hint"></div>'
-  show(tag, t.title, html, [
+  show(tag, practiceTitle(t), html, [
     [exam ? (s.step===activeTasks().length?'Zum Ergebnis':'Abgeben') : t.nursery===1?'Plan prüfen':'Prüfen', check],
     ...(!exam
       ? [
@@ -1566,6 +1595,7 @@ function activeTasks(){return [null,tasks,equivalence,comparisons,garlandTasks,d
 function following(){return chapter()<chapterTitles.length-1?chapter()+1:0}
 function checkStart(){return activeTasks().length-5}
 function changeChapter(number){
+  restoreFirst()
   const from=s.chapter||1
   if(from!==number){
     const fields=['step','draft','extra','marks','review','revising']
@@ -1584,6 +1614,9 @@ function changeChapter(number){
   lesson()
 }
 function chapters(){
+  if(s.original)return show('Lindenhain · Wiederholung','Wiederholung beenden?',
+    '<p>Dein erster Check und dein Garten bleiben erhalten. Die laufende Übungsrunde endet beim Verlassen.</p>',
+    [['Weiter üben',lesson],['Zurück zum Lernweg',()=>{restoreFirst();chapters()},'quiet']])
   show('Lindenhain · Bruchrechnung','Dein Lernweg',
     '<p>Wähle ein Kapitel. Dein letzter Stand bleibt in jedem Kapitel erhalten.</p>',
     chapterTitles.slice(1).map((_,i)=>{
@@ -1639,12 +1672,14 @@ function siteView(ms){
   const p=stillAir.matches?1:Math.min(1,elapsed/620)
   const blend=p*p*(3-2*p)
   const top=panel.getBoundingClientRect().top
-  const area=Math.max(90,top-18)
+  const side=chapter()>=4&&width>=680&&width>height*1.55&&height<=520
+  const area=side?height:Math.max(90,top-18)
   const pavilion=chapter()>=4, near=chapter()===3
-  const zoom=Math.max(scale,pavilion ? Math.min(width/(chapter()>=5?305:377),area/188,3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  const zoom=Math.max(scale,pavilion ? Math.min((side?width*.49:width)/(gathering()?435:377),area/(gathering()?305:220),3.2) : near ? Math.min(width/266,area/222,3.2) : Math.min(width/463,area/375,1.9))
+  panel.classList.toggle('beside',side)
   const z=scale+(zoom-scale)*blend
-  const x=clamp((pavilion?260:near?1079:1050)-width/(2*zoom),0,1585-width/zoom)
-  const y=pavilion?clamp((chapter()>=5?770:733)-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
+  const x=clamp((pavilion?260:near?1079:1050)-width*(side?.25:.5)/zoom,0,1585-width/zoom)
+  const y=pavilion?clamp((gathering()?791:757)-area*.49/zoom,0,992-area/zoom):clamp((near?204-area*.51/zoom:329-area*.77/zoom),0,992-height/zoom)
   const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
   ctx.save()
   if(pavilion){ctx.fillStyle='#233f23';ctx.fillRect(0,0,width,height)}
@@ -1661,11 +1696,12 @@ function siteView(ms){
   const camera={left:leftEdge,top:topEdge,scale:z}
   branches(windOn()?t:0,false,camera)
   bed(t)
-  if(s.growth===8&&!s.dispenser&&!s.served)picnic(ctx,t)
+  pavilionGuests(ctx,t)
   branches(windOn()?t:0,true,camera)
   festoon(t)
   drinksInWorld(t)
-  if(chapter()===5&&!s.dispenser){ctx.save();ctx.globalAlpha=blend;ctx.drawImage(inventory,944,943,300,301,275,758+Math.sin(stillAir.matches?0:t*3)*3,48,48);ctx.restore()}
+  groupBadges(ctx,t)
+  if(chapter()===5&&current()?.station==='set'&&!s.dispenser&&!gathering()){ctx.save();ctx.globalAlpha=blend;ctx.drawImage(inventory,944,943,300,301,275,758+Math.sin(stillAir.matches?0:t*3)*3,48,48);ctx.restore()}
   if(!panel.classList.contains('visit'))windowFlowers(ctx,t)
   if(panel.classList.contains('visit')){
     planter(ctx,t)
@@ -1794,6 +1830,33 @@ function planterPhoto(){
   c.scale(1.5,1.5);c.translate(-835,-238)
   planter(c,0)
 }
+
+// A replay is an isolated rehearsal. Retain the completed record, checks,
+// open corrections and garden together, including across reloads.
+function repeatChapter(){
+  const n=chapter(),original=s
+  const scene=['', ['growth','nursery','watered','garland','berryPairs'],
+    ['nursery','watered','berryPairs'],['watered'],['garland'],[],[]]
+  const practice=structuredClone(original)
+  for(const field of [...scene[n],'tables','served','partySeen','extra'])delete practice[field]
+  if(n<=5)for(const field of ['dispenser','poured','batch'])delete practice[field]
+  if(n===1)practice.growth=0
+  s={...practice,original,step:0,draft:{},marks:[],review:[],revising:false,attempts:[],records:{}}
+  save();caption();lesson()
+}
+function restoreFirst(){
+  if(!s.original)return
+  const {music,sound,wind}=s
+  s=s.original
+  Object.assign(s,{music,sound,wind})
+  focusBed=false
+  lastTable=-1
+  save();caption()
+}
+function finishRepeat(){
+  restoreFirst()
+  summary()
+}
 </script><script >// Chapter 1.3. All water amounts are fractions of a one-litre jug.
 const comparisons=[]
 const compareTopics=['Am Gewächshaus','Wasserstände','Gleiche Nenner','Gleiche Zähler','Gleicher Nenner','Selbst üben','Gießzeit','Kompetenzcheck']
@@ -1868,7 +1931,7 @@ function waterView(t,a){
 function watering(){
   const doneWater=!!s.watered
   show('Mila · Gießzeit',doneWater?'Die Blüten öffnen sich':'Der rechte Krug reicht!',
-    portrait()+'<p>'+(doneWater?'„Schau ans Fenster! Jetzt blühen die Jungpflanzen. Zum Abschluss warten fünf Aufgaben ohne Hilfe.“':current().hints[2]+' Gieße die Töpfe am Fenster.')+'</p>',
+    portrait()+'<p>'+(doneWater?'„Schau, die erste Blüte! Die Kinder wollen ihre Farben für die Wimpel am Pavillon übernehmen. Noch fünf Vergleiche, dann gehen wir hin.“':current().hints[2]+' Gieße die Töpfe am Fenster.')+'</p>',
     [[doneWater?'Check starten':'Jetzt gießen',()=>{
       if(doneWater)return next()
       s.watered=true
@@ -1892,7 +1955,7 @@ function windowFlowers(c,t,elapsed=3){
     c.save()
     c.globalAlpha=Math.min(1,(1.35-time)*4)
     c.translate(1121-65*time,133);c.rotate(-.53)
-    c.drawImage(inventory,635,941,300,305,-32,-32,64,64)
+    c.drawImage(sprites[15],-39,-38,76,76)
     c.restore()
     for(let i=0;i<32;i++){
       const p=(time*2+i/32)%1
@@ -1976,7 +2039,7 @@ operation(7,1,3,1,1,6,{title:'Für das nächste Fest',story:'Ein Drittel einer K
 
 function garlandIntro(){
   show('Mila · Kapitel 1.4','Eine Kette fürs Gartenfest',portrait()+
-    '<p>„Hier zwischen die Pfosten passt eine Wimpelkette. Lass uns ausprobieren, wie wir die Farben aufteilen. Jeder Wimpel ist gleich breit.“</p>',
+    '<p>„Die Kinder haben Stoff in drei Farben gesammelt. Wie teilen wir die Kette auf, damit jede Farbe ihren Platz bekommt? Alle Wimpel sind gleich breit.“</p>',
     [['Wimpel verteilen',next]])
   focusSite()
 }
@@ -2003,7 +2066,7 @@ let hungAt=-Infinity
 function hangRibbon(){
   const hung=!!s.garland
   show('Mila · Am Pavillon',hung?'Die Festkette hängt!':'Zwölf Wimpel, drei Farben',
-    portrait()+'<p>'+(hung?'„Die Farben passen genau! Zum Abschluss kommen fünf Aufgaben ohne Hilfe.“':'„Vier rote, drei goldene und fünf türkise Wimpel. Hängst du die Kette hier zwischen die Pfosten?“')+'</p>',
+    portrait()+'<p>'+(hung?'„Da flattert sie! Die Kinder würden am liebsten gleich anstoßen. Nach fünf Aufgaben holen wir das Rezept.“':'„Vier rote, drei goldene und fünf türkise Wimpel. Hängst du die Kette hier zwischen die Pfosten?“')+'</p>',
     [[hung?'Check starten':'Kette aufhängen',()=>{
       if(hung)return next()
       s.garland=true;hungAt=performance.now();tone(659);save();caption();hangRibbon()
@@ -2081,7 +2144,7 @@ function splitRibbons(d){
 const drinks=[],drinkTopics=['Rezeptbuch','Mehrere Becher','Anteil vom Anteil','Die Regel','Vorher kürzen','Selbst üben','Limonadenstation','Kompetenzcheck']
 const recipe=[['Erdbeersaft','¾ l',375],['Mineralwasser','3 l',1500],['Zitronensaft','¼ l',125],['Erdbeeren','½ kg',250]]
 const voices=[
- 'Im Buch steht das Rezept für 24 Kinder. Heute kommt erst eine Gruppe mit zwölf. Wie viel Saft brauchen wir für sie?',
+ 'Die ersten zwölf Kinder haben Durst. Oje, unser Rezept reicht für 24! Wie viel Saft brauchen wir für die erste Runde?',
  'Stell dir vor, du leerst drei gleich volle Becher in einen Krug. Wie kannst du die lange Plusrechnung abkürzen?',
  'Bisher haben wir ganze Becher genommen. Jetzt brauchen wir nur die Hälfte von dem, was im Krug ist.',
  'Schau auf die Anzahl der Felder. Kannst du die beiden Zahlen im Ergebnis schon vor dem Abzählen vorhersagen?',
@@ -2250,13 +2313,13 @@ function stationStep(mode){
       show('Mila · Rezept für zwölf','Der Krug steht bereit!',portrait()+'<p>„Jetzt passen wir die Mengen an. Jede richtige Rechnung kommt auf unsere Zutatenliste.“</p>',[['Zutaten berechnen',next]])
       focusSite();return
     }
-    show('Mila · Am Pavillon','Platz für die Limonade',portrait()+'<p>„Neben den Sonnenblumen ist noch Platz. Stell den Krug auf den Tisch, dann passen wir das Rezept an.“</p>',[['Krug bereitstellen',()=>{s.dispenser=true;s.poured=0
+    show('Mila · Am Pavillon','Platz für die Limonade',portrait()+'<p>„Die Kinder räumen die Frühstücksteller ab. Stell du den Krug zu den Sonnenblumen. Dann mischen wir gemeinsam.“</p>',[['Krug bereitstellen',()=>{s.dispenser=true;s.poured=0
       tone(659);save();caption();stationStep('set')}]])
     focusSite();return
   }
   const i=s.poured||0
   if(i===4){
-    show('Mila · Gartenfest','Die Limonade ist fertig!',portrait()+'<p>„Zwei Liter Flüssigkeit und 250 g Erdbeeren! '+voices[7]+'“</p>',[['Check starten',next]])
+    show('Mila · Gartenfest','Die Limonade ist fertig!',portrait()+'<p>„Mmmh, das duftet! Zwei Liter Limonade und 250 g Beeren. Nach den fünf Aufgaben schauen wir, wie viel jedes Kind bekommt.“</p>',[['Check starten',next]])
     focusSite();return
   }
   const [name,,target]=recipe[i],unit=i===3?' g':' ml',step=i===3?50:125
@@ -2327,14 +2390,19 @@ function placeJug(c,n,flow=0){
 }
 let jugCache
 function drinksInWorld(){
-  if(!s.dispenser&&!s.served)return
-  const n=s.served?4:s.poured||0
-  if(jugCache?.n!==n){
+  if(!s.dispenser&&!gathering())return
+  const n=gathering()?4:s.poured||0
+  const given=cupsGiven()
+  if(jugCache?.n!==n||jugCache.given!==given){
     const art=document.createElement('canvas')
     art.width=120;art.height=120
     const c=art.getContext('2d')
-    c.translate(60,106);c.scale(2,2);placeJug(c,n)
-    jugCache={n,art}
+    c.translate(60,106);c.scale(2,2);if(given){
+      const measure=document.createElement('canvas')
+      pour(measure,2000-125*given,350,2000)
+      c.drawImage(measure,-25,-47,50,49)
+    }else placeJug(c,n)
+    jugCache={n,art,given}
   }
   ctx.drawImage(jugCache.art,273,765,60,60)
   if(s.served){
@@ -2436,15 +2504,16 @@ function portionView(t,d){
 }
 function serveGroup(){
   if(s.served){
-    show('Mila · Am Pavillon','Alle zwölf sind versorgt!',portrait()+'<p>„Zwölfmal ⅛ l sind 1½ l. Der halbe Liter für die Helfer ist noch da. Ich stelle die Erdbeeren dazu.“</p>',[['Check starten',next]])
+    show('Mila · Am Pavillon','Alle zwölf sind versorgt!',portrait()+'<p>„Zwölfmal ⅛ l sind 1½ l. Für die Helfer bleibt ½ l. Die Kinder warten mit dem Anstoßen auf dich. Schaffst du die letzten fünf Aufgaben?“</p>',[['Check starten',next]])
     focusSite();return
   }
+  if(s.tables)return pourRound()
   show('Gartenfest · Ausschenken','Zwölf Becher zu je ⅛ l',
     '<p>Stelle den Messbecher für ein Kind ein. Der Krug enthält 2 000 ml. Es sollen 500 ml übrig bleiben.</p>'+
     '<canvas id="mixScene" width="600" height="226"></canvas><div style="display:flex;justify-content:space-around;font-size:0.9em"><span>Pro Kind</span><span>Rest im Krug</span></div><label class="meter"><input aria-label="Milliliter pro Kind" type="range" min="0" max="250" step="25" value="'+(s.draft.ml||0)+'"><output></output></label><div id="balance" role="status"></div>',
     [['Ausschenken',()=>{
       if(s.draft.ml*12!==1500){$('feedback').textContent='Ein Liter hat 1 000 ml. Teile durch acht.';return}
-      s.served=true;save();tone(784);serveGroup()
+      s.tables=[];save();caption();tone(784);serveGroup()
     }]])
   const slider=box.querySelector('.meter input')
   slider.oninput=()=>{
@@ -2459,6 +2528,158 @@ function serveGroup(){
     save()
   }
   slider.oninput()
+}
+</script><script >// The same guests stay at the pavilion. Only the place settings change.
+const groupsAtTable=[
+  {name:'Sterne',badge:[263,731,944,943,300,301],spots:[[188,808],[240,790],[286,790],[342,808]]},
+  {name:'Beeren',badge:[148,789,32,14,270,296],spots:[[124,861],[174,871],[210,915],[260,923]]},
+  {name:'Blüten',badge:[384,789,314,641,309,284],spots:[[414,855],[360,870],[324,913],[282,870]]}
+]
+const guests=new Map()
+function guestArt(id,cheer){
+  const key=id*2+Number(cheer)
+  if(guests.has(key))return guests.get(key)
+  const art=document.createElement('canvas')
+  art.width=art.height=156
+  const c=art.getContext('2d')
+  const src=sprites[cheer?13:12]
+  c.drawImage(src,0,0)
+  // Vary the clothing and hair while retaining the original outlines and skin.
+  const data=c.getImageData(0,0,156,156), p=data.data
+  const colors=['#c8333b','#ca8b19','#188d83','#755191','#428352','#af4166','#49729a','#b6512e']
+  const rgb=colors[id%colors.length].match(/../g).map(x=>parseInt(x,16))
+  for(let i=0;i<p.length;i+=4){
+    if(!p[i+3])continue
+    const r=p[i],g=p[i+1],b=p[i+2]
+    if(r>g*1.6 && b>g*.82 && r>55 && g<105){
+      for(let j=0;j<3;j++)p[i+j]=rgb[j]*(r/186)+Math.max(0,g-55)*.75
+    }else if(r>g*1.25&&g>b&&g<119&&r<211){
+      const k=[1,.64,1.19,.47,.86][id%5]
+      p[i]*=k;p[i+1]*=k;p[i+2]*=k
+    }
+  }
+  c.putImageData(data,0,0);guests.set(key,art)
+  return art
+}
+let toastStart=-Infinity, lastTable=-1
+function cupsGiven(){return s.served?12:(s.tables||[]).length*4}
+function celebrating(){return s.served && (chapter()===6?s.marks:s.records?.[6]?.marks)?.length===5}
+function guest(c,id,x,y,size,t,served=false,delay=0){
+  const move=!stillAir.matches, elapsed=t-toastStart-delay-.45
+  const cheers=served && (!move||elapsed>=0)
+  const jump=move&&cheers?Math.max(0,Math.sin(t*3.6+id*.69))**4*5:0
+  c.save();c.translate(x,y)
+  c.fillStyle='#4225085c';c.beginPath();c.ellipse(0,0,size*.28,size*.068,0,0,7);c.fill()
+  c.translate(0,-jump+(move?Math.sin(t*2.7+id)*1.3:0))
+  if(x>265)c.scale(-1,1)
+  c.drawImage(guestArt(id,cheers||(!served&&id===0)),-size/2,-size,size,size)
+  if(cheers){
+    const lift=move?Math.sin(t*3+id)*2:0
+    c.drawImage(inventory,13,952,300,292,2,-size*.44+lift,19,19)
+  }
+  c.restore()
+}
+// The dialog backdrop receives pointer events outside Mila's card.
+// Map the canvas positions to CSS pixels after each camera movement.
+let groupTargets=[]
+function chooseGuest(e){
+  if(e.target!==panel||!box.querySelector('#round'))return
+  const p=groupTargets.find(a=>Math.hypot(e.clientX-a.x,e.clientY-a.y)<a.radius)
+  if(p)box.querySelector('[data-group="'+p.group+'"]')?.click()
+}
+function gathering(){return !!(s.served||s.tables)}
+function pavilionGuests(c,t){
+  if(!gathering()){
+    if(s.dispenser){
+      for(let i=0;i<3;i++)guest(c,i,[187,230,342][i],[816,793,816][i],68,t)
+    }else if(s.growth===8)picnic(c,t)
+    return
+  }
+  const final=celebrating()
+  groupTargets=[]
+  const select=panel.open&&!!box.querySelector('#round')
+  const transform=c.getTransform(),dpr=canvas.width/width
+  function target(x,y,group){
+    const pt=transform.transformPoint({x,y})
+    groupTargets.push({group,x:pt.x/dpr,y:pt.y/dpr,radius:Math.max(23,transform.a*29/dpr)})
+  }
+  groupsAtTable.forEach(({spots,badge},group)=>{
+    const served=s.served||s.tables.includes(group)
+    if(select&&!served){
+      const [x,y]=badge
+      target(x,y,group)
+    }
+    spots.forEach(([x,y],j)=>{
+      if(select&&!served)target(x,y-30,group)
+      const id=group*4+j,delay=lastTable===group?j*.15:0
+      guest(c,id,x,y,group?60+id%3*3:64,t,served,delay)
+      if(!stillAir.matches&&served&&group===lastTable){
+        const p=(t-toastStart-delay)/.45
+        if(p>=0&&p<1)c.drawImage(inventory,13,952,300,292,295+(x-295)*p,770+(y-800)*p-55*Math.sin(Math.PI*p),20,20)
+      }
+    })
+  })
+  if(final){
+    // Flowers frame the celebration even if 1.6 was opened directly.
+    for(let i=0;i<18;i++){
+      const side=i%2, x=(side?391:132)+Math.sin(i*2)*8,y=705+Math.floor(i/2)*15
+      c.drawImage(inventory,314,641,309,284,x-9,y-9,18,17)
+    }
+    if(!stillAir.matches)for(let i=0;i<28;i++){
+      const p=(t*(.13+i%4*.018)+i*.381)%1
+      const x=89+i*73%350+Math.sin(i+p*7)*16,y=650+p*266
+      c.save();c.translate(x,y);c.rotate(p*7+i)
+      c.globalAlpha=Math.min(1,(1-p)*6,p*9)
+      c.drawImage(inventory,314,641,309,284,-5,-5,10,10);c.restore()
+    }
+  }
+}
+// Render the three tap targets in front of the leaves and bunting.
+function groupBadges(c,t){
+  if(!box.querySelector('#round'))return
+  groupsAtTable.forEach(({badge},i)=>{
+    if(s.tables.includes(i))return
+    const [x,y,...src]=badge
+    const bob=stillAir.matches?0:Math.sin(t*3)*2
+    c.save();c.shadowColor='#502d15';c.shadowBlur=5
+    c.drawImage(inventory,...src,x-18,y-18+bob,36,36);c.restore()
+  })
+}
+function pourRound(){
+  const given=cupsGiven(),remaining=2000-given*125
+  const choices=[]
+  groupsAtTable.forEach(({name},i)=>{
+    if(s.tables.includes(i))return
+    choices.push([name,()=>{
+      if(s.tables.includes(i)||s.served)return
+      s.tables.push(i);lastTable=i;toastStart=performance.now()/1000
+      s.served=s.tables.length===3
+      save();caption()
+      for(let j=0;j<4;j++)setTimeout(()=>tone(440+65*j),j*150)
+      serveGroup()
+      if(!stillAir.matches){
+        for(const button of box.querySelectorAll('.actions button')){
+          button.disabled=true
+          setTimeout(()=>button.disabled=false,950)
+        }
+      }
+    }])
+  })
+  show('Pavillon','Vier Becher pro Gruppe',
+    '<p id="round" role="status"><b>'+given+' von 12 versorgt · '+remaining+' ml im Krug</b></p>'+
+    '<p>4 × 125 ml = ½ Liter. Tippe auf eine Gruppe.</p>',choices)
+  for(const button of box.querySelectorAll('.actions button')){
+    button.dataset.group=groupsAtTable.findIndex(g=>g.name===button.textContent)
+  }
+  panel.onclick=chooseGuest
+  focusSite(given===0)
+}
+function gardenParty(){
+  show('Lindenhain · Gartenfest','Auf unseren Naschgarten!',
+    portrait()+'<p>„Hör mal, alle stoßen an!'+(s.garland?' Die Wimpel tanzen im Wind.':'')+' Und für die Helfer ist noch ein halber Liter da. Komm, dein Platz ist hier bei uns.“</p>',
+    [['Zum Ergebnis',()=>{s.partySeen=true;save();caption();summary()}]])
+  focusSite()
+  ;[392,494,587,784,659,784].forEach((n,i)=>setTimeout(()=>{if(panel.open&&panel.classList.contains('visit'))tone(n,.14,.58)},180*i))
 }
 </script><script >const $=id=>document.getElementById(id),canvas=$('garden'),ctx=canvas.getContext('2d'),panel=$('panel'),box=$('body')
 const key='lindenhain-bruch-1',defaults={x:690,y:618,step:0,draft:{},chosen:[],attempts:[],music:0,sound:.35,wood:0,growth:0,marks:[],review:[]}
@@ -2550,7 +2771,7 @@ canvas.onpointerdown=e=>{
  if(!ready||panel.open)return
  let x=left+e.clientX/scale,y=viewY+e.clientY/scale
  let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
- if((s.dispenser||s.served)&&x>208&&x<322&&y>770&&y<824){changeChapter(chapter()===6||s.served?6:5);return}
+ if((s.dispenser||gathering())&&x>208&&x<322&&y>770&&y<824){visit(5);return}
  if(s.nursery&&x>890&&x<1120&&y>285&&y<363)i=3
  if(x>236&&x<294&&y>748&&y<792)i=5
  if(Math.hypot(x-842,y-500)<34)i=0
@@ -2599,14 +2820,7 @@ function bed(t,c=ctx){
 }
 function picnic(c,t){
  c.save();c.translate(266,824)
- for(let i=0;i<3;i++){
- c.save();c.translate((i-1)*73,-12+Math.sin(t*3+i)*2)
- const guest=sprites[i===0?13:12]
- if(i===2)c.scale(-1,1)
- c.drawImage(guest,-39,-78,78,78)
- c.beginPath();c.rect(-39,-38,78,38);c.clip()
- c.filter='hue-rotate('+i*75+'deg)';c.drawImage(guest,-39,-78,78,78);c.restore()
- }
+ for(let i=0;i<3;i++)guest(c,i,(i-1)*73,-12,78,t)
  c.fillStyle='#fff0cc';c.fillRect(-112,-32,224,59)
  for(let i=0;i<14;i++){c.fillStyle='#d5484944';c.fillRect(-112+i*16,-32,8,59);if(i<4)c.fillRect(-112,-32+i*16,224,8)}
  for(let i=0;i<24;i++){
@@ -2935,9 +3149,8 @@ function draw(ms){
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
  windowFlowers(ctx,t)
- if(s.dispenser||s.served)layers.push([820,()=>drinksInWorld(t)])
+ layers.push([819,()=>pavilionGuests(ctx,t)],[820,()=>drinksInWorld(t)])
  if(s.nursery)layers.push([360,()=>planter(ctx,t)])
- if(s.growth===8&&!s.dispenser&&!s.served)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
  branches(windTime,true)
