@@ -37,14 +37,24 @@ with sync_playwright() as p:
     }''')
     print(result, flush=True)
     assert min(result.values())>40
+    page.evaluate("""async () => {
+      const bark = new Image()
+      bark.src=getComputedStyle(panel,'::after').borderImageSource.slice(5,-2)
+      await bark.decode()
+      if (bark.naturalWidth!==1254) throw Error('Missing frame')
+    }""")
     for w,h in [(320,620),(390,844),(820,600),(1350,820)]:
         page.set_viewport_size(dict(width=w,height=h))
         overflow = page.evaluate('''() => {
           const errors=[]
           for(s.step=0;s.step<=tasks.length;s.step++){
             s.draft={};lesson()
-            if(panel.scrollWidth>panel.clientWidth+1)errors.push(s.step)
-            if([13,26,28].includes(s.step) && panel.scrollHeight>panel.clientHeight+1)errors.push("height "+s.step)
+            const r=panel.getBoundingClientRect()
+            const u=Math.min(.48,innerWidth*.00072,innerHeight*.0006)
+            if(r.left<105*u || r.right+144*u>innerWidth ||
+               r.top<96*u || r.bottom+116*u>innerHeight)errors.push('frame '+s.step)
+            if(box.scrollWidth>box.clientWidth+1)errors.push(s.step)
+            if([13,26,28].includes(s.step) && box.scrollHeight>box.clientHeight+1)errors.push("height "+s.step)
           }
           return errors
         }''')

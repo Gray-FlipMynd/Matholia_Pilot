@@ -454,7 +454,7 @@ function show(tag, title, html, actions = []) {
     box.lastChild.append(b)
   }
   if (!panel.open) panel.showModal()
-  panel.scrollTop = 0
+  box.scrollTop = 0
 }
 function done() {
   panel.close()
