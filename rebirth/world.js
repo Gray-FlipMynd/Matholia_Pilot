@@ -450,6 +450,10 @@ function breeze(t){
 }
 let lastBackdrop=-Infinity
 function draw(ms){
+ if(placing()){
+   last=ms/1000;lastBackdrop=-Infinity
+   siteView(ms);requestAnimationFrame(draw);return
+ }
  // Under a modal the garden is blurred. Keep controls responsive on phones.
  if(panel.open && ms-lastBackdrop<125){requestAnimationFrame(draw);return}
  lastBackdrop=ms

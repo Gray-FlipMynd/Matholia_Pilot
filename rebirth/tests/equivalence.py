@@ -24,6 +24,9 @@ with sync_playwright() as pw:
   assert t.input_value('#in0')=='3'
   for _ in range(60):
    assert not errors,errors
+   if t.evaluate('placing()'):
+    click('Weiter zum Pflanzplan' if t.evaluate('!!s.nursery') else 'Kasten hier aufstellen')
+    continue
    if 'Erstversuch' in t.text_content('small'):break
    assert t.evaluate('box.scrollWidth<=box.clientWidth+1'),t.inner_text('#body')
    if t.evaluate('([1,13].includes(s.step)&&!s.draft.ok)||(s.step===14&&s.draft.ok)'):

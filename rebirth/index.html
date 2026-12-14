@@ -329,6 +329,29 @@ i.bloomSlot{background-image:var(--flower)}
 .pair i{height:32px}
 #panel #body .actions:has(>button:nth-child(4)){display:flex}
 #panel #body .actions button{white-space:normal}
+/* The player sees the real footprint above Mila's dialogue. */
+body:has(#panel.placement[open]) :is(header,footer,#note){visibility:hidden}
+#panel.placement{
+ inset:auto 0 max(26px,calc(125 * var(--u) + env(safe-area-inset-bottom))) 0;
+ margin:auto;width:min(562px,calc(100vw - 262 * var(--u)));
+}
+#panel.placement::backdrop{background:linear-gradient(transparent 46%,#14291266);backdrop-filter:none}
+#panel.placement #body{max-height:53dvh;padding-top:calc(18px + 66 * var(--u));padding-bottom:calc(13px + 49 * var(--u))}
+#panel.placement #body .scene,#panel.placement #body small{display:none}
+#panel.placement #body h2{margin:0 12px 8px;font-size:clamp(19px,4.7vw,24px)}
+#panel.placement #body p{margin:0;line-height:1.28}
+#panel.placement #body .portrait{width:63px;height:76px;margin:0 9px 3px 0}
+#panel.placement #body .actions{margin-top:16px;padding-top:14px}
+#panel.placement #body .go{max-width:100%;padding-inline:13px}
+#panel.placement #body .go:disabled{filter:saturate(.6)}
+#panel.placement #close{top:calc(35 * var(--u));right:calc(12 * var(--u))}
+@media(max-height:500px){
+ #panel.placement #body{max-height:49dvh;font-size:15px;padding:20px 24px 16px}
+ #panel.placement #body h2{display:none}
+ #panel.placement #body .portrait{height:46px;width:40px}
+ #panel.placement #body .actions{margin-top:8px;padding-top:6px;background:none}
+ #panel.placement #body .actions:before{display:none}
+}
 </style>
 <canvas id="garden" aria-label="Garten in Lindenhain. Klicke auf einen Ort oder nutze die Pfeiltasten."></canvas>
 <header><button class="place" id="map" aria-label="Lindenhain erkunden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#255942"/><path fill="#d2df75" d="M19 32Q20 19 9 11Q16 20 17 24Q4 23 6 8Q21 8 20 21Q22 6 35 6Q36 24 23 24L31 11Q20 23 22 32Z"/><circle cx="29" cy="28" r="4" fill="#ffb237"/></svg>Lindenhain</button><button id="options" class="round" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#fffae6"/><circle cx="16" cy="17" r="3" fill="#fffae6"/></svg></button></header>

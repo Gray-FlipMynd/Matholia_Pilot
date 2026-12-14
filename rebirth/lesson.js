@@ -430,6 +430,7 @@ function token(label) {
   return icon
 }
 function show(tag, title, html, actions = []) {
+  panel.classList.remove('placement')
   keys.clear()
   goal = null
   path = []
@@ -605,6 +606,10 @@ function current() {
 }
 function caption() {
   if(s.chapter===2){
+    if(s.step===1&&s.draft.ok&&!s.nursery){
+      $('title').textContent='Kasten aufstellen'
+      return
+    }
     $('title').textContent=!s.step?'Milas Pflanzplan':s.step>equivalence.length?'Ergebnis · 1.2':topics[current().phase]
     return
   }
@@ -682,7 +687,7 @@ function summary() {
         : score === 4
           ? 'Lernziel erreicht'
           : 'Weiter festigen'),
-    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':'<p>Als Nächstes lernt Mila, Brüche zu erweitern und zu kürzen.</p>'),
+    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':'<p>Die Nachbargruppe möchte selbst pflanzen. Prüfe mit Mila den Plan für ihren Kasten am Gewächshaus.</p>'),
     [
       ...(s.review.length
         ? [
@@ -750,6 +755,7 @@ function lesson() {
         ? 'Noch ein Versuch mit neuen Zahlen'
         : s.chapter===2 ? '1.2 · '+topics[t.phase] : t.phase + 1 + ' / 8 · ' + phases[t.phase]
   if (d.ok) {
+    if(t.nursery===1)return siteVisit()
     const table = t.growth === 8
     show(
       tag,
@@ -871,7 +877,7 @@ function lesson() {
   })
   html += '<div id="count"></div><div id="hint"></div>'
   show(tag, t.title, html, [
-    [exam ? 'Abgeben' : 'Prüfen', check],
+    [exam ? 'Abgeben' : t.nursery===1?'Plan prüfen':'Prüfen', check],
     ...(!exam
       ? [
           [
@@ -1061,13 +1067,14 @@ function lesson() {
       const [x,y]=t.source,[u,v]=t.solution
       d.explain='<div class="fractionView">'+frac(x,y)+' = '+frac(u,v)+'</div>'+t.hints[2]
     }
-    if(t.nursery)s.nursery=t.nursery
+    if(t.nursery>1)s.nursery=t.nursery
+    if(t.nursery===1)caption()
     if(t.nursery===3)s.berryPairs=picked.slice()
     if (t.growth) s.growth = t.growth
     if (t.g && !review && !s.extra && (d.errors || d.h || d.book))
       d.more = calc(t.g + 2 * t.b, t.a, t.b, t.rest, { phase: t.phase })
     tone(659)
-    if (t.growth||t.nursery)
+    if (t.growth||t.nursery>1)
       [784, 988, 1175].forEach((f, i) =>
         setTimeout(() => tone(f), 160 * (i + 1)),
       )

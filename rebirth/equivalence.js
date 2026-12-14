@@ -31,10 +31,89 @@ function chapters(){
     }))
 }
 function nurseryIntro(){
-  show('Mila · Kapitel 1.2','Zwölf Plätze am Gewächshaus',
-    '<img class="portrait" src="'+sprites[12].toDataURL()+'"><p>„Die Nachbargruppe bekommt einen Pflanzkasten. Zwei Drittel sind für Erdbeeren. Auf meinem Plan stehen aber acht von zwölf Plätzen. Passt das zusammen?“</p>'+
-    plan(3)+'<p>Finde heraus, wie du die Einteilung änderst und der Anteil gleich bleibt.</p>',
+  const bridge=s.growth===8
+    ? '„Beim Frühstück hat die Nachbargruppe gefragt, ob sie auch Erdbeeren pflanzen kann.'
+    : '„Die Nachbargruppe möchte Erdbeeren und Blumen pflanzen.'
+  show('Mila · Kapitel 1.2','Ein Kasten für die Nachbargruppe',
+    '<img class="portrait" src="'+sprites[12].toDataURL()+'"><p>'+bridge+' Vor dem Gewächshaus ist noch Platz. Dort können wir die jungen Pflanzen gleich umtopfen.“</p>'+
+    '<p>„Zwei Drittel sollen Erdbeeren werden. Auf meinem Plan sind es acht von zwölf Plätzen. Passt das?“</p>'+
+    plan(3)+'<p>Prüfe Milas Plan. Danach stellst du den Kasten auf.</p>',
     [['Plan untersuchen',next],['Lernweg',chapters,'quiet']])
+}
+
+// The first answer unlocks a site visit. Only the placement action commits
+// the garden change. A pending visit can be resumed from the chapter draft.
+let visitStart=0,placedAt=null
+function placing(){return panel.open && panel.classList.contains('placement')}
+function siteVisit(animate=true){
+  const built=!!s.nursery
+  if(animate){visitStart=performance.now();placedAt=null}
+  show('Mila · Vor dem Gewächshaus',built?'Der Kasten steht!':'Hier ist Platz für euren Kasten',
+    '<img class="portrait" src="'+sprites[13].toDataURL()+'"><p>'+
+    (built?'„Zwölf Plätze in sechs Zweiergruppen. Welche bepflanzen wir mit Erdbeeren?“':
+     '„Genau, ⅔ sind 8 von 12! Hier am Stern ist Platz für den Kasten der Nachbargruppe. Die Tür bleibt frei.“')+'</p>',
+    [[built?'Weiter zum Pflanzplan':'Kasten hier aufstellen',()=>{
+      if(built)return next()
+      if(s.nursery)return
+      s.nursery=1
+      placedAt=performance.now()
+      save();caption();tone(523)
+      siteVisit(false)
+    }]])
+  panel.classList.add('placement')
+  box.scrollTop=0
+  if(!stillAir.matches){
+    const button=box.querySelector('.go')
+    button.disabled=true
+    setTimeout(()=>{button.disabled=false},built?480:680)
+  }
+}
+function siteView(ms){
+  const elapsed=Math.max(0,ms-visitStart)
+  const p=stillAir.matches?1:Math.min(1,elapsed/620)
+  const blend=p*p*(3-2*p)
+  const top=panel.getBoundingClientRect().top
+  const area=Math.max(90,top-18)
+  const zoom=Math.max(scale,Math.min(width/463,area/375,1.9))
+  const z=scale+(zoom-scale)*blend
+  const x=clamp(1050-width/(2*zoom),0,1585-width/zoom)
+  const y=clamp(329-area*.77/zoom,0,992-height/zoom)
+  const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
+  ctx.save()
+  ctx.scale(z,z);ctx.translate(-leftEdge,-topEdge)
+  ctx.drawImage(bg,0,0);doorFrames()
+  const t=ms/1000
+  if(windOn())windShadows(t)
+  branches(windOn()?t:0)
+  bed(t)
+  if(s.growth===8)picnic(ctx,t)
+  if(!s.nursery){
+    ctx.save()
+    ctx.globalAlpha=blend
+    ctx.beginPath()
+    ctx.roundRect(895,294,218,65,10)
+    ctx.fillStyle='#77461ba8';ctx.fill()
+    ctx.strokeStyle='#4a301c';ctx.lineWidth=5;ctx.stroke()
+    ctx.setLineDash([12,6]);ctx.strokeStyle='#ffed9c';ctx.lineWidth=3
+    ctx.lineDashOffset=stillAir.matches?0:-t*12;ctx.stroke()
+    ctx.restore()
+    const bob=stillAir.matches?0:Math.sin(t*3)*3
+    ctx.drawImage(inventory,944,943,300,301,985,302+bob,39,39)
+  }else{
+    const a=placedAt===null||stillAir.matches?1:clamp((ms-placedAt)/450,0,1)
+    ctx.save()
+    ctx.translate(0,-42*(1-a)**3)
+    ctx.globalAlpha=Math.min(1,a*4)
+    planter(ctx,t)
+    ctx.restore()
+    if(a<1&&a>.32){
+      ctx.save()
+      ctx.globalAlpha=Math.sin((a-.32)/.68*Math.PI)
+      for(let j=0;j<6;j++)ctx.drawImage(inventory,944,943,300,301,891+43*j,302-35*a+Math.sin(j)*12,16,16)
+      ctx.restore()
+    }
+  }
+  ctx.restore()
 }
 function plan(parts){
   // The positions of all twelve plants stay fixed while dividers move.

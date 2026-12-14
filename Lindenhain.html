@@ -328,6 +328,29 @@ i.bloomSlot{background-image:var(--flower)}
 .pair i{height:32px}
 #panel #body .actions:has(>button:nth-child(4)){display:flex}
 #panel #body .actions button{white-space:normal}
+/* The player sees the real footprint above Mila's dialogue. */
+body:has(#panel.placement[open]) :is(header,footer,#note){visibility:hidden}
+#panel.placement{
+ inset:auto 0 max(26px,calc(125 * var(--u) + env(safe-area-inset-bottom))) 0;
+ margin:auto;width:min(562px,calc(100vw - 262 * var(--u)));
+}
+#panel.placement::backdrop{background:linear-gradient(transparent 46%,#14291266);backdrop-filter:none}
+#panel.placement #body{max-height:53dvh;padding-top:calc(18px + 66 * var(--u));padding-bottom:calc(13px + 49 * var(--u))}
+#panel.placement #body .scene,#panel.placement #body small{display:none}
+#panel.placement #body h2{margin:0 12px 8px;font-size:clamp(19px,4.7vw,24px)}
+#panel.placement #body p{margin:0;line-height:1.28}
+#panel.placement #body .portrait{width:63px;height:76px;margin:0 9px 3px 0}
+#panel.placement #body .actions{margin-top:16px;padding-top:14px}
+#panel.placement #body .go{max-width:100%;padding-inline:13px}
+#panel.placement #body .go:disabled{filter:saturate(.6)}
+#panel.placement #close{top:calc(35 * var(--u));right:calc(12 * var(--u))}
+@media(max-height:500px){
+ #panel.placement #body{max-height:49dvh;font-size:15px;padding:20px 24px 16px}
+ #panel.placement #body h2{display:none}
+ #panel.placement #body .portrait{height:46px;width:40px}
+ #panel.placement #body .actions{margin-top:8px;padding-top:6px;background:none}
+ #panel.placement #body .actions:before{display:none}
+}
 </style>
 <canvas id="garden" aria-label="Garten in Lindenhain. Klicke auf einen Ort oder nutze die Pfeiltasten."></canvas>
 <header><button class="place" id="map" aria-label="Lindenhain erkunden"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#255942"/><path fill="#d2df75" d="M19 32Q20 19 9 11Q16 20 17 24Q4 23 6 8Q21 8 20 21Q22 6 35 6Q36 24 23 24L31 11Q20 23 22 32Z"/><circle cx="29" cy="28" r="4" fill="#ffb237"/></svg>Lindenhain</button><button id="options" class="round" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3" fill="#fffae6"/><circle cx="16" cy="17" r="3" fill="#fffae6"/></svg></button></header>
@@ -766,6 +789,7 @@ function token(label) {
   return icon
 }
 function show(tag, title, html, actions = []) {
+  panel.classList.remove('placement')
   keys.clear()
   goal = null
   path = []
@@ -941,6 +965,10 @@ function current() {
 }
 function caption() {
   if(s.chapter===2){
+    if(s.step===1&&s.draft.ok&&!s.nursery){
+      $('title').textContent='Kasten aufstellen'
+      return
+    }
     $('title').textContent=!s.step?'Milas Pflanzplan':s.step>equivalence.length?'Ergebnis · 1.2':topics[current().phase]
     return
   }
@@ -1018,7 +1046,7 @@ function summary() {
         : score === 4
           ? 'Lernziel erreicht'
           : 'Weiter festigen'),
-    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':'<p>Als Nächstes lernt Mila, Brüche zu erweitern und zu kürzen.</p>'),
+    entries + (second?'<p>Dein Pflanzkasten steht am Gewächshaus.</p>':'<p>Die Nachbargruppe möchte selbst pflanzen. Prüfe mit Mila den Plan für ihren Kasten am Gewächshaus.</p>'),
     [
       ...(s.review.length
         ? [
@@ -1086,6 +1114,7 @@ function lesson() {
         ? 'Noch ein Versuch mit neuen Zahlen'
         : s.chapter===2 ? '1.2 · '+topics[t.phase] : t.phase + 1 + ' / 8 · ' + phases[t.phase]
   if (d.ok) {
+    if(t.nursery===1)return siteVisit()
     const table = t.growth === 8
     show(
       tag,
@@ -1207,7 +1236,7 @@ function lesson() {
   })
   html += '<div id="count"></div><div id="hint"></div>'
   show(tag, t.title, html, [
-    [exam ? 'Abgeben' : 'Prüfen', check],
+    [exam ? 'Abgeben' : t.nursery===1?'Plan prüfen':'Prüfen', check],
     ...(!exam
       ? [
           [
@@ -1397,13 +1426,14 @@ function lesson() {
       const [x,y]=t.source,[u,v]=t.solution
       d.explain='<div class="fractionView">'+frac(x,y)+' = '+frac(u,v)+'</div>'+t.hints[2]
     }
-    if(t.nursery)s.nursery=t.nursery
+    if(t.nursery>1)s.nursery=t.nursery
+    if(t.nursery===1)caption()
     if(t.nursery===3)s.berryPairs=picked.slice()
     if (t.growth) s.growth = t.growth
     if (t.g && !review && !s.extra && (d.errors || d.h || d.book))
       d.more = calc(t.g + 2 * t.b, t.a, t.b, t.rest, { phase: t.phase })
     tone(659)
-    if (t.growth||t.nursery)
+    if (t.growth||t.nursery>1)
       [784, 988, 1175].forEach((f, i) =>
         setTimeout(() => tone(f), 160 * (i + 1)),
       )
@@ -1444,10 +1474,89 @@ function chapters(){
     }))
 }
 function nurseryIntro(){
-  show('Mila · Kapitel 1.2','Zwölf Plätze am Gewächshaus',
-    '<img class="portrait" src="'+sprites[12].toDataURL()+'"><p>„Die Nachbargruppe bekommt einen Pflanzkasten. Zwei Drittel sind für Erdbeeren. Auf meinem Plan stehen aber acht von zwölf Plätzen. Passt das zusammen?“</p>'+
-    plan(3)+'<p>Finde heraus, wie du die Einteilung änderst und der Anteil gleich bleibt.</p>',
+  const bridge=s.growth===8
+    ? '„Beim Frühstück hat die Nachbargruppe gefragt, ob sie auch Erdbeeren pflanzen kann.'
+    : '„Die Nachbargruppe möchte Erdbeeren und Blumen pflanzen.'
+  show('Mila · Kapitel 1.2','Ein Kasten für die Nachbargruppe',
+    '<img class="portrait" src="'+sprites[12].toDataURL()+'"><p>'+bridge+' Vor dem Gewächshaus ist noch Platz. Dort können wir die jungen Pflanzen gleich umtopfen.“</p>'+
+    '<p>„Zwei Drittel sollen Erdbeeren werden. Auf meinem Plan sind es acht von zwölf Plätzen. Passt das?“</p>'+
+    plan(3)+'<p>Prüfe Milas Plan. Danach stellst du den Kasten auf.</p>',
     [['Plan untersuchen',next],['Lernweg',chapters,'quiet']])
+}
+
+// The first answer unlocks a site visit. Only the placement action commits
+// the garden change. A pending visit can be resumed from the chapter draft.
+let visitStart=0,placedAt=null
+function placing(){return panel.open && panel.classList.contains('placement')}
+function siteVisit(animate=true){
+  const built=!!s.nursery
+  if(animate){visitStart=performance.now();placedAt=null}
+  show('Mila · Vor dem Gewächshaus',built?'Der Kasten steht!':'Hier ist Platz für euren Kasten',
+    '<img class="portrait" src="'+sprites[13].toDataURL()+'"><p>'+
+    (built?'„Zwölf Plätze in sechs Zweiergruppen. Welche bepflanzen wir mit Erdbeeren?“':
+     '„Genau, ⅔ sind 8 von 12! Hier am Stern ist Platz für den Kasten der Nachbargruppe. Die Tür bleibt frei.“')+'</p>',
+    [[built?'Weiter zum Pflanzplan':'Kasten hier aufstellen',()=>{
+      if(built)return next()
+      if(s.nursery)return
+      s.nursery=1
+      placedAt=performance.now()
+      save();caption();tone(523)
+      siteVisit(false)
+    }]])
+  panel.classList.add('placement')
+  box.scrollTop=0
+  if(!stillAir.matches){
+    const button=box.querySelector('.go')
+    button.disabled=true
+    setTimeout(()=>{button.disabled=false},built?480:680)
+  }
+}
+function siteView(ms){
+  const elapsed=Math.max(0,ms-visitStart)
+  const p=stillAir.matches?1:Math.min(1,elapsed/620)
+  const blend=p*p*(3-2*p)
+  const top=panel.getBoundingClientRect().top
+  const area=Math.max(90,top-18)
+  const zoom=Math.max(scale,Math.min(width/463,area/375,1.9))
+  const z=scale+(zoom-scale)*blend
+  const x=clamp(1050-width/(2*zoom),0,1585-width/zoom)
+  const y=clamp(329-area*.77/zoom,0,992-height/zoom)
+  const leftEdge=left+(x-left)*blend,topEdge=viewY+(y-viewY)*blend
+  ctx.save()
+  ctx.scale(z,z);ctx.translate(-leftEdge,-topEdge)
+  ctx.drawImage(bg,0,0);doorFrames()
+  const t=ms/1000
+  if(windOn())windShadows(t)
+  branches(windOn()?t:0)
+  bed(t)
+  if(s.growth===8)picnic(ctx,t)
+  if(!s.nursery){
+    ctx.save()
+    ctx.globalAlpha=blend
+    ctx.beginPath()
+    ctx.roundRect(895,294,218,65,10)
+    ctx.fillStyle='#77461ba8';ctx.fill()
+    ctx.strokeStyle='#4a301c';ctx.lineWidth=5;ctx.stroke()
+    ctx.setLineDash([12,6]);ctx.strokeStyle='#ffed9c';ctx.lineWidth=3
+    ctx.lineDashOffset=stillAir.matches?0:-t*12;ctx.stroke()
+    ctx.restore()
+    const bob=stillAir.matches?0:Math.sin(t*3)*3
+    ctx.drawImage(inventory,944,943,300,301,985,302+bob,39,39)
+  }else{
+    const a=placedAt===null||stillAir.matches?1:clamp((ms-placedAt)/450,0,1)
+    ctx.save()
+    ctx.translate(0,-42*(1-a)**3)
+    ctx.globalAlpha=Math.min(1,a*4)
+    planter(ctx,t)
+    ctx.restore()
+    if(a<1&&a>.32){
+      ctx.save()
+      ctx.globalAlpha=Math.sin((a-.32)/.68*Math.PI)
+      for(let j=0;j<6;j++)ctx.drawImage(inventory,944,943,300,301,891+43*j,302-35*a+Math.sin(j)*12,16,16)
+      ctx.restore()
+    }
+  }
+  ctx.restore()
 }
 function plan(parts){
   // The positions of all twelve plants stay fixed while dividers move.
@@ -1997,6 +2106,10 @@ function breeze(t){
 }
 let lastBackdrop=-Infinity
 function draw(ms){
+ if(placing()){
+   last=ms/1000;lastBackdrop=-Infinity
+   siteView(ms);requestAnimationFrame(draw);return
+ }
  // Under a modal the garden is blurred. Keep controls responsive on phones.
  if(panel.open && ms-lastBackdrop<125){requestAnimationFrame(draw);return}
  lastBackdrop=ms

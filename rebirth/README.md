@@ -22,4 +22,6 @@ world.js enthält Bewegung, Wegsuche, Kamera, Ton und Speichern. lesson.js enth�
 
 Nach dem ersten Kompetenzcheck führt „Weiter zu 1.2“ zum Pflanzkasten am Gewächshaus. Über „Lindenhain“ und „Lernweg“ sind beide Kapitel auch direkt erreichbar. Die Lernstände bleiben beim Wechsel getrennt erhalten, die Gartenwelt ist gemeinsam. Der vorhandene Spielstand aus 1.1 wird beim ersten Wechsel übernommen. Der Neustart in den Einstellungen setzt beide Kapitel zurück.
 
+Nach der ersten richtigen Antwort in 1.2 zeigt Mila den Standort vor dem Gewächshaus. Erst „Kasten hier aufstellen“ verändert den Garten. Wer die Szene schließt, kann über den Aufgabenknopf fortfahren. Bereits aufgestellte Kästen bleiben erhalten. Den Ablauf prüft `python rebirth/tests/site.py`.
+
 Die 19 Aufgaben in equivalence.js umfassen 14 Lernaufgaben und fünf unabhängige Checkaufgaben. „python rebirth/tests/equivalence.py“ prüft den Wechsel, die Speicherung, die Auswahl von Pflanzplätzen und die Nacharbeit. „python rebirth/tests/visual.py“ prüft beide Kapitel auf vier Bildschirmbreiten.
