@@ -122,10 +122,12 @@ function bed(t,c=ctx){
  }
  if(n>=2){c.fillStyle='#dca763';for(let i=1;i<4;i++)c.fillRect(12+i*50,26,3,68)}
  if(n>=3)for(let j=0;j<15;j++){
- let x=25+Math.floor(j/5)*50+j%2*22,y=34+j%5*13,w=n===3?21:32+Math.sin(j+t)
+ let x=25+Math.floor(j/5)*50+j%2*22,y=34+j%5*13,w=n===3?21:32
+ c.save();c.translate(x,y+5);c.rotate(windOn()&&c===ctx?gust(t,x+944,y+562)*.17:0);c.translate(-x,-y-5)
  c.drawImage(sprites[14],x-w/2,y-w+8,w,w)
  if(n===5){for(let i=0;i<5;i++)dot(x+4*Math.cos(i*1.257),y-13+4*Math.sin(i*1.257),3,'#fffbea');dot(x,y-13,2,'#ffb427')}
  if(n===6)for(let i=0;i<(j<6?3:2);i++){dot(x-6+i*6,y-9-i%2*5,4,'#cd3035');dot(x-7+i*6,y-10-i%2*5,1,'#ffcf75')}
+ c.restore()
  }
  if(n>=7){c.fillStyle='#9d582d';c.fillRect(174,63,37,20);for(let i=0;i<10;i++)dot(178+i%5*7,62-Math.floor(i/5)*6,4,'#e33436')}
  c.restore();if(n) c.drawImage(sprites[15],1154,637,72,72)
@@ -215,66 +217,146 @@ function doorFrames(){
 
 const stillAir=matchMedia('(prefers-reduced-motion: reduce)')
 const foliage=[]
-const houseLight=new Path2D('M119 160L188 29H235V6H276V28H687L760 161H742V297H147V161Z')
 const shade=document.createElement('canvas')
-shade.width=384
-shade.height=176
+shade.width=793
+shade.height=496
 const ink=shade.getContext('2d')
-
-// Small stepped leaf silhouettes, shaded along the lower edge.
-function leaf(c,x,y,dir,light,dark){
- c.fillStyle=dark
- c.fillRect(x-3,y-2,7,5)
- c.fillRect(x+dir*3-2,y-4,5,5)
- c.fillRect(x+dir*5-1,y-5,3,3)
- c.fillStyle=light
- c.fillRect(x-2,y-2,5,2)
- c.fillRect(x+dir*3-2,y-4,4,2)
-}
-function growBranches(){
- let seed=315
- function rand(){seed=seed*16807%2147483647;return seed/2147483647}
- // Branch origins, horizontal and vertical spread, number of shoots.
- for(const [cx,cy,w,h,count] of [
-   [65,199,52,36,16],[93,266,82,42,27],[183,247,38,28,14],
-   [79,347,74,60,30],[176,361,61,52,31],[295,390,37,35,13],
-   [88,24,76,19,21],[842,37,105,30,31],[1260,29,79,24,14]
- ]){
-  for(let i=0;i<count;i++){
-   let x=Math.round(cx+(rand()*2-1)*w),y=Math.round(cy+(rand()*2-1)*h)
-   let bright=(y<260||rand()>.65)&&rand()>.34
-   foliage.push({x,y,phase:rand()*6.28,dir:rand()<.5?-1:1,
-     light:bright?'#f0d844':'#97af2a',dark:bright?'#b0a321':'#507621'})
-  }
- }
-}
 function windOn(){return s.wind ?? !stillAir.matches}
 function gust(t,x,y){
  const u=t-x*.0026-y*.001
  return Math.sin(u*1.72)+.42*Math.sin(u*2.85+.3)+.19*Math.sin(u*4.6)
 }
-// Cast the same moving branches onto the house and the grass below.
-// Draw before the actors so the player remains readable.
+// Pixel sprites share a stem anchor. Their tips describe arcs in the wind.
+function shoot(kind,variant){
+ const tile=document.createElement('canvas')
+ tile.width=40;tile.height=48
+ const c=tile.getContext('2d')
+ const [deep,mid,high]=[
+  ['#374917','#7c9e24','#c8cf3c'],['#596316','#b2b020','#f6dd4e'],
+  ['#153f29','#337032','#82a138'],['#254b24','#58882f','#9da933']
+ ][variant]
+ function pix(x,y,w,h,color){c.fillStyle=color;c.fillRect(20+x,46+y,w,h)}
+ function blade(x,y,d){
+   for(let i=0;i<6;i++){
+     let k=x+2*d*i,top=y-[4,6,8,9,10,10][i]
+     const len=[5,8,9,8,6,3][i]
+     pix(k,top,2,len,mid)
+     pix(k,top+len-2,2,2,deep)
+     if(i>0)pix(k,top,2,i===5?2:3,high)
+   }
+ }
+ const flowers={white:['#c9b577','#fff4cc'],rose:['#a93d55','#ff9da7'],violet:['#713763','#d089c7'],sun:['#c67112','#ffce21']}
+ if(kind==='reed'){
+   for(let j=-1;j<2;j++)for(let i=0;i<16;i++){
+     let x=Math.round(i*i*j*.042)
+     pix(x,-2*i,4,3,deep);pix(x,-2*i,2,2,i>10?high:mid)
+   }
+ }else{
+   const h=kind==='sun'?26:kind==='vine'?21:13
+   pix(-1,-h,3,h+1,deep);pix(0,-h,1,h,mid)
+   blade(0,-4,1);blade(-2,-7,-1)
+   if(!flowers[kind]){
+     blade(1,-h,1);blade(-1,-h+3,-1)
+     if(kind==='vine')blade(-1,-10,1)
+   }else{
+     let [base,tip]=flowers[kind],r=kind==='sun'?8:4
+     for(let i=0;i<8;i++){
+       let x=Math.round(Math.cos(i*.7854)*r),y=Math.round(Math.sin(i*.7854)*r)-h
+       pix(x-2,y-2,5,6,base);pix(x-2,y-2,4,4,tip)
+     }
+     pix(-r/2,-h-r/2,r,r,kind==='sun'?'#612d12':'#f6b330')
+     pix(-r/2,-h-r/2,r/2,r/2,kind==='sun'?'#925022':'#ffe77b')
+   }
+ }
+ return tile
+}
+function growBranches(){
+ let seed=315
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ const atlas=new Map()
+ // Elliptical planting zones measured on the 1200 px layout proof.
+ // Rows are centre, radii, density, species, scale and palette.
+ const zones=[
+  [60,15,62,20,23],[364,6,161,10,26],[677,24,139,31,42],
+  [960,12,120,31,32],[1000,18,74,26,12,'white'],[1166,68,34,72,23],
+  [44,104,50,24,20],[70,163,70,44,55,'bush',1,1],[147,209,71,35,39],
+  [98,252,95,55,85],[206,300,49,47,45],[55,330,67,39,39,'bush',1,2],
+  [147,332,55,35,26,'bush',1,2],[60,439,60,25,15,'white',.7],
+  [168,112,37,8,11,'vine',.68],[161,120,22,6,6,'white',.63],
+  [197,185,28,3,9,'rose',.61],[259,185,21,3,7,'white',.6],
+  [445,185,23,3,8,'rose',.6],[512,185,18,3,7,'white',.58],
+  [258,243,37,12,13],[280,243,12,8,5,'white',.7],
+  [482,257,64,7,17,'reed',.54],[555,247,34,15,17,'rose',.84],
+  [598,218,25,12,17],[601,186,1,1,1,'sun',1.22],
+  [582,207,1,1,1,'sun',1.06],[615,201,1,1,1,'sun',1.02],
+  [612,116,43,20,15],[695,113,44,22,15],[667,157,49,14,13],
+  [716,186,24,29,25,'rose',.76],[789,211,42,14,21,'white',.84],
+  [785,150,13,3,5,'bush',.55],[837,150,9,2,4,'bush',.51],
+  [786,181,13,2,5,'bush',.47],[837,181,10,2,4,'bush',.5],
+  [926,165,10,2,5,'bush',.53],[921,186,10,2,5,'bush',.48],
+  [998,104,39,27,17],[1007,167,29,14,13,'white',.8],
+  [1046,96,23,17,13,'reed',1.14],[982,286,23,17,13,'reed',1.17],
+  [1130,239,17,24,11,'reed',1.23],[1183,229,24,82,19,'white',.85],
+  [1182,320,27,27,12,'rose',.78],[1173,390,40,44,29],
+  [1125,455,39,43,28],[1146,475,41,20,15,'white'],
+  [1166,526,28,25,22,'violet'],[1084,603,27,29,22,'reed',1.3],
+  [1160,609,39,29,29,'white'],[1130,699,83,56,70],
+  [988,502,29,33,24,'reed',1.14],[966,590,25,26,16,'reed',1.15],
+  [910,667,74,49,68],[858,703,35,31,19,'white'],[707,723,122,26,68],
+  [568,736,59,12,17,'white',.75],[175,727,179,29,98],
+  [263,720,31,10,11,'rose',.75],[46,654,42,30,17,'violet',.95],
+  [39,572,35,25,24,'rose'],[34,514,35,15,17],
+  [190,506,117,13,49],[209,506,29,9,8,'white',.7],
+  [122,523,12,7,7,'vine'],[262,522,16,6,8,'vine'],[301,539,6,10,5,'vine',.78],
+  [336,599,18,31,17,'violet',.72],[371,647,29,17,14,'white',.78],
+  [199,595,8,4,3,'sun',.64]
+ ]
+ for(const [cx,cy,w,h,count,kind='bush',size=1,palette] of zones){
+   for(let j=0;j<Math.ceil(count*(kind==='bush'?.58:.76));j++){
+     let a=rand()*6.283,r=Math.sqrt(rand())
+     const x=Math.round((cx+w*r*Math.cos(a))*1585/1200)
+     const y=Math.round((cy+h*r*Math.sin(a))*1585/1200)
+     const v=palette??(rand()<.25?1:rand()<.5?0:3),key=kind+v
+     if(!atlas.has(key))atlas.set(key,shoot(kind,v))
+     foliage.push({x,y,tile:atlas.get(key),phase:rand()*6.28,kind,
+       size:size*(.76+rand()*.45),angle:(rand()-.5)*1.12})
+   }
+ }
+ foliage.sort((a,b)=>a.y-b.y)
+}
+// Project loose, overlapping sprays. There is no rectangular source crop.
+// Opacity and leaf size fall off toward each branch tip.
 function windShadows(t){
- ink.clearRect(0,0,384,176)
- for(const b of foliage){
-   if(b.x>1000)continue
-   const force=gust(t,b.x,b.y)
-   const sx=Math.round((b.x+(b.x>600?-202:181)+force*21)/2)
-   const sy=Math.round((b.y+(b.y<100?54:-60)+force*6+4*Math.sin(t*3+b.phase))/2)
-   leaf(ink,sx,sy,b.dir,'#241940','#241940')
-   leaf(ink,sx-6*b.dir,sy+5,-b.dir,'#241940','#241940')
+ ink.clearRect(0,0,793,496)
+ for(const [ox,oy,rx,ry,angle,n] of [
+   [116,57,195,94,-.13,11],[183,191,211,94,.22,14],
+   [630,-12,146,101,-.22,10],[190,389,257,94,.22,18],
+   [365,328,218,57,.16,10],[132,507,154,61,.19,9],
+   [1220,9,175,63,.12,9],[1510,379,83,94,.19,7]
+ ]){
+  for(let j=0;j<n;j++){
+    const a=j*2.39996,r=Math.sqrt((j+.25)/n)
+    let x=ox+rx*r*Math.cos(a),y=oy+ry*r*Math.sin(a)
+    const f=gust(t,x,y)
+    y+=angle*(x-ox)+6*f;x+=f*15
+    ink.save()
+    ink.translate(Math.round(x/2),Math.round(y/2))
+    ink.rotate(a+.13*f)
+    for(let k=0;k<8;k++){
+      const side=k%2?1:-1
+      const length=(1-k*.069)*(1.2-.43*r)
+      ink.globalAlpha=(.71-.36*r)*(1-k*.055)
+      ink.fillStyle='#19253b'
+      ink.beginPath()
+      ink.ellipse(k*5,side*(5+Math.sin(k+t*2+a)*1.8),10*length,4.6*length,side*.65,0,Math.PI*2)
+      ink.fill()
+    }
+    ink.restore()
+  }
  }
  ctx.save()
- ctx.clip(houseLight)
- ctx.imageSmoothingEnabled=false
- ctx.globalAlpha=.25
- ctx.drawImage(shade,0,0,768,352)
- ctx.restore()
- ctx.save()
- ctx.globalAlpha=.15
- ctx.imageSmoothingEnabled=false
- ctx.drawImage(shade,0,65,215,110,156,334,505,183)
+ ctx.globalAlpha=.35
+ ctx.drawImage(shade,0,0,1586,992)
  ctx.restore()
  // Wind runs through small tufts in the open meadow.
  for(let i=0;i<105;i++){
@@ -288,16 +370,28 @@ function windShadows(t){
    }
  }
 }
-function breeze(t){
+// Render the tree and pergola after their occlusion masks.
+function branches(t,front=false){
+ ctx.save()
+ ctx.imageSmoothingEnabled=false
  for(const b of foliage){
-   if(b.x<left-35||b.x>left+width/scale+35)continue
+   if(front !== ((b.x<350&&b.y<500&&b.y>180&&b.x<245+(b.y-180)*.45)||(b.x>96&&b.x<438&&b.y>639&&b.y<749)))continue
+   if(b.x<left-50||b.x>left+width/scale+50||b.y<viewY-50||b.y>viewY+height/scale+50)continue
    const f=gust(t,b.x,b.y)
-   const x=b.x+Math.round(7*f+1.6*Math.sin(4*t+b.phase))
-   const y=b.y+Math.round(2.5*f+2*Math.sin(t*2.5+b.phase))
-   leaf(ctx,x,y,b.dir,b.light,b.dark)
-   leaf(ctx,x-b.dir*5,y+5,-b.dir,b.light,b.dark)
-   leaf(ctx,x+6*b.dir,y+6,b.dir,b.light,b.dark)
+   const vine=b.kind==='vine', bush=b.kind==='bush'
+   const rest=vine?Math.PI:b.angle*(bush?1:.32)
+   const bend=f*(bush?.2:.145)+.055*Math.sin(t*4+b.phase)
+   ctx.save()
+   ctx.translate(b.x,b.y)
+   ctx.globalAlpha=bush?.77:.92
+   ctx.rotate(rest+(vine?-bend:bend))
+   const w=Math.round(40*b.size),h=Math.round(48*b.size)
+   ctx.drawImage(b.tile,-Math.floor(w/2),2-h,w,h)
+   ctx.restore()
  }
+ ctx.restore()
+}
+function breeze(t){
  // Loose leaves travel in arcs through the centre of the starting view.
  for(let i=0;i<10;i++){
    const v=(t*.095+i*.137)%1
@@ -313,15 +407,20 @@ function breeze(t){
    ctx.restore()
  }
 }
+let lastBackdrop=-Infinity
 function draw(ms){
+ // Under a modal the garden is blurred. Keep controls responsive on phones.
+ if(panel.open && ms-lastBackdrop<125){requestAnimationFrame(draw);return}
+ lastBackdrop=ms
  let t=ms/1000,dt=Math.min(.04,t-last);last=t;update(dt)
  let vw=width/scale,vh=height/scale
  cx+=((focusBed?Math.min(1015,s.x+vw*.41):s.x+Math.min(96,vw*.16))-cx)*Math.min(1,dt*5);cy+=(s.y-60-cy)*Math.min(1,dt*5)
  left=clamp(cx-vw/2,0,1585-vw);viewY=clamp(cy-vh/2,0,992-vh)
  ctx.save();ctx.scale(scale,scale);ctx.translate(-left,-viewY);ctx.drawImage(bg,0,0)
  doorFrames()
- const air=windOn(),windTime=Math.floor(t*20)/20
+ const air=windOn(),windTime=air?Math.floor(t*20)/20:0
  if(air)windShadows(windTime)
+ branches(windTime)
  for(let i=0;i<64;i++){let y=(i*67+t*34)%930,x=1403+Math.sin(i*42)*40+Math.sin(t*2+i)*6;if(y<390||y>510)rect(x,y,6+5*Math.sin(i+t),2,'#edffff96')}
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
@@ -329,9 +428,19 @@ function draw(ms){
  if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
+ branches(windTime,true)
  if(air)breeze(windTime)
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }
 Promise.all([beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();growBranches();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))
 init()
+function leaf(c,x,y,dir,light,dark){
+ c.fillStyle=dark
+ c.fillRect(x-3,y-2,7,5)
+ c.fillRect(x+dir*3-2,y-4,5,5)
+ c.fillRect(x+dir*5-1,y-5,3,3)
+ c.fillStyle=light
+ c.fillRect(x-2,y-2,5,2)
+ c.fillRect(x+dir*3-2,y-4,4,2)
+}

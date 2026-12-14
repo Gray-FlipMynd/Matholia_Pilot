@@ -336,23 +336,65 @@ tasks.push(
     text: 'Von 30 Kindern spielen ⅖ draußen. Wie viele bleiben drinnen?',
   }),
 )
+// Use the same art as the location, without shipping another image bundle.
+function drawScene(canvas, tag) {
+  const phase = current()?.phase ?? 0
+  const views = [
+    [96,85,675,140], [0,227,390,82], [325,76,440,92],
+    [968,134,365,76], [4,320,343,72], [1220,390,365,76],
+    [94,701,361,75], [160,136,592,123]
+  ]
+  const [x,y,w,h] = views[tag.startsWith('Mila') ? 0 : phase]
+  canvas.width = 480
+  canvas.height = 100
+  const c = canvas.getContext('2d')
+  c.drawImage(bg,x,y,w,h,0,0,480,100)
+  const dusk = c.createLinearGradient(0,49,0,100)
+  dusk.addColorStop(0,'#1b281d00')
+  dusk.addColorStop(1,'#1b2418a8')
+  c.fillStyle=dusk
+  c.fillRect(0,0,480,100)
+}
+function token(label) {
+  const art = {
+    Tipp: ['   xxx   ','  xyyqx  ',' xyyyqqx ',' xwyqyyx ',' xyyqyyx ','  xyyqx  ','  xcccx  ','   xxx   '],
+    Lernheft: [' xxxx xx ','xwwwxwwxx','xwccxwwxx','xwwwxccxx','xwccxwwxx','xwwwxwwxx','xxxxxxxxx','ggggggggg'],
+    Prüfen: ['        x','       xw','      xwx',' x   xwx ','xwx xwx  ',' xwxwx   ','  xwx    ','   x     '],
+    Weiter: ['    x    ','    xwx  ','     xwx ','xwwwwwwwx','xwwwwwwwx','     xwx ','    xwx  ','    x    ']
+  }[label]
+  if (!art) return
+  const icon = document.createElement('canvas')
+  icon.className='token'
+  icon.width=9
+  icon.height=9
+  icon.setAttribute('aria-hidden','true')
+  const c=icon.getContext('2d')
+  const colors={x:'#462914',w:'#fff4cb',q:'#fff6a2',y:'#ffb51f',c:'#b0733c',g:'#26664e'}
+  art.forEach((row,y)=>[...row].forEach((v,x)=>{
+    if(v!==' '){c.fillStyle=colors[v];c.fillRect(x,y,1,1)}
+  }))
+  return icon
+}
 function show(tag, title, html, actions = []) {
   keys.clear()
   goal = null
   path = []
   walking = false
   box.innerHTML =
-    '<small>' +
+    '<canvas class="scene" aria-hidden="true"></canvas><small>' +
     tag +
     '</small><h2>' +
     title +
     '</h2>' +
     html +
     '<div role="status" id="feedback"></div><div class="actions"></div>'
+  drawScene(box.firstChild,tag)
   for (let [label, fn, style] of actions) {
     let b = document.createElement('button')
     b.className = style || 'go'
     b.textContent = label
+    const icon=token(label)
+    if(icon)b.prepend(icon)
     b.onclick = fn
     box.lastChild.append(b)
   }
