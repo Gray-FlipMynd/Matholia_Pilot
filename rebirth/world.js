@@ -43,12 +43,14 @@ const zones=[
  ['Beet',1055,613,124,80,900,650],
  ['Haus',462,209,285,140,455,372],
  ['Gewächshaus',1140,188,153,115,1170,326],
- ['Bank',164,517,130,100,320,593],
+ ['Bank',163,571,98,46,300,593],
  ['Tisch',266,789,190,110,525,755],
  ['Bach',1425,463,110,108,1410,461]]
 function free(x,y){
  if(x>=1300)return y>=449&&y<=482&&x<=1550
- if(x<286||y<363&&!(x>=1140&&x<=1230&&y>=311)||y>904||x>1270&&y>500)return false
+ // Only the trunk and bench block the player. The crown overhangs the grass.
+ if(x<286)return (x>=240&&y>=470&&y<=512)||(x>=277&&y>=470&&y<=644)||(x>=156&&y>=628&&y<=644)
+ if(y<363&&!(x>=1140&&x<=1230&&y>=311)||y>904||x>1270&&y>500)return false
  if(y<399&&x<392||y<430&&x<360||y>650&&x<491||y>800&&x<553||y>850&&x>976||y>772&&x>1120)return false
  if(x>925&&x<1185&&y>553&&y<691||Math.hypot(x-842,y-631)<34)return false
  return true
@@ -112,6 +114,28 @@ function bed(t){
  }
  ctx.restore();sprite(15,1190,709,72)
 }
+// World-space silhouette of the linden. Repaint the original pixels using
+// the same camera transform so leaves cover only overlapping parts of a sprite.
+const lindenCrown=new Path2D(`
+ M 0 220 L 217 220 257 285 273 317 293 315 314 328 315 345
+ 326 347 340 355 337 361 346 368 349 376 343 377 348 386
+ 349 403 342 403 333 399 332 404 325 402 331 410 344 408
+ 351 414 361 423 361 430 354 431 358 437 358 446 354 448
+ 348 444 345 447 340 444 337 441 338 447 343 453 343 462
+ 340 462 339 467 333 465 327 459 327 454 333 449 327 451
+ 321 462 315 459 311 465 307 472 304 474 300 471 299 465
+ 291 468 284 460 288 469 286 473 292 473 297 481 297 491
+ 292 496 284 491 279 490 281 501 277 507 272 508 264 500
+ 257 495 253 511 249 508 247 516 241 520 235 517 232 509
+ 225 514 219 510 217 499 211 503 208 500 204 507 198 507
+ 193 501 195 488 188 492 182 491 177 486 158 504 0 504 Z`)
+function drawCanopy(){
+ if(s.x>430||s.y>650)return
+ ctx.save()
+ ctx.clip(lindenCrown)
+ ctx.drawImage(bg,0,0)
+ ctx.restore()
+}
 function draw(ms){
  let t=ms/1000,dt=Math.min(.04,t-last);last=t;update(dt)
  let vw=width/scale,vh=height/scale
@@ -123,6 +147,7 @@ function draw(ms){
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
+ drawCanopy()
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }
