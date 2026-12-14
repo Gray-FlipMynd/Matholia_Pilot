@@ -473,7 +473,7 @@ function draw(ms){
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }
-Promise.all([beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();growBranches();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))
+Promise.all([inventory.decode(),beds.decode(),bg.decode(),atlas.decode()]).then(()=>{extract();growBranches();ready=true;caption();requestAnimationFrame(draw);if(fail)toast('Lokaler Speicher ist gesperrt.')}).catch(()=>toast('Grafiken konnten nicht geladen werden.'))
 init()
 function leaf(c,x,y,dir,light,dark){
  c.fillStyle=dark

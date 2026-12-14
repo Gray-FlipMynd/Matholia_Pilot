@@ -338,27 +338,66 @@ tasks.push(
   }),
 )
 // Use the same art as the location, without shipping another image bundle.
-// Indexed, original pixel sprites for the task controls.
-function pixelArt(rows) {
-  const palette={x:'#45261e', b:'#81442a',c:'#ba6834',o:'#ed963e',y:'#ffcc59',w:'#fff5be',g:'#245039',l:'#589336',h:'#adcd42',r:'#bf3030',a:'#f55636',t:'#d4b989',v:'#fdf3dc'}
-  const c=document.createElement('canvas'),p=c.getContext('2d')
-  c.width=rows[0].length;c.height=rows.length
-  rows.forEach((row,y)=>[...row].forEach((key,x)=>{
-    if(palette[key]){p.fillStyle=palette[key];p.fillRect(x,y,1,1)}
-  }))
-  return 'url('+c.toDataURL()+')'
-}
+// Explicit atlas bounds keep neighbouring silhouettes out of each icon.
+const inventory = new Image()
+inventory.src = 'inventory.webp'
+const art = {}
 function decorate(){
-  const stamps={
-    berry:['    g      ',' gg gl ggg ',' ghgggghlg ','  lggglgg  ',' xaaagaaax ','xawarrawarx','xaaaaaaaarr',' raawaawrr ',' raaararrr ','  rrawarr  ','   rrrrr   ','    xxx    '],
-    plant:['       gggg  ','      ghhlg  ',' gg   ghllg  ',' ghgg gllg   ',' gghlgggg    ','  ggllg  ggg ','    gggggllg ','      ghhlg  ','      gggg   ','      g      ','   xxxgxxx   ','  xocccbbbx  ',' xbbxxbxxxx  '],
-    pot:['  gg      gg  ','  ghgg  gghg  ','  glhlgglhhg  ','   gllggllg   ','    ggllgg    ','      gg      ',' xxxxxxxxxxxx ',' xoyooooooccx ',' xccccccccbbx ','  xxxxxxxxrx  ','  xoyoooocbx  ','  xocoooccbx  ','   xcccccxx   ','    xxxxx     '],
-    check:['   gggggg   ','  ghlhlllg  ',' ghlllllllg ','ghllllllwwlg','gllllllwwllg','glwwllwwlllg','gllwwwwllllg','glllwwlllllg',' gllllllllg ','  gllllllg  ','   gggggg   '],
-    soil:['cccccccccccccccc','obbbbbbccbbbcbbb','bbbbccbbbbbbbbbb','bbbbbccbbbbbxbbb','bxxbbbbbbbbbbbbb','bbbbbbbbbxxbbbbb','bbbcbbbbbbbbccbb','bbbbbbbbbbbbbbbb'],
-    clasp:['  xxxxx  ',' xyyyyox ','xywwyyoox','xywbbboox','xyybwboox','xoybbboox','xoooooocx',' xcccccx ','  xxxxx  '],
-    star:['    x    ','   xyx   ','  xywyx  ',' xyywyyx ','xywwwyyyx',' xyyyyox ','  xyyox  ','   xox   ','    x    ']
+  const stamps = {
+    berry:[32,14,270,296], pot:[347,11,245,299], plant:[630,10,306,299],
+    basket:[940,50,308,249], check:[19,344,292,264], hint:[360,327,220,292],
+    book:[620,342,318,269], arrow:[948,354,300,238], clasp:[23,624,272,306],
+    flower:[314,641,309,284],green:[657,658,249,250],pearl:[969,650,249,256],
+    pitcher:[635,941,300,305],star:[944,943,300,301]
   }
-  for(const [name,rows] of Object.entries(stamps))panel.style.setProperty('--'+name,pixelArt(rows))
+  function stamp(name,source,x,y,w,h,limit=160) {
+    const canvas=document.createElement('canvas'), scale=Math.min(1,limit/Math.max(w,h))
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+    const c=canvas.getContext('2d')
+    c.imageSmoothingQuality='high'
+    c.drawImage(source,x,y,w,h,0,0,canvas.width,canvas.height)
+    art[name]=canvas.toDataURL()
+    panel.style.setProperty('--'+name,'url('+art[name]+')')
+  }
+  for(const [name,bounds] of Object.entries(stamps))stamp(name,inventory,...bounds)
+  stamp('rim',beds,49,207,420,46,420)
+  stamp('wood',beds,75,218,375,29,375)
+  stamp('tray',beds,20,19,510,232,510)
+}
+
+// The illuminated glass rim and handle come from the atlas. Draw the inner
+// chamber in volume coordinates so the illustration never gives away a ratio.
+function pour(canvas,amount,hue,capacity,dilution=0){
+  canvas.width=300;canvas.height=292
+  const c=canvas.getContext('2d')
+  c.drawImage(inventory,13,952,300,292,0,0,300,292)
+  const bottom=256, top=bottom-192*amount/capacity
+  c.save()
+  const chamber=new Path2D('M47 54 Q133 70 214 54 L204 255 Q136 277 59 255 Z')
+  c.clip(chamber)
+  function gradient(colors){
+    const g=c.createLinearGradient(51,0,210,0)
+    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
+    return g
+  }
+  c.fillStyle=gradient(['#84969d','#e2f5f2','#fffbea','#e9eddf','#b7d2d3','#8d9199'])
+  c.fillRect(0,0,300,292)
+  if(amount){
+    c.fillStyle=gradient([32,54,46,61,44,32].map(l=>'hsl('+hue+' 76% '+(l+(94-l)*dilution)+'%)'))
+    c.fillRect(0,top,300,292)
+    c.fillStyle='hsl('+hue+' 95% 77%)'
+    c.beginPath();c.ellipse(131,top,79,8,0,0,Math.PI*2);c.fill()
+    c.fillStyle='#fffb'
+    for(let i=0;i<14;i++)c.fillRect(72+i*9,top+Math.sin(i*28)*4,4,3)
+  }
+  c.fillStyle='#ffffffa3'
+  c.fillRect(69,45,7,210);c.fillRect(81,66,3,155);c.fillRect(187,79,5,142)
+  for(let i=0;i<=8;i++){
+    const y=62+i*24
+    c.fillStyle='#593523';c.fillRect(126,y,i%2?18:32,5)
+    c.fillStyle='#ffc972';c.fillRect(127,y+1,i%2?15:29,2)
+  }
+  c.restore()
 }
 function drawScene(canvas, tag) {
   const phase = current()?.phase ?? 0
@@ -368,9 +407,10 @@ function drawScene(canvas, tag) {
     [94,701,361,75], [160,136,592,123]
   ]
   const [x,y,w,h] = views[tag.startsWith('Mila') ? 0 : phase]
-  canvas.width = 480
-  canvas.height = 100
+  canvas.width = 720
+  canvas.height = 150
   const c = canvas.getContext('2d')
+  c.scale(1.5,1.5)
   c.drawImage(bg,x,y,w,h,0,0,480,100)
   const dusk = c.createLinearGradient(0,49,0,100)
   dusk.addColorStop(0,'#1b281d00')
@@ -379,23 +419,14 @@ function drawScene(canvas, tag) {
   c.fillRect(0,0,480,100)
 }
 function token(label) {
-  const art = {
-    Tipp: ['   xxx   ','  xyyqx  ',' xyyyqqx ',' xwyqyyx ',' xyyqyyx ','  xyyqx  ','  xcccx  ','   xxx   '],
-    Lernheft: [' xxxx xx ','xwwwxwwxx','xwccxwwxx','xwwwxccxx','xwccxwwxx','xwwwxwwxx','xxxxxxxxx','ggggggggg'],
-    Prüfen: ['        x','       xw','      xwx',' x   xwx ','xwx xwx  ',' xwxwx   ','  xwx    ','   x     '],
-    Weiter: ['    x    ','    xwx  ','     xwx ','xwwwwwwwx','xwwwwwwwx','     xwx ','    xwx  ','    x    ']
-  }[label]
-  if (!art) return
-  const icon = document.createElement('canvas')
+  const sprite = {Tipp:'hint',Lernheft:'book',Prüfen:'check',Weiter:'arrow',
+    Abgeben:'check','Garten ansehen':'plant','Zum Garten':'plant','Check starten':'star',
+    'Fehler nacharbeiten':'book','Noch einmal selbst':'arrow','Zurück':'clasp'}[label]
+  if(!sprite)return
+  const icon=new Image()
   icon.className='token'
-  icon.width=9
-  icon.height=9
-  icon.setAttribute('aria-hidden','true')
-  const c=icon.getContext('2d')
-  const colors={x:'#462914',w:'#fff4cb',q:'#fff6a2',y:'#ffb51f',c:'#b0733c',g:'#26664e'}
-  art.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v!==' '){c.fillStyle=colors[v];c.fillRect(x,y,1,1)}
-  }))
+  icon.alt=''
+  icon.src=art[sprite]
   return icon
 }
 function show(tag, title, html, actions = []) {
@@ -750,6 +781,7 @@ function lesson() {
           : []),
       ],
     )
+    if(t.mix||t.growth===7)box.querySelector('.success').classList.add(t.mix?'drink':'harvest')
     if (t.growth) photoDraw(table)
     return
   }
@@ -860,26 +892,16 @@ function lesson() {
     if (t.lab)
       $('visual').innerHTML =
         frac(a, b) + (a <= b ? chart(a, b) : ' Mehr als ein ganzes Beet.')
-    if (t.mix)
-      $('visual').innerHTML =
-        '<div class="jugs">' +
-        [a, b, a + b]
-          .map(
-            (v, i) =>
-              '<div><div style="--h:' +
-              Math.min(100, v / 20) +
-              '%;--c:' +
-              [
-                '#cb453b',
-                '#68b6d2',
-                'hsl(8 78% ' + (92 - (45 * a) / (a + b || 1)) + '%)',
-              ][i] +
-              '"></div>' +
-              ['Saft', 'Wasser', v + ' ml'][i] +
-              '</div>',
-          )
-          .join('') +
-        '</div>'
+    if(t.mix){
+      if(!$('visual').firstChild)$('visual').innerHTML='<div class="jugs">'+
+        ['Saft','Wasser','Gesamt'].map(l=>'<div><canvas aria-hidden="true"></canvas><span>'+l+'</span></div>').join('')+'</div>'
+      const jugs=$('visual').querySelectorAll('canvas')
+      pour(jugs[0],a,355,2000)
+      pour(jugs[1],b,198,2000)
+      pour(jugs[2],Math.min(a+b,2000),a?348:198,2000,a?b/(a+b)*.77:0)
+      jugs[2].nextSibling.textContent=(a+b)+' ml'
+      jugs[2].nextSibling.style.color=a+b>2000?'#ab2d19':''
+    }
     box
       .querySelectorAll('output')
       .forEach((el, i) => (el.textContent = vals[i] + (t.mix ? ' ml' : '')))
