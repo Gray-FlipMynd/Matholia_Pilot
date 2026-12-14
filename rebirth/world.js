@@ -44,14 +44,21 @@ const zones=[
  ['Haus',462,209,285,140,455,372],
  ['Gewächshaus',1140,188,153,115,1170,326],
  ['Bank',163,571,98,46,300,593],
- ['Tisch',266,789,190,110,525,755],
+ ['Tisch',266,824,96,44,370,825],
  ['Bach',1425,463,110,108,1410,461]]
 function free(x,y){
  if(x>=1300)return y>=449&&y<=482&&x<=1550
+ // Enter from the grass behind the pergola. Posts and furniture have
+ // ground footprints, independent of the height of the roof.
+ if(y>=628&&x<491){
+   if(y<=676)return x>=156
+   if(x<167||x>378||y>886)return false
+   return y<=786 || x>=366 || y>=877
+ }
  // Only the trunk and bench block the player. The crown overhangs the grass.
  if(x<286)return (x>=240&&y>=470&&y<=512)||(x>=277&&y>=470&&y<=644)||(x>=156&&y>=628&&y<=644)
  if(y<363&&!(x>=1140&&x<=1230&&y>=311)||y>904||x>1270&&y>500)return false
- if(y<399&&x<392||y<430&&x<360||y>650&&x<491||y>800&&x<553||y>850&&x>976||y>772&&x>1120)return false
+ if(y<399&&x<392||y<430&&x<360||y>800&&x<553||y>850&&x>976||y>772&&x>1120)return false
  if(x>925&&x<1185&&y>553&&y<691||Math.hypot(x-842,y-631)<34)return false
  return true
 }
@@ -80,6 +87,7 @@ canvas.onpointerdown=e=>{
  if(!ready||panel.open)return
  let x=left+e.clientX/scale,y=viewY+e.clientY/scale
  let i=zones.findIndex(([name,X,Y,w,h])=>Math.abs(X-x)<w&&Math.abs(Y-y+(name==='Mila'?55:0))<h)
+ if(x>236&&x<294&&y>748&&y<792)i=5
  if(Math.hypot(x-842,y-500)<34)i=0
  if(i>=0)go(i);else route(x,y)
 }
@@ -129,12 +137,43 @@ const lindenCrown=new Path2D(`
  257 495 253 511 249 508 247 516 241 520 235 517 232 509
  225 514 219 510 217 499 211 503 208 500 204 507 198 507
  193 501 195 488 188 492 182 491 177 486 158 504 0 504 Z`)
-function drawCanopy(){
- if(s.x>430||s.y>650)return
+// Separate masks for overhead vines, the posts and the table. The skyward
+// edge of the pergola is walkable even when the sprite overlaps the roof.
+const vines=new Path2D(`
+ M 89 700 H105 V684 H115 V678 H99 V663 H119 L131 651 141 655 154 646
+ 170 654 177 662 198 660 217 665 235 661 246 665 252 652 278 647
+ 290 655 314 656 317 647 331 652 340 642 363 646 373 657 389 651
+ 406 660 426 661 426 670 413 670 413 683 434 684 434 700 420 700
+ 420 715 400 716 389 732 380 721 374 716 361 715 356 724 363 739
+ 356 747 358 764 348 769 344 752 339 753 334 729 327 724 322 718
+ 308 720 302 730 294 718 266 716 263 738 253 749 246 743 244 725
+ 236 727 232 717 211 718 207 735 199 738 194 729 190 721 185 722
+ 181 745 174 748 179 761 174 772 166 766 164 746 157 737 154 722
+ 149 715 139 731 121 718 105 718 105 715 89 715 Z`)
+const rearPosts=new Path2D('M134 711H153V806H134Z M373 710H392V806H373Z')
+const pillars=new Path2D(`M110 712H165L128 757V845H133V867H107V845H111Z
+ M354 712H413V846H414V867H390V845H393V755Z`)
+const furniture=new Path2D(`M166 795L191 784 201 815 211 815 219 792 243 792
+ L237 771 246 753 262 749 279 751 293 769 286 784 278 791
+ H312L321 815H330L341 783 363 792 354 828V852H345V837H322V829
+ H312V869H302V850H227V869H217V829H207V858H196V845H183V856H173V826Z`)
+const handrail=new Path2D(`M1321 453L1326 449H1339V462H1479V450H1497V491H1480V474H1339V491H1321Z`)
+function foreground(mask){
  ctx.save()
- ctx.clip(lindenCrown)
+ ctx.clip(mask)
  ctx.drawImage(bg,0,0)
  ctx.restore()
+}
+function drawScenery(){
+ if(s.x<510&&s.y>620){
+   if(s.y<806)foreground(rearPosts)
+   if(s.y<870){foreground(furniture);foreground(pillars)}
+   foreground(vines)
+ }
+ if(s.x>1250&&s.y<520)foreground(handrail)
+
+ if(s.x>430||s.y>650)return
+ foreground(lindenCrown)
 }
 function draw(ms){
  let t=ms/1000,dt=Math.min(.04,t-last);last=t;update(dt)
@@ -147,7 +186,7 @@ function draw(ms){
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
- drawCanopy()
+ drawScenery()
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }
