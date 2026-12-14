@@ -1,10 +1,10 @@
-# Lindenhain · Gartenprobe 01
+# Lindenhain · Milas Naschgarten · Kapitel 1.1
 
 Diese eigenständige Szene liegt getrennt vom bisherigen Pilotprojekt. Öffne die Datei Lindenhain.html aus dem Repository-Stamm im Browser. Sie enthält alle Grafiken und Töne und benötigt keine Verbindung. Die Quelldateien in diesem Unterordner lassen sich auch über einen lokalen Webserver mit index.html starten.
 
 Tippe auf Mila, das Beet oder einen Ort. Alternativ mit WASD oder Pfeiltasten laufen und mit E den nächsten Ort besuchen. Oben links öffnet sich die Ortsauswahl. Oben rechts liegen Tonregler und der bestätigungspflichtige Neustart. Musik ist zunächst aus.
 
-Die Gartenprobe zeigt ein kurzes Beispiel zu Bruchteilen, geführtes und freies Rechnen sowie die Verteilung von 24 Pflanzen. Sie enthält noch keine Kompetenzfreigabe, Langzeitdiagnose oder vollständige Unterrichtsstunde. Das Beet wechselt nach dem Transfer vom leeren zum bepflanzten Zustand. Haus und Gewächshaus haben noch keine Innenräume. Spielstände liegen nur im lokalen Browser. Beim Öffnen über file hängt ihre Verfügbarkeit vom Browser und Dateipfad ab.
+Der Lernweg führt vom Aufteilen eines Beets über Bruchteile und Restmengen zum Kita-Frühstück. Nach Fehlern oder Hilfen bei Rechenaufgaben folgt eine zusätzliche Übung. Die fünf Abschlussaufgaben werten den ersten Versuch aus. Fehler können anschließend nachgearbeitet werden. Der Spielstand liegt lokal in einem eigenen Speicherbereich. Der alte Prototyp bleibt getrennt. Bei file-URLs hängt die Verfügbarkeit vom Browser und Dateipfad ab.
 
 ## Entwicklung
 

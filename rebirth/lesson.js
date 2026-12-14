@@ -1,88 +1,952 @@
-function caption(){$('title').textContent=['Milas Erdbeerbeet','Bruchteile entdecken','Gemeinsam rechnen','Selbst rechnen','Töpfe verteilen','Mein Erdbeerbeet'][s.step]}
-function show(tag,title,html,actions=[]){
- keys.clear();goal=null;path=[];walking=false
- box.innerHTML='<small>'+tag+'</small><h2>'+title+'</h2>'+html+'<div role="status" id="feedback"></div><div class="actions"></div>'
- for(let [label,fn,style] of actions){
- let b=document.createElement('button');b.className=style||'go';b.textContent=label;b.onclick=fn;box.lastChild.append(b)}
- if(!panel.open)panel.showModal()
- panel.scrollTop=0
+const phases = [
+  'Milas Naschgarten',
+  'Gleich große Teile',
+  'Brüche lesen',
+  'Bruchteile berechnen',
+  'Selbst üben',
+  'Die Ernte',
+  'Kita-Frühstück',
+  'Kompetenzcheck',
+]
+const stages = [
+  '',
+  'Dein Beet ist bereit',
+  'Vier gleich große Felder',
+  '15 Setzlinge im Beet',
+  'Die Blätter wachsen',
+  'Die ersten Blüten',
+  '36 reife Erdbeeren',
+  'Die Ernte ist im Korb',
+  'Der Tisch ist gedeckt',
+]
+const tasks = []
+let phase = 1
+function task(title, text, fields, solution, hints = [], extra = {}) {
+  tasks.push({ phase, title, text, fields, solution, hints, ...extra })
 }
-function done(){panel.close();save()}
-function advance(){s.step++;s.draft={};save();caption();tone(659);lesson()}
-function group(n,count,active){
- let html='<div class="groups">'
- for(let i=0;i<n;i++)html+='<div class="group '+(i<active?'active':'')+'">'+('<i style="background-image:url('+sprites[14].toDataURL()+')"></i>').repeat(count)+'</div>'
- return html+'</div>'
+function mark(n, a, title, text, growth) {
+  task(
+    title,
+    text,
+    [{ tiles: n }],
+    [a],
+    [
+      'Zähle zuerst alle gleich großen Teile.',
+      'Die obere Zahl gibt an, wie viele du markierst.',
+      'Markiere ' + a + ' von ' + n + ' Teilen.',
+    ],
+    { growth },
+  )
 }
-function success(label,detail){
- return '<div class="success" role="status"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#227453"/><path d="M11 21l7 7 14-15" stroke="#fff9db" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><strong>'+label+'</strong>'+detail+'</div></div>'
+function calc(g, a, b, rest = false, extra = {}) {
+  const q = g / b,
+    p = q * a
+  return {
+    phase: 4,
+    title: rest ? 'Was bleibt übrig?' : 'Bestimme den Anteil',
+    text: rest
+      ? 'Von ' +
+        g +
+        ' Pflanzen setzt du ' +
+        a +
+        '/' +
+        b +
+        ' ins Beet. Wie viele bleiben übrig?'
+      : '<div class="sum">' + frac(a, b) + ' von ' + g + '</div>',
+    fields: [rest ? 'Übrig' : 'Ergebnis'],
+    solution: [rest ? g - p : p],
+    hints: [
+      'In wie viele gleich große Gruppen teilst du ' + g + '?',
+      g +
+        ' ÷ ' +
+        b +
+        ' = ' +
+        q +
+        '. Nimm ' +
+        a +
+        ' solche Gruppen.' +
+        (rest ? ' Ziehe den Anteil vom Ganzen ab.' : ''),
+      q +
+        ' × ' +
+        a +
+        ' = ' +
+        p +
+        (rest ? '. Übrig bleiben ' + g + ' − ' + p + ' = ' + (g - p) : ''),
+    ],
+    g,
+    a,
+    b,
+    rest,
+    ...extra,
+  }
 }
-function question(){
- let guided=s.step===2
- let items=guided?[['Eine Gruppe',5],['Drei Gruppen',15]]:[['Anzahl der Töpfe',12]]
- let title=guided?'Wie viel sind ¾ von 20?':'Wie viel sind ⅗ von 20?'
- let message=guided?'Teile 20 Töpfe in vier gleich große Gruppen. Wie viele Töpfe stehen in einer Gruppe und wie viele in drei Gruppen?':'Für eine andere Gruppe brauchst du drei Fünftel von 20 Töpfen. Wie viele nimmst du mit?'
- let hints=guided?['Der Nenner 4 steht für vier gleich große Gruppen.','Rechne zuerst 20 ÷ 4. Nimm das Ergebnis danach dreimal.',group(4,5,3)+'20 ÷ 4 = 5. Drei Gruppen enthalten 3 · 5 = 15 Töpfe.']:['In wie viele gleich große Gruppen teilst du die 20 Töpfe?','Fünf Gruppen sind das Ganze. Gesucht sind drei davon.',group(5,4,3)+'20 ÷ 5 = 4. Drei Gruppen enthalten 3 · 4 = 12 Töpfe.']
- function help(){let n=s.draft.h||0;$('feedback').innerHTML=hints[Math.min(n,2)];s.draft.h=n+1;save();$('feedback').scrollIntoView({block:'nearest'})}
- function solved(){
-   const result=guided?'¾ von 20 sind 15 Töpfe.':'⅗ von 20 sind 12 Töpfe.'
-   const number=guided?5:4
-   const detail='20 ÷ '+(guided?4:5)+' = '+number+' &nbsp; → &nbsp; 3 × '+number+' = '+(number*3)
-   show('Bruchteile · '+(guided?'Gemeinsam':'Selbstständig'),title,
-     success('Richtig gerechnet!',result)+
-     '<div class="worked" aria-hidden="true">'+group(guided?4:5,number,3)+'</div>'+
-     '<p>Drei gleich große Gruppen mit je <b>'+number+' Töpfen</b> gehören zum gesuchten Anteil.</p><div class="sum">'+detail+'</div>',
-     [[guided?'Weiter':'Zum Pflanzplan',advance]])
-   box.querySelector('.go').focus({preventScroll:true})
- }
- if(s.draft.solved){solved();return}
- function check(){
- let values=items.map((_,i)=>$('in'+i).value.trim())
- if(values.some(v=>!/^\d{1,3}$/.test(v))){$('feedback').textContent='Trage in jedes Feld eine ganze Anzahl ein.';return}
- let wrong=items.findIndex((a,i)=>+values[i]!==a[1])
- s.attempts.push({step:s.step,values,help:s.draft.h||0,correct:wrong===-1});save()
- if(wrong===-1){s.draft.solved=true;save();tone(784);solved();return}
- let v=+values[wrong];s.draft.errors=(s.draft.errors||0)+1;save()
- if(s.draft.errors>1){help();return}
- $('feedback').textContent=v>20?'Der Anteil ist kleiner als das Ganze. Prüfe, ob dein Ergebnis dazu passt.':(!guided&&v===4||guided&&wrong===1&&v===5)?'Das ist eine Gruppe. Wie viele Töpfe enthalten drei solche Gruppen?':guided&&wrong===0&&v===15?'Das sind schon drei Gruppen. Wie viele Töpfe stehen in einer?':'Prüfe zuerst die Zahl unter dem Bruchstrich. Sie bestimmt die Anzahl der gleich großen Gruppen.'
- }
- show('Bruchteile · '+(guided?'Gemeinsam':'Selbstständig'),title,'<p>'+message+'</p><form>'+items.map(([a],i)=>'<label>'+a+'<input id="in'+i+'" type="number" inputmode="numeric" min="0" max="999"></label>').join('')+'</form>',[['Hilfe',help,'quiet'],['Prüfen',check]])
- box.querySelector('form').onsubmit=e=>{e.preventDefault();check()}
- items.forEach((_,i)=>{let a=$('in'+i);a.value=s.draft[i]??'';a.oninput=()=>{s.draft[i]=a.value;save()}})
+function frac(a, b) {
+  return (
+    '<span class="frac"><span>' + a + '</span><span>' + b + '</span></span>'
+  )
 }
-function lesson(){
- switch(s.step){
- case 0:show('Mila · Naschgarten','Ein Beet zum Selberpflücken','<img class="portrait" src="'+sprites[13].toDataURL()+'"><p>„Können wir ein paar Erdbeeren für die Nachbargruppe aufheben? Die anderen würde ich gern hier einpflanzen.“</p><p>Du lernst, wie du einen Bruchteil einer Menge bestimmst. Wähle eine Einfassung für euer Beet.</p>',[['Naturstein',()=>{s.wood=1;advance()},'quiet'],['Holz',advance]]);break
- case 1:{
- let n=s.draft.n||1
- function render(){show('Bruchteile · Verstehen','Zwölf Töpfe, drei Gruppen','<p>Zwölf Töpfe sind gleichmäßig auf drei Schalen verteilt. In jede passen vier Töpfe. Eine volle Schale ist <b>ein Drittel</b> der Menge.</p>'+group(3,4,n)+'<div class="sum">12 ÷ 3 = 4 &nbsp; → &nbsp; '+n+' von 3 Schalen</div><p>'+(n===1?'Was passiert, wenn du eine zweite Schale dazunimmst?':'Der Nenner 3 gibt die Anzahl aller gleich großen Gruppen an. Der Zähler 2 sagt, wie viele du nimmst. <b>⅔ von 12 sind 2 · 4 = 8 Töpfe.</b>')+'</p>',n===1?[['Zweite Schale dazunehmen',()=>{n=2;s.draft.n=n;save();render()}]]:[['Zurück',()=>{n=1;s.draft.n=n;save();render()},'quiet'],['Selbst probieren',advance]])}
- render();break}
- case 2:case 3:question();break
- case 4:{
- let planned=s.draft.plan
- show('Naschgarten · Anwenden','24 Töpfe für zwei Gruppen','<p>Für unser Beet nehmen wir <b>¾ von 24 Töpfen</b>. Den Rest bekommt die Nachbargruppe.</p>'+(planned?success('Dein Plan stimmt!','18 Töpfe für uns, 6 für die Nachbarn.')+'<p>Wähle für unser Beet die passenden Schalen mit je sechs Töpfen aus.</p><div class="plate"></div><p id="count"></p>':'<label>Für das Beet<input id="a" type="number" inputmode="numeric"></label><label>Für die Nachbarn<input id="b" type="number" inputmode="numeric"></label>'),[[planned?'Einpflanzen':'Plan prüfen',()=>{
- if(!planned){
- if($('a').value.trim()!=='18'||$('b').value.trim()!=='6'){$('feedback').textContent='Ein Viertel bleibt übrig. Teile 24 zuerst durch vier, dann nimm drei dieser Gruppen.';s.draft.h=1;save();return}
- s.draft.plan=true;save();tone(784);lesson();return}
- if(s.chosen.length!==3){$('feedback').textContent='Vergleiche die gewählte Menge mit den geplanten 18 Töpfen.';return}
- advance()}]])
- if(planned){
- function count(){$('count').textContent='Beet · '+s.chosen.length*6+'   /   Nachbargruppe · '+(24-s.chosen.length*6)}
- for(let i=0;i<4;i++){let b=document.createElement('button');b.style.backgroundImage='url('+sprites[14].toDataURL()+')';b.setAttribute('aria-label','Schale '+(i+1)+' mit sechs Töpfen');b.setAttribute('aria-pressed',s.chosen.includes(i));b.onclick=()=>{$('feedback').textContent='';s.chosen=s.chosen.includes(i)?s.chosen.filter(x=>x!==i):[...s.chosen,i];b.setAttribute('aria-pressed',s.chosen.includes(i));save();count();tone(440)};box.querySelector('.plate').append(b)}count()
- }else for(let id of ['a','b']){$(id).value=s.draft[id]||'';$(id).oninput=()=>{s.draft[id]=$(id).value;save()}}
- break}
- case 5:show('Mila · Naschgarten','Die ersten Erdbeeren',success('Richtig aufgeteilt!','Drei von vier Schalen sind im Beet.')+'<img class="portrait" src="'+sprites[13].toDataURL()+'"><p>„Wir haben drei Schalen eingepflanzt. Die vierte bringe ich gleich rüber!“</p><div class="sum">24 ÷ 4 = 6 &nbsp; → &nbsp; 3 × 6 = 18</div><p>18 Pflanzen wachsen im Beet. 6 bleiben für die Nachbargruppe.</p>',[['Zum Beet',()=>{done();route(903,650,()=>{focusBed=true;flip=false;face=1})}]]);break}
+mark(
+  2,
+  1,
+  'Die Hälfte für Erdbeeren',
+  'Tippe auf eine der beiden gleich großen Flächen. So markierst du eine Hälfte des Beets.',
+)
+mark(
+  4,
+  1,
+  'Ein Viertel',
+  'Jetzt teilen wir das gleiche Beet in vier gleiche Teile. Markiere ein Viertel.',
+)
+mark(
+  4,
+  3,
+  'Platz für die Nachbargruppe',
+  'Markiere drei Viertel für unsere Erdbeeren. Das freie Viertel reservieren wir für die Nachbargruppe.',
+  2,
+)
+task(
+  'Ist das wirklich ein Viertel?',
+  'Welches Beet zeigt genau ein Viertel in Grün?',
+  [
+    {
+      choices: [
+        [2, 1, 1, 1],
+        [1, 1, 1, 1],
+        [1, 1, 1],
+      ].map(
+        (row) =>
+          '<span class="strip">' +
+          row.map((w) => '<i style="flex:' + w + '"></i>').join('') +
+          '</span>',
+      ),
+    },
+  ],
+  [1],
+  [
+    'Sind alle Stücke gleich groß?',
+    'Suche vier gleiche Teile.',
+    'Im zweiten Beet ist eins von vier gleichen Feldern grün.',
+  ],
+)
+phase = 2
+task(
+  'Was bedeutet ¾?',
+  'Verändere beide Zahlen. Der Nenner unten teilt das Beet in gleiche Teile. Der Zähler oben markiert, wie viele wir nutzen. Stelle drei Viertel ein.',
+  [
+    { range: 8, name: 'Zähler', start: 1 },
+    { range: 8, name: 'Nenner', start: 2 },
+  ],
+  [3, 4],
+  [
+    'Wie viele Teile brauchst du insgesamt?',
+    'Unten stehen vier Teile.',
+    'Zähler 3, Nenner 4.',
+  ],
+  { lab: true },
+)
+task(
+  'Die Sprache der Brüche',
+  'Ordne jedem Bestandteil von ' +
+    frac(3, 4) +
+    ' den richtigen Namen zu. Der Strich bedeutet „geteilt durch“.',
+  ['Oben · 3', 'Mitte · —', 'Unten · 4'].map((name) => ({
+    name,
+    select: ['Nenner', 'Bruchstrich', 'Zähler'],
+  })),
+  [2, 1, 0],
+  [
+    'Welche Zahl zählt die markierten Teile?',
+    'Der Nenner steht unten.',
+    'Von oben nach unten liest du Zähler, Bruchstrich, Nenner.',
+  ],
+)
+for (const [a, b] of [
+  [2, 5],
+  [3, 8],
+  [5, 6],
+])
+  task(
+    'Vom Bild zum Bruch',
+    'Welcher Bruch ist grün? Gib ihn passend zur Einteilung an.',
+    ['Zähler', 'Nenner'],
+    [a, b],
+    [
+      'Zähle die grünen Teile.',
+      'Wie viele Teile sind es insgesamt?',
+      a + ' von ' + b + ' Teilen sind grün.',
+    ],
+    { picture: [a, b] },
+  )
+task(
+  'Vom Bruch zum Bild',
+  'Welche Gruppe zeigt ⅔ grüne Punkte?',
+  [
+    {
+      choices: ['🟢 🟢 ⚪ ⚪ ⚪ ⚪', '🟢 🟢 🟢 ⚪ ⚪ ⚪', '🟢 🟢 🟢 🟢 ⚪ ⚪'],
+    },
+  ],
+  [2],
+  [
+    'Teile sechs Punkte in drei Gruppen.',
+    'Eine Gruppe enthält zwei Punkte.',
+    'Zwei Gruppen sind vier grüne Punkte.',
+  ],
+)
+phase = 3
+task(
+  '20 Töpfe, vier Schalen',
+  'Wir behalten ¾ der Pflanzen. Verteile zuerst alle 20 Töpfe gleichmäßig. Tippe auf die Schalen. Mit dem sechsten Tipp leerst du eine Schale wieder.',
+  [{ pots: true }],
+  [20],
+  [
+    'Vier Schalen bilden das Ganze.',
+    '20 ÷ 4 = 5.',
+    'Fülle jede Schale mit fünf Töpfen.',
+  ],
+)
+task(
+  'Drei Schalen für uns',
+  'Eine Schale enthält fünf Pflanzen. Wähle ¾ aller Schalen für unser Beet aus.',
+  [{ tiles: 4, potsImage: true }],
+  [3],
+  [
+    'Eine Schale ist ¼.',
+    'Der Zähler gibt die Anzahl der Schalen an.',
+    'Wähle drei Schalen aus.',
+  ],
+)
+task(
+  'Wie viele Pflanzen sind das?',
+  'Berechne ¾ von 20. Die übrigen Töpfe bekommt die Nachbargruppe.',
+  ['20 ÷ 4', 'Dein Ergebnis × 3'],
+  [5, 15],
+  [
+    'Berechne zuerst eine Gruppe.',
+    'Eine Schale enthält fünf Pflanzen.',
+    '20 ÷ 4 = 5 und 5 × 3 = 15.',
+  ],
+  { groups: true, growth: 3 },
+)
+task(
+  'Jetzt mit zwei Fünfteln',
+  'Bestimme ⅖ von 30. Teile zuerst durch den Nenner und multipliziere dann mit dem Zähler.',
+  ['30 teilen durch', 'Eine Gruppe', 'Zwei Gruppen'],
+  [5, 6, 12],
+  [
+    'Lies den Nenner ab.',
+    '30 ÷ 5 = 6.',
+    '5 Gruppen mit je 6 ergeben 30. Zwei Gruppen enthalten 12.',
+  ],
+)
+phase = 4
+for (const [g, a, b, growth] of [
+  [18, 1, 2],
+  [24, 1, 3],
+  [36, 1, 4],
+  [40, 1, 5, 4],
+  [27, 2, 3],
+  [32, 3, 4],
+  [45, 3, 5],
+  [48, 5, 8, 5],
+  [42, 5, 7],
+])
+  tasks.push(calc(g, a, b, b === 7, { growth }))
+task(
+  'Finde den Denkfehler',
+  '„¾ von 24 sind 24 ÷ 3 × 4 = 32.“ Was stimmt hier nicht? Korrigiere auch das Ergebnis.',
+  [
+    {
+      choices: [
+        'Zähler und Nenner vertauscht',
+        'Nur das Ergebnis ist falsch',
+        'Die Rechnung stimmt',
+      ],
+    },
+    '¾ von 24',
+  ],
+  [0, 18],
+  [
+    'Kann ¾ von 24 größer als 24 sein?',
+    'Teile durch die untere Zahl.',
+    'Zähler und Nenner sind vertauscht. 24 ÷ 4 × 3 = 18.',
+  ],
+  { growth: 6 },
+)
+phase = 5
+task(
+  'Zwei Körbe für die Ernte',
+  'Ernte 36 Erdbeeren. Lege ⅔ für das Frühstück zurück. Den Rest bekommt die Nachbargruppe.',
+  [{ tiles: 3, berries: true }],
+  [2],
+  [
+    'Ein Korbabschnitt enthält ein Drittel.',
+    'Jeder Abschnitt enthält zwölf Beeren.',
+    'Wähle zwei Abschnitte mit je zwölf Beeren.',
+  ],
+  { growth: 7 },
+)
+task(
+  'Fruchtschorle mischen',
+  'Wir brauchen 2 000 ml Schorle. Ein Viertel soll Saft sein, der Rest Wasser. Stelle die Messbecher ein.',
+  ['Saft', 'Wasser'].map((name) => ({ name, range: 2000, start: 0, step: 50 })),
+  [500, 1500],
+  [
+    'Berechne zuerst ein Viertel der Gesamtmenge.',
+    '2 000 ÷ 4 = 500 ml Saft.',
+    'Mische 500 ml Saft mit 1 500 ml Wasser.',
+  ],
+  { mix: true },
+)
+tasks.push(
+  calc(28, 3, 7, true, {
+    phase,
+    title: 'Unterwegs mit der Kita',
+    text: 'Von 28 Kindern machen 3/7 einen Ausflug. Wie viele Kinder bleiben in der Kita?',
+  }),
+)
+phase = 6
+task(
+  'Frühstück für 24 Kinder',
+  'Drei Viertel möchten Erdbeerjoghurt, die anderen Obstsalat. Stelle ⅗ von 40 Bechern und ⅔ von 36 Servietten bereit.',
+  ['Erdbeerjoghurt', 'Obstsalat', 'Becher', 'Servietten'],
+  [18, 6, 24, 24],
+  [
+    'Jedes Kind bekommt genau eine Portion.',
+    '24 ÷ 4 = 6. Rechne bei Bechern und Servietten jeweils mit dem eigenen Vorrat.',
+    '18 Joghurts und 6 Obstsalate. 40 ÷ 5 × 3 = 24 Becher und 36 ÷ 3 × 2 = 24 Servietten.',
+  ],
+  { growth: 8 },
+)
+phase = 7
+const checkpoint = tasks.length
+task(
+  'Fachbegriffe',
+  'Wie lautet der Nenner von ⅝?',
+  ['Nenner'],
+  [8],
+  ['Der Nenner steht unten.', 'Lies die untere Zahl ab.', 'Der Nenner ist 8.'],
+)
+mark(5, 3, 'Flächen', 'Markiere ⅗ der Fläche.')
+tasks.push(
+  calc(35, 4, 7, false, { phase }),
+  calc(64, 5, 8, false, { phase }),
+  calc(30, 2, 5, true, {
+    phase,
+    title: 'Im Gruppenraum',
+    text: 'Von 30 Kindern spielen ⅖ draußen. Wie viele bleiben drinnen?',
+  }),
+)
+function show(tag, title, html, actions = []) {
+  keys.clear()
+  goal = null
+  path = []
+  walking = false
+  box.innerHTML =
+    '<small>' +
+    tag +
+    '</small><h2>' +
+    title +
+    '</h2>' +
+    html +
+    '<div role="status" id="feedback"></div><div class="actions"></div>'
+  for (let [label, fn, style] of actions) {
+    let b = document.createElement('button')
+    b.className = style || 'go'
+    b.textContent = label
+    b.onclick = fn
+    box.lastChild.append(b)
+  }
+  if (!panel.open) panel.showModal()
+  panel.scrollTop = 0
 }
-function visit(i){
- if(i<2)return lesson()
- let [name,text]=[['Kita Lindenhain','Die Gummistiefel trocknen auf der Veranda. Mila ist draußen am Erdbeerbeet.'],['Im Gewächshaus','Hier haben wir die Jungpflanzen vorgezogen. Jede Schale fasst sechs Töpfe.'],['Unter der Linde','Auf der runden Bank ist noch ein Platz im Schatten frei.'],['Frühstücksplatz','Von hier kannst du die Erdbeeren sehen. Bald kommt die Nachbargruppe zum Frühstück.'],['Am Bach','Unter der Brücke blitzt ein kleiner Fisch auf.']][i-2]
- show('Lindenhain',name,'<p>'+text+'</p>',[['Zurück',done,'quiet'],['Zu Mila',()=>{done();go(0)}]])
+function done() {
+  panel.close()
+  save()
 }
-function init(){
- $('close').onclick=done;panel.onclose=save
- $('quest').onclick=()=>{if(ready)s.step?lesson():go(0)}
- $('map').onclick=()=>{if(!ready)return;show('Lindenhain','Wohin möchtest du?','<p>Tippe auf einen Ort oder laufe mit WASD oder den Pfeiltasten. Mit E untersuchst du den nächsten Ort.</p>',zones.map(([n],i)=>[n,()=>{done();go(i)},i?'quiet':'go']))}
- $('options').onclick=()=>{
- show('Project Bloom','Einstellungen',['Musik','Effekte'].map((l,i)=>'<label>'+l+'<input type="range" min="0" max="100" id="vol'+i+'"></label>').join('')+'<p>'+(fail?'Speichern ist gesperrt.':'Dein Fortschritt bleibt in diesem Browser, sofern lokales Speichern erlaubt ist.')+'</p>',[['Neustart',()=>show('Neustart','Garten zurücksetzen?','<p>Alle Eingaben, Pflanzen und Fortschritte dieser Gartenprobe werden gelöscht.</p>',[['Abbrechen',done,'quiet'],['Zurücksetzen',()=>{focusBed=false;s=structuredClone(defaults);face=1;flip=false;caption();done()}]]),'quiet'],['Fertig',done]])
- ;['music','sound'].forEach((n,i)=>{let a=$('vol'+i);a.value=s[n]*100;a.oninput=()=>{s[n]=+a.value/100;save()};a.onchange=()=>tone(523,.16,.5,i===0)})}
+function group(n, count, active) {
+  let html = '<div class="groups">'
+  for (let i = 0; i < n; i++)
+    html +=
+      '<div class="group ' +
+      (i < active ? 'active' : '') +
+      '">' +
+      (
+        '<i style="background-image:url(' +
+        sprites[14].toDataURL() +
+        ')"></i>'
+      ).repeat(count) +
+      '</div>'
+  return html + '</div>'
+}
+function success(label, detail) {
+  return (
+    '<div class="success" role="status"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#227453"/><path d="M11 21l7 7 14-15" stroke="#fff9db" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><strong>' +
+    label +
+    '</strong>' +
+    detail +
+    '</div></div>'
+  )
+}
+function visit(i) {
+  if (i === 5 && s.growth === 8) return album()
+  if (i < 2) return lesson()
+  let [name, text] = [
+    [
+      'Kita Lindenhain',
+      'Die Gummistiefel trocknen auf der Veranda. Mila ist draußen am Erdbeerbeet.',
+    ],
+    [
+      'Im Gewächshaus',
+      'Hier haben wir die Jungpflanzen vorgezogen. Die Schalen helfen uns beim Aufteilen.',
+    ],
+    [
+      'Unter der Linde',
+      'Auf der runden Bank ist noch ein Platz im Schatten frei.',
+    ],
+    [
+      'Frühstücksplatz',
+      'Von hier kannst du die Erdbeeren sehen. Bald kommt die Nachbargruppe zum Frühstück.',
+    ],
+    ['Am Bach', 'Unter der Brücke blitzt ein kleiner Fisch auf.'],
+  ][i - 2]
+  show('Lindenhain', name, '<p>' + text + '</p>', [
+    ['Zurück', done, 'quiet'],
+    [
+      'Zu Mila',
+      () => {
+        done()
+        go(0)
+      },
+    ],
+  ])
+}
+function init() {
+  $('close').onclick = done
+  panel.onclose = save
+  $('quest').onclick = () => {
+    if (ready) s.step ? lesson() : go(0)
+  }
+  $('map').onclick = () => {
+    if (!ready) return
+    show(
+      'Lindenhain',
+      'Wohin möchtest du?',
+      '<p>Tippe auf einen Ort oder laufe mit WASD oder den Pfeiltasten. Mit E untersuchst du den nächsten Ort.</p>',
+      zones.map(([n], i) => [
+        n,
+        () => {
+          done()
+          go(i)
+        },
+        i ? 'quiet' : 'go',
+      ]),
+    )
+  }
+  $('options').onclick = () => {
+    show(
+      'Project Bloom',
+      'Einstellungen',
+      ['Musik', 'Effekte']
+        .map(
+          (l, i) =>
+            '<label>' +
+            l +
+            '<input type="range" min="0" max="100" id="vol' +
+            i +
+            '"></label>',
+        )
+        .join('') +
+        '<p>' +
+        (fail
+          ? 'Speichern ist gesperrt.'
+          : 'Dein Fortschritt bleibt in diesem Browser, sofern lokales Speichern erlaubt ist.') +
+        '</p>',
+      [
+        [
+          'Neustart',
+          () =>
+            show(
+              'Neustart',
+              'Garten zurücksetzen?',
+              '<p>Alle Eingaben, Pflanzen und Fortschritte dieser Einheit werden gelöscht.</p>',
+              [
+                ['Abbrechen', done, 'quiet'],
+                [
+                  'Zurücksetzen',
+                  () => {
+                    focusBed = false
+                    s = structuredClone(defaults)
+                    face = 1
+                    flip = false
+                    caption()
+                    done()
+                  },
+                ],
+              ],
+            ),
+          'quiet',
+        ],
+        ['Fertig', done],
+      ],
+    )
+    ;['music', 'sound'].forEach((n, i) => {
+      let a = $('vol' + i)
+      a.value = s[n] * 100
+      a.oninput = () => {
+        s[n] = +a.value / 100
+        save()
+      }
+      a.onchange = () => tone(523, 0.16, 0.5, i === 0)
+    })
+  }
+}
+function current() {
+  return s.extra || tasks[s.step - 1] || tasks[s.review[0]]
+}
+function caption() {
+  $('title').textContent = !s.step
+    ? 'Milas Naschgarten'
+    : s.step > tasks.length
+      ? 'Mein Lernheft'
+      : phases[current().phase]
+}
+function next() {
+  if (s.extra) delete s.extra
+  if (s.step > tasks.length) s.review.shift()
+  else s.step++
+  s.draft = {}
+  save()
+  caption()
+  lesson()
+}
+function notebook(back) {
+  show(
+    'Lernheft · 1.1',
+    'Einen Bruchteil bestimmen',
+    '<p>Der Nenner unten gibt die Anzahl gleich großer Teile an. Der Zähler oben zählt die ausgewählten Teile.</p><div class="sum">' +
+      frac(3, 5) +
+      ' von 40 = 24</div><p>1. Durch den Nenner teilen<br><b>40 ÷ 5 = 8</b> pro Gruppe.</p><p>2. Mit dem Zähler multiplizieren<br><b>8 × 3 = 24</b> in drei Gruppen.</p><p>Restmenge ≙ Ganzes − Anteil<br>40 − 24 = 16</p>',
+    [['Zurück', back]],
+  )
+}
+function album() {
+  show(
+    'Gartenalbum · Lindenhain',
+    'Unser erstes Frühstück',
+    '<canvas id="photo" width="510" height="210"></canvas><p>„Die Erdbeeren aus unserem Beet! Für alle 24 Kinder ist etwas da.“ – Mila</p>',
+    [['Weiter', lesson]],
+  )
+  photoDraw(true)
+}
+function photoDraw(table) {
+  const c = $('photo').getContext('2d')
+  c.drawImage(bg, table ? 96 : 886, table ? 728 : 537, 340, 140, 0, 0, 510, 210)
+  c.scale(1.5, 1.5)
+  c.translate(table ? -96 : -886, table ? -728 : -537)
+  if (table) picnic(c, 0)
+  else bed(0, c)
+}
+function summary() {
+  let score = s.marks.filter(Boolean).length
+  const entries = s.marks
+    .map(
+      (ok, i) =>
+        '<p>' +
+        (ok ? '✓ ' : '↻ ') +
+        [
+          'Begriffe',
+          'Flächen',
+          'Anteil mit Siebteln',
+          'Anteil mit Achteln',
+          'Restmenge',
+        ][i] +
+        (ok
+          ? ''
+          : ' · ' +
+            (s.review.includes(i + checkpoint) ? 'üben' : 'nachgeholt')) +
+        '</p>',
+    )
+    .join('')
+  show(
+    'Kapitel 1.1 · Erstversuch',
+    score +
+      ' / 5 · ' +
+      (score === 5
+        ? 'Sicher beherrscht'
+        : score === 4
+          ? 'Lernziel erreicht'
+          : 'Weiter festigen'),
+    entries + '<p>Dein Naschgarten bleibt erhalten.</p>',
+    [
+      ...(s.review.length
+        ? [
+            [
+              'Fehler nacharbeiten',
+              () => {
+                s.revising = true
+                save()
+                lesson()
+              },
+            ],
+          ]
+        : []),
+      ['Lernheft', () => notebook(summary), 'quiet'],
+      ['Zum Garten', done, 'quiet'],
+    ],
+  )
+}
+function chart(a, b, circle = false) {
+  return circle
+    ? '<div class="pie" style="--angle:' +
+        360 / b +
+        'deg;--fill:' +
+        (360 * a) / b +
+        'deg"></div>'
+    : '<div class="strip">' +
+        Array.from(
+          { length: b },
+          (_, i) =>
+            '<i style="background:' +
+            (i < a ? '#43845b' : '#e6d3ac') +
+            '"></i>',
+        ).join('') +
+        '</div>'
+}
+function lesson() {
+  if (!s.step)
+    return show(
+      'Mila · Kapitel 1.1',
+      'Unser Naschgarten',
+      '<img class="portrait" src="' +
+        sprites[13].toDataURL() +
+        '"><p>„Können wir hier Erdbeeren fürs Frühstück anbauen? Ein paar Pflanzen würde ich gern der Nachbargruppe schenken.“</p><p>Du lernst, Brüche zu lesen, Mengen aufzuteilen und den Rest zu berechnen.</p><b>Wähle die Einfassung für dein Beet.</b>',
+      ['Holz', 'Naturstein', 'Weide'].map((l, i) => [
+        l,
+        () => {
+          s.wood = i
+          s.growth = 1
+          next()
+        },
+      ]),
+    )
+  const review = s.step > tasks.length
+  if (review && (!s.review.length || !s.revising)) return summary()
+  const t = current(),
+    d = s.draft,
+    exam = !review && t.phase === 7
+  const tag = review
+    ? 'Nacharbeiten'
+    : exam
+      ? 'Check ohne Hilfe · ' + (s.step - checkpoint) + ' / 5'
+      : s.extra
+        ? 'Noch ein Versuch mit neuen Zahlen'
+        : t.phase + 1 + ' / 8 · ' + phases[t.phase]
+  if (d.ok) {
+    const table = t.growth === 8
+    show(
+      tag,
+      t.growth ? stages[t.growth] : 'Richtig gelöst!',
+      (t.growth
+        ? '<canvas id="photo" width="510" height="210"></canvas>'
+        : '') +
+        success(
+          table ? 'Alle 24 Kinder sind versorgt!' : 'Das stimmt!',
+          d.explain,
+        ) +
+        (table
+          ? '<p>„Die Erdbeeren aus unserem eigenen Garten!“ – Mila</p><p>Dein Frühstück ist im Album am Gartentisch. Zum Abschluss folgen fünf Aufgaben ohne Hilfe.</p>'
+          : ''),
+      [
+        [
+          table ? 'Check starten' : d.more ? 'Noch einmal selbst' : 'Weiter',
+          () => {
+            if (d.more) {
+              s.extra = d.more
+              s.draft = {}
+              save()
+              lesson()
+            } else next()
+          },
+        ],
+        ...(t.growth
+          ? [
+              [
+                'Garten ansehen',
+                () => {
+                  focusBed = true
+                  done()
+                },
+                'quiet',
+              ],
+            ]
+          : []),
+      ],
+    )
+    if (t.growth) photoDraw(table)
+    return
+  }
+  const vals = (d.values ??= t.fields.map(
+    (f) => f.start ?? (f.tiles || f.pots ? 0 : ''),
+  ))
+  const picked = (d.picked ??= []),
+    pots = (d.pots ??= [0, 0, 0, 0])
+  const plant = 'url(' + sprites[14].toDataURL() + ')'
+  let html =
+    '<progress max="' +
+    tasks.length +
+    '" value="' +
+    Math.min(tasks.length, s.step) +
+    '"></progress><section>' +
+    t.text +
+    '</section>'
+  if (t.picture) html += chart(...t.picture, t.picture[1] === 8)
+  if (t.groups) html += group(4, 5, 3)
+  html += '<div id="visual"></div>'
+  t.fields.forEach((f, i) => {
+    const id = 'id="in' + i + '"'
+    if (f.tiles || f.pots || f.choices) {
+      html +=
+        '<div class="' +
+        (f.choices ? 'choices' : 'plate') +
+        '" style="grid-template-columns:repeat(' +
+        (f.tiles || 4) +
+        ',1fr)">' +
+        Array.from(
+          { length: f.tiles || f.choices?.length || 4 },
+          (_, j) =>
+            '<button data-field="' +
+            i +
+            '" data-j="' +
+            j +
+            '" aria-label="' +
+            (f.choices ? 'Antwort ' : 'Teil ') +
+            (j + 1) +
+            '">' +
+            (f.choices?.[j] || '') +
+            '</button>',
+        ).join('') +
+        '</div>'
+    } else if (f.select)
+      html +=
+        '<label>' +
+        f.name +
+        '<select ' +
+        id +
+        '><option value="">Wählen</option>' +
+        f.select
+          .map((l, k) => '<option value="' + k + '">' + l + '</option>')
+          .join('') +
+        '</select></label>'
+    else if (f.range)
+      html +=
+        '<label>' +
+        f.name +
+        '<input ' +
+        id +
+        ' type="range" min="' +
+        (f.step ? 0 : 1) +
+        '" step="' +
+        (f.step || 1) +
+        '" max="' +
+        f.range +
+        '"><output></output></label>'
+    else
+      html +=
+        '<label>' +
+        f +
+        '<input ' +
+        id +
+        ' type="number" inputmode="numeric" min="0"></label>'
+  })
+  html += '<div id="count"></div><div id="hint"></div>'
+  show(tag, t.title, html, [
+    [exam ? 'Abgeben' : 'Prüfen', check],
+    ...(!exam
+      ? [
+          [
+            'Tipp',
+            () => {
+              d.h = Math.min(3, (d.h || 0) + 1)
+              render()
+              reveal('hint')
+            },
+            'quiet',
+          ],
+          [
+            'Lernheft',
+            () => {
+              d.book = true
+              save()
+              notebook(lesson)
+            },
+            'quiet',
+          ],
+        ]
+      : []),
+  ])
+  function reveal(id) {
+    $(id).scrollIntoView({ block: 'nearest' })
+  }
+  function render() {
+    const [a, b] = vals
+    if (t.lab)
+      $('visual').innerHTML =
+        frac(a, b) + (a <= b ? chart(a, b) : ' Mehr als ein ganzes Beet.')
+    if (t.mix)
+      $('visual').innerHTML =
+        '<div class="jugs">' +
+        [a, b, a + b]
+          .map(
+            (v, i) =>
+              '<div><div style="--h:' +
+              Math.min(100, v / 20) +
+              '%;--c:' +
+              [
+                '#cb453b',
+                '#68b6d2',
+                'hsl(8 78% ' + (92 - (45 * a) / (a + b || 1)) + '%)',
+              ][i] +
+              '"></div>' +
+              ['Saft', 'Wasser', v + ' ml'][i] +
+              '</div>',
+          )
+          .join('') +
+        '</div>'
+    box
+      .querySelectorAll('output')
+      .forEach((el, i) => (el.textContent = vals[i] + (t.mix ? ' ml' : '')))
+    box.querySelectorAll('[data-j]').forEach((el) => {
+      let j = +el.dataset.j,
+        i = +el.dataset.field,
+        f = t.fields[i],
+        yes = f.choices ? vals[i] === j : picked.includes(j)
+      el.setAttribute('aria-pressed', yes)
+      if (!f.choices)
+        el.innerHTML = f.berries
+          ? '<span class="berries">' + '<i></i>'.repeat(12) + '</span>'
+          : f.pots || f.potsImage
+            ? '<span class="sprouts">' +
+              ('<i style="background-image:' + plant + '"></i>').repeat(
+                f.pots ? pots[j] : 5,
+              ) +
+              '</span>'
+            : yes
+              ? '✓'
+              : ''
+    })
+    if (t.fields[0].pots) $('count').textContent = 20 - a + ' Töpfe übrig'
+    if (t.fields[0].berries)
+      $('count').textContent =
+        'Frühstück · ' + 12 * a + '   /   Nachbargruppe · ' + (36 - 12 * a)
+    if (d.h)
+      $('hint').innerHTML =
+        '<p>Tipp ' +
+        d.h +
+        ' / 3 · ' +
+        t.hints[d.h - 1] +
+        '</p>' +
+        (d.h === 2 && t.b ? chart(t.a, t.b) : '')
+    save()
+  }
+  box.querySelectorAll('[data-j]').forEach(
+    (el) =>
+      (el.onclick = () => {
+        const i = +el.dataset.field,
+          j = +el.dataset.j,
+          f = t.fields[i]
+        if (f.choices) vals[i] = j
+        else if (f.pots) {
+          pots[j] = (pots[j] + 1) % 6
+          vals[i] = pots.reduce((x, y) => x + y)
+        } else {
+          if (picked.includes(j)) picked.splice(picked.indexOf(j), 1)
+          else picked.push(j)
+          vals[i] = picked.length
+        }
+        $('feedback').textContent = ''
+        render()
+      }),
+  )
+  vals.forEach((v, i) => {
+    const el = $('in' + i)
+    if (!el) return
+    el.value = v
+    el.oninput = () => {
+      vals[i] = el.value === '' ? '' : +el.value
+      $('feedback').textContent = ''
+      render()
+    }
+    if (el.type === 'number')
+      el.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          if ($('in' + (i + 1))) $('in' + (i + 1)).focus()
+          else check()
+        }
+      }
+  })
+  render()
+  function check() {
+    const failMsg = (msg) => {
+      $('feedback').textContent = msg
+      reveal('feedback')
+    }
+    if (vals.includes('') || (t.fields[0].tiles && !vals[0]))
+      return failMsg('Ergänze deine Antwort vor dem Prüfen.')
+    const k = vals.findIndex((v, i) => t.solution[i] !== v),
+      ok = k === -1
+    s.attempts.push({
+      step: s.step,
+      values: [...vals],
+      help: d.h || 0,
+      book: !!d.book,
+      correct: ok,
+      review,
+      extra: !!s.extra,
+    })
+    if (exam) {
+      s.marks.push(ok)
+      if (!ok) s.review.push(s.step - 1)
+      next()
+      return
+    }
+    if (!ok) {
+      d.errors = (d.errors || 0) + 1
+      save()
+      const v = vals[k]
+      let msg = t.hints[Math.min(1, d.errors - 1)]
+      if (t.g && v === t.g / t.b && t.a > 1)
+        msg = 'Das ist eine Gruppe. Du brauchst ' + t.a + ' Gruppen.'
+      else if (t.g && v >= t.g)
+        msg = 'Dein Anteil muss kleiner als das Ganze sein.'
+      else if (t.rest && v === (t.g / t.b) * t.a)
+        msg = 'Das ist der Anteil. Ziehe ihn noch vom Ganzen ab.'
+      else if (t.mix && vals[0] + vals[1] !== 2000)
+        msg = 'Die beiden Mengen müssen zusammen 2 000 ml ergeben.'
+      else if (t.growth === 8 && vals[0] + vals[1] !== 24)
+        msg = 'Prüfe, ob jedes der 24 Kinder eine Portion bekommt.'
+      if ($('in' + k)) $('in' + k).focus()
+      return failMsg(msg)
+    }
+    d.ok = true
+    d.explain = t.g
+      ? t.hints[2]
+      : t.growth === 7
+        ? '24 Beeren fürs Frühstück und 12 für die Nachbargruppe.'
+        : t.fields[0].tiles
+          ? vals[0] + ' von ' + t.fields[0].tiles + ' gleichen Teilen.'
+          : t.picture
+            ? vals[0] + ' von ' + vals[1] + ' Teilen sind grün.'
+            : t.hints[2]
+    if (t.growth) s.growth = t.growth
+    if (t.g && !review && !s.extra && (d.errors || d.h || d.book))
+      d.more = calc(t.g + 2 * t.b, t.a, t.b, t.rest, { phase: t.phase })
+    tone(659)
+    if (t.growth)
+      [784, 988, 1175].forEach((f, i) =>
+        setTimeout(() => tone(f), 160 * (i + 1)),
+      )
+    save()
+    lesson()
+  }
 }

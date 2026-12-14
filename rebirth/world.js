@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),canvas=$('garden'),ctx=canvas.getContext('2d'),panel=$('panel'),box=$('body')
-const key='lindenhain-v1',defaults={x:690,y:618,step:0,draft:{},chosen:[],attempts:[],music:0,sound:.35,wood:0}
+const key='lindenhain-bruch-1',defaults={x:690,y:618,step:0,draft:{},chosen:[],attempts:[],music:0,sound:.35,wood:0,growth:0,marks:[],review:[]}
 let s=structuredClone(defaults),fail=false
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{fail=true}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{if(!fail)toast('Speichern ist in diesem Browser gesperrt.');fail=true}}
@@ -112,15 +112,43 @@ function update(dt){
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function oval(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);ctx.fill()}
 function sprite(i,x,y,size,reverse=false){ctx.save();ctx.translate(x,y);if(reverse)ctx.scale(-1,1);ctx.drawImage(sprites[i],-size/2,-size,size,size);ctx.restore()}
-function bed(t){
- ctx.save();ctx.translate(944,562)
- oval(117,114,139,23,'#37351b59')
- ctx.drawImage(beds,0,s.wood?275:0,550,275,-12,-6,247,139)
- if(s.step>=5)for(let j=0;j<18;j++){
-   let x=30+j%6*32,y=36+Math.floor(j/6)*23
-   oval(x,y,15,5,'#301913');sprite(14,x,y+4,36+Math.sin(t+j),j%2)
+function bed(t,c=ctx){
+ const n=s.growth
+ c.save();c.translate(944,562)
+ c.drawImage(beds,0,s.wood===1?275:0,550,275,-12,-6,247,139)
+ function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ if(s.wood===2)for(let i=12;i<218;i+=8){
+ c.fillStyle=i%16===4?'#b98a4f':'#83502d';c.fillRect(i,96,7,18)
  }
- ctx.restore();sprite(15,1190,709,72)
+ if(n>=2){c.fillStyle='#dca763';for(let i=1;i<4;i++)c.fillRect(12+i*50,26,3,68)}
+ if(n>=3)for(let j=0;j<15;j++){
+ let x=25+Math.floor(j/5)*50+j%2*22,y=34+j%5*13,w=n===3?21:32+Math.sin(j+t)
+ c.drawImage(sprites[14],x-w/2,y-w+8,w,w)
+ if(n===5){for(let i=0;i<5;i++)dot(x+4*Math.cos(i*1.257),y-13+4*Math.sin(i*1.257),3,'#fffbea');dot(x,y-13,2,'#ffb427')}
+ if(n===6)for(let i=0;i<(j<6?3:2);i++){dot(x-6+i*6,y-9-i%2*5,4,'#cd3035');dot(x-7+i*6,y-10-i%2*5,1,'#ffcf75')}
+ }
+ if(n>=7){c.fillStyle='#9d582d';c.fillRect(174,63,37,20);for(let i=0;i<10;i++)dot(178+i%5*7,62-Math.floor(i/5)*6,4,'#e33436')}
+ c.restore();if(n) c.drawImage(sprites[15],1154,637,72,72)
+}
+function picnic(c,t){
+ c.save();c.translate(266,824)
+ for(let i=0;i<3;i++){
+ c.save();c.translate((i-1)*73,-12+Math.sin(t*3+i)*2)
+ const guest=sprites[i===0?13:12]
+ if(i===2)c.scale(-1,1)
+ c.drawImage(guest,-39,-78,78,78)
+ c.beginPath();c.rect(-39,-38,78,38);c.clip()
+ c.filter='hue-rotate('+i*75+'deg)';c.drawImage(guest,-39,-78,78,78);c.restore()
+ }
+ c.fillStyle='#fff0cc';c.fillRect(-112,-32,224,59)
+ for(let i=0;i<14;i++){c.fillStyle='#d5484944';c.fillRect(-112+i*16,-32,8,59);if(i<4)c.fillRect(-112,-32+i*16,224,8)}
+ for(let i=0;i<24;i++){
+ let x=-99+i%12*18,y=-17+Math.floor(i/12)*27
+ c.fillStyle='#844927';c.fillRect(x-7,y-6,14,14)
+ c.fillStyle=i<18?'#fffafa':'#ffce52';c.fillRect(x-6,y-6,12,11)
+ c.fillStyle='#c13432';c.fillRect(x-3,y-4,6,5)
+ }
+ c.restore()
 }
 // World-space silhouette of the linden. Repaint the original pixels using
 // the same camera transform so leaves cover only overlapping parts of a sprite.
@@ -185,6 +213,7 @@ function draw(ms){
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
  let layers=[[680,()=>bed(t)],[631,()=>{oval(846,630,33,9,'#24302370');sprite(t%7<1?13:12,842,631,96+Math.sin(3*t),true)}],[s.y,()=>{oval(s.x+6,s.y,34,10,'#24302370');let frame=walking?Math.floor(travel/22)%4:0;sprite(face*4+frame,s.x,s.y+3,129+(walking?0:Math.sin(3*t)),flip)}]]
+ if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
