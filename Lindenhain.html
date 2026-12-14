@@ -498,6 +498,7 @@ function init() {
     show(
       'Project Bloom',
       'Einstellungen',
+      '<label>Wind und Blattschatten<input type="checkbox" id="wind" style="width:24px;height:24px;accent-color:#22604e"></label>' +
       ['Musik', 'Effekte']
         .map(
           (l, i) =>
@@ -541,6 +542,11 @@ function init() {
         ['Fertig', done],
       ],
     )
+    $('wind').checked = windOn()
+    $('wind').onchange = e => {
+      s.wind = e.target.checked
+      save()
+    }
     ;['music', 'sound'].forEach((n, i) => {
       let a = $('vol' + i)
       a.value = s[n] * 100
@@ -1252,30 +1258,70 @@ function growBranches(){
   }
  }
 }
-function breeze(time){
- const t=stillAir.matches?0:Math.floor(time*12)/12
+function windOn(){return s.wind ?? !stillAir.matches}
+function gust(t,x,y){
+ const u=t-x*.0026-y*.001
+ return Math.sin(u*1.72)+.42*Math.sin(u*2.85+.3)+.19*Math.sin(u*4.6)
+}
+// Cast the same moving branches onto the house and the grass below.
+// Draw before the actors so the player remains readable.
+function windShadows(t){
  ink.clearRect(0,0,384,176)
  for(const b of foliage){
-   // A slow gust crosses the tree from left to right. Smaller shoots flutter.
-   let u=t-b.x*.003-b.y*.001
-   let gust=Math.sin(u*1.6)+.45*Math.sin(u*2.7+.3)
-   let dx=gust*2.4+Math.sin(4*u+b.phase)*1.25
-   let dy=Math.sin(u*1.9+b.phase)*1.2+gust*.7
-   let x=b.x+Math.round(dx),y=b.y+Math.round(dy)
-   leaf(ctx,x,y,b.dir,b.light,b.dark)
-   leaf(ctx,x-b.dir*5,y+5,-b.dir,b.light,b.dark)
    if(b.x>1000)continue
-   let sx=Math.round((b.x+(b.x>600?-202:181)+dx*3)/2)
-   let sy=Math.round((b.y+(b.y<100?54:-60)+dy*3)/2)
-   leaf(ink,sx,sy,b.dir,'#302341','#302341')
-   leaf(ink,sx-6*b.dir,sy+5,-b.dir,'#302341','#302341')
+   const force=gust(t,b.x,b.y)
+   const sx=Math.round((b.x+(b.x>600?-202:181)+force*21)/2)
+   const sy=Math.round((b.y+(b.y<100?54:-60)+force*6+4*Math.sin(t*3+b.phase))/2)
+   leaf(ink,sx,sy,b.dir,'#241940','#241940')
+   leaf(ink,sx-6*b.dir,sy+5,-b.dir,'#241940','#241940')
  }
  ctx.save()
  ctx.clip(houseLight)
  ctx.imageSmoothingEnabled=false
- ctx.globalAlpha=.13
+ ctx.globalAlpha=.25
  ctx.drawImage(shade,0,0,768,352)
  ctx.restore()
+ ctx.save()
+ ctx.globalAlpha=.15
+ ctx.imageSmoothingEnabled=false
+ ctx.drawImage(shade,0,65,215,110,156,334,505,183)
+ ctx.restore()
+ // Wind runs through small tufts in the open meadow.
+ for(let i=0;i<105;i++){
+   let x=455+(i*137)%774,y=395+(i*83)%405
+   if((x<637&&y>544)||(x>922&&y>545&&y<730))continue
+   let f=gust(t,x,y),dx=Math.round(4*f)
+   for(let j=-1;j<2;j++){
+     let h=j===0?9:6
+     rect(x+j*4,y,2,2,'#53682099')
+     for(let k=1;k<=h/2;k++)rect(x+j*4+Math.round((dx+j*3)*k*k*4/(h*h)),y-k*2,2,2,k>=h/2-1?'#e1e878':'#72922d')
+   }
+ }
+}
+function breeze(t){
+ for(const b of foliage){
+   if(b.x<left-35||b.x>left+width/scale+35)continue
+   const f=gust(t,b.x,b.y)
+   const x=b.x+Math.round(7*f+1.6*Math.sin(4*t+b.phase))
+   const y=b.y+Math.round(2.5*f+2*Math.sin(t*2.5+b.phase))
+   leaf(ctx,x,y,b.dir,b.light,b.dark)
+   leaf(ctx,x-b.dir*5,y+5,-b.dir,b.light,b.dark)
+   leaf(ctx,x+6*b.dir,y+6,b.dir,b.light,b.dark)
+ }
+ // Loose leaves travel in arcs through the centre of the starting view.
+ for(let i=0;i<10;i++){
+   const v=(t*.095+i*.137)%1
+   let x=205+v*1160+23*Math.sin(14*v+i)
+   let y=302+i*34+125*v+32*Math.sin(13*v+i*1.8)
+   ctx.save()
+   ctx.globalAlpha=Math.min(1,v*10,(1-v)*10)
+   oval(x-6,y+44,8,3,'#39291450')
+   ctx.translate(Math.round(x),Math.round(y))
+   ctx.rotate(Math.round(Math.sin(v*18+i)*5)*.24)
+   ctx.scale(1.45,.65+Math.abs(Math.cos(i+v*24)))
+   leaf(ctx,0,0,1,i%3?'#d9df44':'#ffce48',i%3?'#578425':'#bb751f')
+   ctx.restore()
+ }
 }
 function draw(ms){
  let t=ms/1000,dt=Math.min(.04,t-last);last=t;update(dt)
@@ -1284,6 +1330,8 @@ function draw(ms){
  left=clamp(cx-vw/2,0,1585-vw);viewY=clamp(cy-vh/2,0,992-vh)
  ctx.save();ctx.scale(scale,scale);ctx.translate(-left,-viewY);ctx.drawImage(bg,0,0)
  doorFrames()
+ const air=windOn(),windTime=Math.floor(t*20)/20
+ if(air)windShadows(windTime)
  for(let i=0;i<64;i++){let y=(i*67+t*34)%930,x=1403+Math.sin(i*42)*40+Math.sin(t*2+i)*6;if(y<390||y>510)rect(x,y,6+5*Math.sin(i+t),2,'#edffff96')}
  for(let i=0;i<22;i++){let x=90+(i*313)%1240,y=350+i*97%495+Math.sin(t+i)*10;oval(x+Math.sin(t*.7+i)*16,y,2,2,'#fffac09c')}
  if(path.length)oval(path[0].x,path[0].y,12+Math.sin(7*t)*3,6,'#fff7b2c9')
@@ -1291,7 +1339,7 @@ function draw(ms){
  if(s.growth===8)layers.push([850,()=>picnic(ctx,t)])
  layers.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  drawScenery()
- breeze(t)
+ if(air)breeze(windTime)
  if(!s.step){let y=499+Math.sin(t*3)*4;oval(842,y,26,21,'#774228');oval(842,y-2,24,19,'#fff3cf');for(let x of [832,842,852])oval(x,y-2,3,3,'#633b23')}
  ctx.restore();requestAnimationFrame(draw)
 }

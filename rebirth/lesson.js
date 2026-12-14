@@ -446,6 +446,7 @@ function init() {
     show(
       'Project Bloom',
       'Einstellungen',
+      '<label>Wind und Blattschatten<input type="checkbox" id="wind" style="width:24px;height:24px;accent-color:#22604e"></label>' +
       ['Musik', 'Effekte']
         .map(
           (l, i) =>
@@ -489,6 +490,11 @@ function init() {
         ['Fertig', done],
       ],
     )
+    $('wind').checked = windOn()
+    $('wind').onchange = e => {
+      s.wind = e.target.checked
+      save()
+    }
     ;['music', 'sound'].forEach((n, i) => {
       let a = $('vol' + i)
       a.value = s[n] * 100
